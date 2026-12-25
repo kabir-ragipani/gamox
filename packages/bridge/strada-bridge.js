@@ -79,6 +79,19 @@
     else if (m.type === 'resume') { if (menuOpen()) pulse(1); }
   });
 
+  // GAMOX does not run Strada's private-drive server: hide that menu row
+  // so no dead/broken option is offered (game code itself untouched).
+  setInterval(function () {
+    var o = document.getElementById('overlay');
+    if (!o || o.hidden) return;
+    o.querySelectorAll('*').forEach(function (el) {
+      if (el.children.length === 0 && el.textContent.trim() === 'Private drive') {
+        var row = el.closest('button,li,[data-do],[class*=row]') || el.parentElement;
+        if (row) row.style.display = 'none';
+      }
+    });
+  }, 500);
+
   // Report load progress + readiness to the hub.
   var lastMsg = '', readySent = false;
   setInterval(function () {
