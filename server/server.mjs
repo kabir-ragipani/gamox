@@ -5,7 +5,7 @@ import crypto from 'node:crypto'; import { WebSocketServer } from 'ws';
 import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = process.env.PORT || 8080;
-const MIME = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.json':'application/json'};
+const MIME = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
 const server = http.createServer((req,res)=>{
   let p = decodeURIComponent(new URL(req.url,'http://x').pathname);
   if (p==='/') p='/apps/tv/index.html';

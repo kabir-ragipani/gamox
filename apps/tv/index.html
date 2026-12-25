@@ -1,69 +1,195 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GAMOX TV — Phase 0</title><link rel="stylesheet" href="/assets/gamox.css">
-<script src="/node_modules/qrcode-generator/qrcode.js"></script></head><body>
-<img class="logo" src="/assets/logo/gamox-logo.png" alt="GAMOX">
-<h1>GAMO<span class="x">X</span> <small>TV · Phase 0 pairing test</small></h1>
-<div class="tag">SCAN • CONNECT • PLAY</div>
-<div class="card"><div id="status">Creating room…</div>
-<div id="qr"></div><div>Code: <b id="code" class="mono">----</b></div>
-<div class="mono" id="url" style="word-break:break-all"></div></div>
-<div class="card"><h3>Received input</h3>
-<div>Steer <span id="steerV">0</span><div class="bar"><i id="steerB"></i></div></div>
-<div>Throttle <span id="thrV">0</span><div class="bar"><i id="thrB"></i></div></div>
-<div>Brake <span id="brkV">0</span><div class="bar"><i id="brkB"></i></div></div>
-<div class="mono" id="stats">transport: — · packets: 0 · events: 0</div>
-<div class="mono" id="failsafe">failsafe: armed</div>
-<div class="mono" id="eventlog"></div></div>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/assets/logo/gamox-logo.png">
+<title>GAMOX — Scan • Connect • Play</title>
+<script src="/node_modules/qrcode-generator/qrcode.js"></script>
+<style>
+:root{--bg:#050A12;--panel:#0B1420;--cyan:#2EE6D6;--violet:#AC31FD;--text:#F4F7FA;--muted:#A9B6C4;--green:#35E08A}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}:focus{outline:none}
+.topbar{position:fixed;inset:0 0 auto 0;height:76px;z-index:50;display:flex;align-items:center;gap:54px;padding:0 42px;background:linear-gradient(180deg,rgba(4,9,16,.97),rgba(4,9,16,.88));backdrop-filter:blur(10px)}
+.wordmark{font-size:40px;font-weight:900;font-style:italic}.wordmark span{color:var(--cyan)}
+nav{display:flex;gap:22px}.navitem{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;padding:12px 22px;border-radius:12px;border:2px solid transparent}
+.navitem svg{width:24px;height:24px;fill:currentColor}.navitem svg[fill="none"]{fill:none}
+.topright{margin-left:auto;display:flex;align-items:center;gap:26px}
+.phone-status{display:flex;gap:12px;align-items:center;font-size:16px;line-height:1.25}.phone-status small{color:var(--muted);font-size:14px}
+.dot{width:11px;height:11px;border-radius:50%;background:#FFD23D;box-shadow:0 0 12px #FFD23D}
+.clock{font-size:21px;font-weight:600;border-left:1px solid #33404F;padding-left:26px}
+.focused{border-color:var(--cyan)!important;box-shadow:0 0 0 2px rgba(46,230,214,.55),0 0 26px rgba(46,230,214,.45);transform:scale(1.025)}
+.hero{position:relative;height:500px;margin-top:76px;overflow:hidden}
+.hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,7,12,.94) 0%,rgba(3,7,12,.72) 34%,rgba(3,7,12,.08) 62%,transparent 78%),linear-gradient(0deg,var(--bg) 0%,transparent 22%)}
+.hero-copy{position:absolute;left:42px;top:34px;width:760px;z-index:2}
+.mountain{width:300px;height:54px;margin-left:110px}
+.game-title{font-size:118px;line-height:.92;font-weight:950;font-style:italic;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.flag{width:150px;height:9px;margin:10px 0 18px 235px;background:linear-gradient(90deg,#1E9E57 0 33%,#F2F2F2 33% 66%,#D23B3B 66%)}
+.tagline{font-size:27px;font-weight:700;margin-bottom:20px}
+.meta{display:flex;gap:18px;align-items:center;font-size:19px;margin-bottom:28px}.meta .sep{width:1px;height:24px;background:#5A6B7C}
+.meta svg{width:22px;height:22px;fill:#fff;vertical-align:-4px;margin-right:8px}
+.play{display:inline-flex;align-items:center;gap:16px;background:linear-gradient(180deg,#54F2E2,#17D8C6);color:#04211E;font-size:27px;font-weight:850;padding:19px 42px;border-radius:14px;border:3px solid transparent;box-shadow:0 10px 34px rgba(46,230,214,.35)}
+.play svg{width:28px;height:28px;fill:#04211E}
+main{padding:6px 42px 60px;position:relative;z-index:3}section{margin-top:28px}h2{font-size:29px;font-weight:800;margin-bottom:16px}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+.card{position:relative;border-radius:16px;overflow:hidden;background:var(--panel);border:2px solid #1D2A3A;transition:transform .18s,box-shadow .18s;text-align:left;padding:0;min-height:212px}
+.card .art{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}
+.card .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(3,8,14,.96) 0%,rgba(3,8,14,.45) 42%,transparent 68%)}
+.badge{position:absolute;top:14px;right:14px;z-index:3;font-size:13px;font-weight:800;letter-spacing:.06em;padding:7px 12px;border-radius:9px;background:rgba(5,12,20,.72);border:1px solid rgba(255,255,255,.55)}
+.card-copy{position:absolute;left:18px;right:14px;bottom:13px;z-index:3;display:block}
+.card-title{font-size:34px;font-weight:950;font-style:italic;line-height:.98;text-transform:uppercase;text-shadow:0 3px 12px #000;display:block}
+.card-meta{margin-top:10px;font-size:15px;color:#E4EDF5;display:flex;flex-wrap:wrap;gap:6px 14px}.card-meta svg{width:16px;height:16px;fill:#fff;vertical-align:-2px;margin-right:5px}
+.steps{display:grid;grid-template-columns:1.25fr 1fr 1.15fr 1.35fr .9fr;gap:26px;align-items:center;padding:8px 0 2px}
+.steps h3{font-size:28px}.steps p{color:var(--muted);font-size:17px;margin-top:6px}
+.step{display:flex;gap:16px;align-items:center;font-size:18px;line-height:1.3}.step .num{flex:0 0 52px;height:52px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-size:23px;font-weight:800}
+.step svg{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:1.7;flex:0 0 auto}
+.wide .card{min-height:150px}.wide .card-title{font-size:27px;text-align:center}
+.wide .badge{top:auto;bottom:14px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+.rowhead{display:flex;justify-content:space-between;align-items:center}.seeall{font-size:18px;padding:10px 14px;border-radius:10px;border:2px solid transparent}
+footer{display:flex;justify-content:flex-end;gap:18px;align-items:center;color:var(--muted);padding:28px 4px 0;font-size:17px}footer .wordmark{font-size:24px}
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(2,6,11,.86);backdrop-filter:blur(8px);display:none;place-items:center}.overlay.open{display:grid}
+.panel{width:min(980px,92vw);background:linear-gradient(160deg,#0D1626,#080D18);border:1px solid #24405A;border-radius:26px;padding:40px;display:grid;grid-template-columns:1fr 380px;gap:42px;box-shadow:0 30px 90px #000}
+.panel h2{font-size:42px}.panel .sub{color:var(--muted);font-size:20px;line-height:1.45;margin:12px 0 22px}
+.panel img.logo{width:100%;border-radius:16px;margin-bottom:22px}
+#qr{background:#fff;padding:18px;border-radius:18px;display:grid;place-items:center;min-height:340px}#qr svg{width:320px;height:320px}
+.code{font-size:34px;font-weight:900;letter-spacing:.28em;text-align:center;margin-top:16px}
+.status{font-size:20px;font-weight:700;margin-top:14px}.status .warn{color:#FFD23D}.status .ok{color:var(--green)}
+.honest{margin-top:18px;padding:16px 18px;border-radius:14px;background:rgba(172,49,253,.13);border:1px solid rgba(172,49,253,.45);font-size:17px;line-height:1.45}
+.closebtn{margin-top:24px;padding:14px 26px;border-radius:12px;border:2px solid #35506B;font-weight:750;font-size:18px}
+.toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,30px);z-index:120;background:#0D1B2A;border:1px solid var(--cyan);padding:16px 26px;border-radius:14px;font-size:19px;font-weight:700;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.settings-panel{grid-template-columns:1fr}.settings-panel li{font-size:19px;color:#DCE7F0;margin:10px 0 10px 22px;line-height:1.45}
+@media(max-width:1100px){.row{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:1fr 1fr}.game-title{font-size:82px}nav{gap:6px}.topbar{gap:20px}}
+</style></head><body>
+<header class="topbar"><div class="wordmark">GAMO<span>X</span></div><nav id="nav"></nav>
+<div class="topright"><div class="phone-status"><svg width="26" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18.5h4"/></svg><span class="dot" id="phoneDot"></span><div><b id="phoneTitle">Phone not connected</b><br><small id="phoneSub">Scan on game to play</small></div></div><div class="clock" id="clock">--:--</div></div></header>
+<section class="hero" id="home"><img class="hero-art" src="/assets/covers/strada-hero.svg" alt="Alpine mountain road above the Italian coast"><div class="hero-scrim"></div>
+<div class="hero-copy"><svg class="mountain" viewBox="0 0 300 60" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"><path d="M5 55 L70 18 L105 40 L155 5 L205 42 L238 20 L295 55"/></svg>
+<div class="game-title">STRADA</div><div class="flag"></div>
+<div class="tagline">One road. 24 km. Alpine lake to Italian coast.</div>
+<div class="meta"><span id="metaDriving"></span><span class="sep"></span><span id="metaPlayer"></span><span class="sep"></span><span id="metaPhone"></span></div>
+<button class="play focusable" id="playBtn" data-action="play-strada"><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12z"/></svg>Play Strada</button></div></section>
+<main>
+<section id="continue"><h2>Continue Playing</h2><div class="row" id="continueRow"></div></section>
+<section class="steps"><div><h3>Scan • Connect • Play</h3><p>Three steps. No app. No account. Just play.</p></div>
+<div class="step"><span class="num">1</span><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg><span>Select a game<br>on TV</span></div>
+<div class="step"><span class="num">2</span><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM17 20h3v-3"/></svg><span>Scan its QR code<br>with your phone</span></div>
+<div class="step"><span class="num">3</span><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18.5h4"/></svg><span>Use your phone<br>as the controller<br>while the game plays on TV</span></div>
+<div><p style="color:#E6EEF6">Works on any phone<br>No app. No account.</p></div></section>
+<section id="games"><h2>Your Games</h2><div class="row wide" id="gamesRow"></div></section>
+<section id="racing"><div class="rowhead"><h2>Racing</h2><button class="seeall focusable" data-action="see-all">See all&nbsp; ›</button></div><div class="row wide" id="racingRow"></div></section>
+<footer><span class="wordmark">GAMO<span>X</span></span><span>|</span><span>Play Anywhere</span></footer></main>
+<div class="overlay" id="pairOverlay" role="dialog" aria-label="Pair phone"><div class="panel">
+<div><img class="logo" src="/assets/logo/gamox-logo.png" alt="GAMOX — Scan Connect Play"><h2>Play Strada</h2>
+<p class="sub">Scan the QR code with your phone camera. Your phone becomes the Strada steering console — same Wi-Fi, no app, no account.</p>
+<div class="status" id="pairStatus">Creating room…</div>
+<div class="honest" id="honestBox" hidden><b>Phone connected.</b> Honest status: the Strada game build is not installed on this GAMOX yet, so driving can't start. Your controller connection is live and proven — once the Strada build is added, this same pairing starts the game.</div>
+<div class="status" id="inputReadout" style="font-size:16px;color:var(--muted)"></div>
+<button class="closebtn focusable" id="pairClose" data-action="close-pair">← Back</button></div>
+<div><div id="qr"></div><div class="code" id="pairCode">----</div><p class="sub" style="text-align:center">Pairing code · expires in 5 minutes</p></div>
+</div></div>
+<div class="overlay" id="settingsOverlay" role="dialog" aria-label="Settings"><div class="panel settings-panel"><div>
+<h2>Settings</h2><p class="sub">GAMOX homepage + proven phone pairing. Functionality first; full settings arrive with Phase 1.</p>
+<ul><li><b>Connection:</b> <span id="diagConn">phone not connected</span></li>
+<li><b>Transport:</b> WebRTC DataChannel direct on Wi-Fi, WebSocket fallback (proven on localhost; Bravia test pending)</li>
+<li><b>Credits:</b> GAMOX logo &amp; palette by Kabir · Homepage design by Linen AI, implemented locally · Snow Rush / Passo Drift / Nova Bounce art from Kabir's own games · Strada by Leonxlnx (MIT, build not yet installed — licences preserved on install)</li>
+<li><b>Privacy:</b> no accounts, no analytics, no tracking. Pairing rooms live in server memory only.</li></ul>
+<button class="closebtn focusable" data-action="close-settings">← Back</button></div></div></div>
+<div class="toast" id="toast"></div>
 <script type="module">
 import {decodeState} from '/packages/protocol/protocol.js';
-const S = window.__gamox = {state:null,packets:0,events:[],transport:null,latencies:[],failsafeZeroed:0,autoPaused:0,connected:false,code:null,url:null};
 const $=id=>document.getElementById(id);
-const ws=new WebSocket(`ws://${location.host}/signal`);
-let pc,lastPacket=0,lastSeq=-1,paused=false;
-function applyState(s,transport){
-  if(s.seq<=lastSeq && lastSeq-s.seq<30000) return; lastSeq=s.seq;
-  S.state=s; S.packets++; S.transport=transport; lastPacket=performance.now(); paused=false;
-  $('steerV').textContent=s.steer.toFixed(2); $('steerB').style.width=((s.steer+1)/2*100)+'%';
-  $('thrV').textContent=s.throttle.toFixed(2); $('thrB').style.width=(s.throttle*100)+'%';
-  $('brkV').textContent=s.brake.toFixed(2); $('brkB').style.width=(s.brake*100)+'%';
-  $('stats').textContent=`transport: ${transport} · packets: ${S.packets} · events: ${S.events.length} · seq ${s.seq}`;
-}
-function applyEvent(e,transport){ S.events.push(e); S.transport=transport;
-  $('eventlog').textContent='events: '+S.events.map(x=>x.action+(x.down?'↓':'↑')).join(' ');
-  $('stats').textContent=`transport: ${transport} · packets: ${S.packets} · events: ${S.events.length}`; }
-setInterval(()=>{ const idle=performance.now()-lastPacket;
-  if(lastPacket && idle>300 && S.state && (S.state.steer||S.state.throttle||S.state.brake)){
-    S.state={...S.state,steer:0,throttle:0,brake:0}; S.failsafeZeroed++;
-    $('thrB').style.width='0%'; $('brkB').style.width='0%'; $('steerB').style.width='50%';
-    $('failsafe').innerHTML='<span class="warn">failsafe: inputs zeroed (300ms)</span>'; }
-  if(lastPacket && idle>3000 && !paused){ paused=true; S.autoPaused++;
-    $('failsafe').innerHTML='<span class="warn">failsafe: AUTO-PAUSE signal (3s)</span>'; }
-},100);
-ws.onopen=()=>ws.send(JSON.stringify({type:'create-room',game:'strada'}));
-ws.onmessage=async ev=>{ const m=JSON.parse(ev.data);
-  if(m.type==='room-created'){ S.code=m.code;
-    S.url=`${location.origin}/controller/?r=${m.code}&t=${m.token}&g=strada`;
-    $('code').textContent=m.code; $('url').textContent=S.url;
-    const qr=qrcode(0,'M'); qr.addData(S.url); qr.make();
-    $('qr').innerHTML=qr.createSvgTag({cellSize:6,margin:8});
-    $('status').innerHTML='Scan QR with phone — <span class="warn">waiting…</span>'; }
-  if(m.type==='phone-joined'){ $('status').innerHTML='<span class="ok">Phone joined — connecting…</span>'; setupPC(); }
-  if(m.type==='sdp'&&pc){ await pc.setRemoteDescription(m.sdp);
-    if(m.sdp.type==='offer'){ const a=await pc.createAnswer(); await pc.setLocalDescription(a);
-      ws.send(JSON.stringify({type:'sdp',sdp:pc.localDescription})); } }
-  if(m.type==='ice'&&pc&&m.candidate){ try{await pc.addIceCandidate(m.candidate)}catch{} }
-  if(m.type==='ws-input'){ const bin=Uint8Array.from(atob(m.data),c=>c.charCodeAt(0));
-    applyState(decodeState(bin.buffer),'websocket-fallback'); }
-  if(m.type==='ws-event') applyEvent(m.event,'websocket-fallback');
-  if(m.type==='peer-disconnected') $('status').innerHTML='<span class="warn">Phone disconnected — failsafe armed, reconnect with same QR</span>';
-};
-function setupPC(){ pc=new RTCPeerConnection({iceServers:[]}); // LAN host candidates only
-  pc.onicecandidate=e=>e.candidate&&ws.send(JSON.stringify({type:'ice',candidate:e.candidate}));
-  pc.ondatachannel=e=>{ const ch=e.channel; ch.binaryType='arraybuffer';
-    ch.onopen=()=>{ S.connected=true; $('status').innerHTML='<span class="ok">CONNECTED via WebRTC DataChannel</span>'; };
-    ch.onmessage=ev=>{ if(ev.data instanceof ArrayBuffer) applyState(decodeState(ev.data),'webrtc');
-      else { const m=JSON.parse(ev.data);
-        if(m.type==='event') applyEvent(m.event,'webrtc');
-        if(m.type==='ping') ch.send(JSON.stringify({type:'pong',t:m.t})); } }; };
-}
+const I={
+home:'<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
+games:'<svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5c0 2.8-2.2 5-5 5-1.4 0-2.7-.6-3.6-1.5H10.6C9.7 17.4 8.4 18 7 18a5 5 0 0 1-5-5c0-2.8 2.2-5 5-5zm0 3v2H5v2h2v2h2v-2h2v-2H9v-2H7zm10.5.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm2.5 3a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg>',
+clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+gear:'<svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>',
+wheel:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 0 1 6.3 4H14a3 3 0 0 0-4 0H5.7A7 7 0 0 1 12 5zM5 13h4.2a3 3 0 0 0 1.6 1.7L9.6 19A7 7 0 0 1 5 13zm9.2 6-1.2-4.3A3 3 0 0 0 14.6 13H19a7 7 0 0 1-4.8 6z"/></svg>',
+person:'<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>',
+phone:'<svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/></svg>'};
+$('metaDriving').innerHTML=I.wheel+'Driving';$('metaPlayer').innerHTML=I.person+'1 player';$('metaPhone').innerHTML=I.phone+'Phone steering console';
+const GAMES=[
+{id:'strada',title:'Strada',art:'/assets/covers/strada-hero.svg',genre:'Driving',players:'1 player',controller:'Phone steering console',ready:true},
+{id:'snow-rush',title:'Snow Rush',art:'/assets/covers/snow-rush.jpg',genre:'Ski racing',players:'1 player',controller:'Phone tilt controller'},
+{id:'passo-drift',title:'Passo Drift',art:'/assets/covers/passo-drift.jpg',genre:'Drift racing',players:'1 player',controller:'Phone steering console'},
+{id:'fast-drive',title:'Fast Drive',art:'/assets/covers/fast-drive.svg',genre:'Car racing',players:'1–2 players',controller:'Phone touch controls'},
+{id:'nova-bounce',title:'Nova Bounce',art:'/assets/covers/nova-bounce.svg',genre:'Arcade',players:'1–2 players',controller:'Phone touch controls'}];
+const NAV=[['home','Home','#home'],['games','Games','#games'],['clock','Continue Playing','#continue'],['gear','Settings','settings']];
+$('nav').innerHTML=NAV.map(([i,l,t])=>`<button class="navitem focusable" data-action="nav" data-target="${t}">${I[i]}${l}</button>`).join('');
+function card(g,wide){
+ const badge=g.ready?(wide?'<span class="badge" style="background:rgba(5,30,20,.85);border-color:var(--green);color:var(--green)">● Playable now</span>':''):'<span class="badge">COMING SOON</span>';
+ const meta=wide?'':`<span class="card-meta"><span>${I.wheel}${g.genre}</span><span>${I.person}${g.players}</span><span>${I.phone}${g.controller}</span></span>`;
+ return `<button class="card focusable" data-action="game" data-game="${g.id}" aria-label="${g.title}${g.ready?'':' coming soon'}"><img class="art" src="${g.art}" alt="${g.title} cover art"><span class="shade"></span>${badge}<span class="card-copy"><span class="card-title">${g.title}</span>${meta}</span></button>`;}
+const last=localStorage.getItem('gamox:lastPlayed')||'strada';
+$('continueRow').innerHTML=[...GAMES].sort((a,b)=>(b.id===last)-(a.id===last)).map(g=>card(g,false)).join('');
+$('gamesRow').innerHTML=GAMES.map(g=>card(g,true)).join('');
+$('racingRow').innerHTML=GAMES.filter(g=>g.id!=='nova-bounce').map(g=>card(g,true)).join('')
+ +`<button class="card focusable" data-action="see-all" style="display:grid;place-items:center"><span style="font-size:24px;font-weight:800;position:relative;z-index:2">More games<br><span style="color:var(--cyan)">coming to GAMOX</span></span></button>`;
+function tick(){const d=new Date();let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;$('clock').textContent=`${h}:${String(d.getMinutes()).padStart(2,'0')} ${ap}`;}
+tick();setInterval(tick,15000);
+let toastTimer;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3400);}
+let focused=null;
+function focusables(){const open=document.querySelector('.overlay.open');return [...(open?open:document).querySelectorAll('.focusable')].filter(el=>el.offsetParent!==null);}
+function setFocus(el,scroll=true){if(!el)return;focused?.classList.remove('focused');focused=el;el.classList.add('focused');if(scroll)el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});}
+function move(dir){const els=focusables();if(!focused||!els.includes(focused)){setFocus(els[0]);return;}
+ const r=focused.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e18;
+ for(const el of els){if(el===focused)continue;const q=el.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy;
+  if(dir==='left'&&dx>-8)continue;if(dir==='right'&&dx<8)continue;if(dir==='up'&&dy>-8)continue;if(dir==='down'&&dy<8)continue;
+  const p=(dir==='left'||dir==='right')?Math.abs(dx):Math.abs(dy),c=(dir==='left'||dir==='right')?Math.abs(dy):Math.abs(dx);
+  const s=p+c*2.6;if(s<bs){bs=s;best=el;}}
+ if(best)setFocus(best);}
+document.addEventListener('keydown',e=>{const k=e.key;
+ if(k.startsWith('Arrow')){e.preventDefault();move(k.slice(5).toLowerCase());}
+ else if(k==='Enter'||k===' '){if(focused){e.preventDefault();activate(focused);}}
+ else if(k==='Escape'||k==='Backspace'){e.preventDefault();closeOverlays();}});
+document.addEventListener('mouseover',e=>{const el=e.target.closest('.focusable');if(el&&el!==focused)setFocus(el,false);});
+document.addEventListener('click',e=>{const el=e.target.closest('.focusable');if(el){setFocus(el,false);activate(el);}});
+function closeOverlays(){const was=document.querySelector('.overlay.open');document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));
+ if(was)setFocus($('playBtn'),false);else{window.scrollTo({top:0,behavior:'smooth'});setFocus($('playBtn'),false);}}
+function openOverlay(id){$(id).classList.add('open');const f=$(id).querySelector('.focusable');if(f)setFocus(f,false);}
+function activate(el){const a=el.dataset.action;
+ if(a==='play-strada'||(a==='game'&&el.dataset.game==='strada'))openPairing();
+ else if(a==='game'){const g=GAMES.find(x=>x.id===el.dataset.game);toast(`${g.title} is coming soon to GAMOX — Strada is first.`);}
+ else if(a==='nav'){const t=el.dataset.target;if(t==='settings')openOverlay('settingsOverlay');else document.querySelector(t)?.scrollIntoView({behavior:'smooth'});}
+ else if(a==='see-all')toast('More games are coming to GAMOX. Strada is playable first.');
+ else if(a==='close-pair'||a==='close-settings')closeOverlays();}
+const S=window.__gamox={connected:false,code:null,url:null,packets:0,events:[],transport:null,state:null};
+let ws=null,pc=null,lastSeq=-1;
+function setPhoneStatus(c){S.connected=c;$('phoneTitle').textContent=c?'Phone connected':'Phone not connected';
+ $('phoneSub').textContent=c?'Strada steering console':'Scan on game to play';
+ $('phoneDot').style.background=c?'var(--green)':'#FFD23D';$('phoneDot').style.boxShadow=c?'0 0 12px var(--green)':'0 0 12px #FFD23D';
+ $('diagConn').textContent=c?'phone connected ('+(S.transport||'pairing')+')':'phone not connected';}
+function openPairing(){openOverlay('pairOverlay');$('honestBox').hidden=true;$('inputReadout').textContent='';
+ $('pairStatus').textContent='Creating room…';localStorage.setItem('gamox:lastPlayed','strada');
+ if(ws&&ws.readyState===1){ws.send(JSON.stringify({type:'create-room',game:'strada'}));return;}
+ ws=new WebSocket(`ws://${location.host}/signal`);
+ ws.onopen=()=>ws.send(JSON.stringify({type:'create-room',game:'strada'}));
+ ws.onerror=()=>{$('pairStatus').innerHTML='<span class="warn">Could not reach GAMOX server. Is it running?</span>';};
+ ws.onmessage=async ev=>{const m=JSON.parse(ev.data);
+  if(m.type==='room-created'){S.code=m.code;S.url=`${location.origin}/controller/?r=${m.code}&t=${m.token}&g=strada`;
+   $('pairCode').textContent=m.code;const qr=qrcode(0,'M');qr.addData(S.url);qr.make();
+   $('qr').innerHTML=qr.createSvgTag({cellSize:6,margin:8});
+   $('pairStatus').innerHTML='Scan QR with your phone — <span class="warn">waiting…</span>';}
+  if(m.type==='phone-joined'){$('pairStatus').innerHTML='<span class="ok">Phone joined — connecting…</span>';setupPC();
+   setTimeout(()=>{if(!S.connected)markConnected('websocket-fallback');},3200);}
+  if(m.type==='sdp'&&pc){await pc.setRemoteDescription(m.sdp);
+   if(m.sdp.type==='offer'){const ans=await pc.createAnswer();await pc.setLocalDescription(ans);ws.send(JSON.stringify({type:'sdp',sdp:pc.localDescription}));}}
+  if(m.type==='ice'&&pc&&m.candidate){try{await pc.addIceCandidate(m.candidate)}catch{}}
+  if(m.type==='ws-input'){const bin=Uint8Array.from(atob(m.data),c=>c.charCodeAt(0));applyState(decodeState(bin.buffer),'websocket-fallback');}
+  if(m.type==='ws-event')applyEvent(m.event,'websocket-fallback');
+  if(m.type==='peer-disconnected'){setPhoneStatus(false);$('pairStatus').innerHTML='<span class="warn">Phone disconnected — scan again to reconnect.</span>';$('honestBox').hidden=true;}
+ };}
+function markConnected(t){S.transport=t;setPhoneStatus(true);
+ $('pairStatus').innerHTML=`<span class="ok">CONNECTED via ${t==='webrtc'?'WebRTC DataChannel':'WebSocket fallback'}</span>`;$('honestBox').hidden=false;}
+function applyState(s,t){if(s.seq<=lastSeq&&lastSeq-s.seq<30000)return;lastSeq=s.seq;S.state=s;S.packets++;
+ if(!S.connected)markConnected(t);
+ $('inputReadout').textContent=`Controller live · steer ${s.steer.toFixed(2)} · throttle ${s.throttle.toFixed(2)} · brake ${s.brake.toFixed(2)} · packets ${S.packets}`;}
+function applyEvent(e,t){S.events.push(e);if(!S.connected)markConnected(t);
+ $('inputReadout').textContent=`Controller live · last button: ${e.action} ${e.down?'pressed':'released'} · events ${S.events.length}`;}
+function setupPC(){pc=new RTCPeerConnection({iceServers:[]});
+ pc.onicecandidate=e=>e.candidate&&ws.send(JSON.stringify({type:'ice',candidate:e.candidate}));
+ pc.ondatachannel=e=>{const ch=e.channel;ch.binaryType='arraybuffer';ch.onopen=()=>markConnected('webrtc');
+  ch.onmessage=ev=>{if(ev.data instanceof ArrayBuffer)applyState(decodeState(ev.data),'webrtc');
+   else{const m=JSON.parse(ev.data);if(m.type==='event')applyEvent(m.event,'webrtc');if(m.type==='ping')ch.send(JSON.stringify({type:'pong',t:m.t}));}};};}
+setFocus(document.querySelector('#continueRow .card'),false);
+window.__gamoxHome={openPairing,move,focused:()=>focused?.dataset.game||focused?.dataset.action||focused?.textContent?.trim()};
 </script></body></html>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 760" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FB6E8"/><stop offset=".55" stop-color="#C7DFF2"/><stop offset="1" stop-color="#EAF3F8"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E7FB8"/><stop offset="1" stop-color="#123E6E"/></linearGradient>
+<linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B6F76"/><stop offset="1" stop-color="#24262B"/></linearGradient>
+<linearGradient id="cliff" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A7A63"/><stop offset="1" stop-color="#3E382E"/></linearGradient>
+<linearGradient id="car" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3F47"/><stop offset=".5" stop-color="#101216"/><stop offset="1" stop-color="#050607"/></linearGradient>
+</defs>
+<rect width="1920" height="760" fill="url(#sky)"/>
+<circle cx="1560" cy="135" r="52" fill="#FFF6D8" opacity=".9"/>
+<g fill="#FFFFFF" opacity=".85"><ellipse cx="1180" cy="90" rx="150" ry="26"/><ellipse cx="1470" cy="70" rx="190" ry="30"/><ellipse cx="820" cy="120" rx="130" ry="22"/></g>
+<!-- far alpine range -->
+<path d="M520 330 L700 130 L790 230 L900 90 L1010 240 L1120 120 L1260 300 L1400 170 L1540 330 L1920 330 L1920 470 L520 470Z" fill="#7E97AD"/>
+<path d="M900 90 L960 170 L920 185 L885 150 L850 180Z M1120 120 L1170 185 L1135 198 L1105 168 L1078 190Z M700 130 L745 195 L712 205 L688 178 L662 198Z" fill="#F4F9FC"/>
+<path d="M620 400 L820 210 L980 380 L1140 230 L1330 410 L1500 280 L1680 430 L1920 430 L1920 560 L620 560Z" fill="#4E6B57" opacity=".92"/>
+<!-- sea + coast right -->
+<path d="M1280 360 L1920 300 L1920 620 L1480 620 Q1360 500 1280 360Z" fill="url(#sea)"/>
+<g fill="#E8D9BE"><circle cx="1510" cy="430" r="7"/><circle cx="1555" cy="455" r="6"/><circle cx="1490" cy="470" r="5"/><circle cx="1600" cy="480" r="7"/><circle cx="1445" cy="445" r="5"/><circle cx="1650" cy="505" r="6"/></g>
+<path d="M1280 360 Q1420 520 1500 620 L1330 620 Q1240 480 1280 360Z" fill="#5C7350"/>
+<!-- left cliff -->
+<path d="M0 760 L0 120 L260 60 L520 180 L700 420 L760 760Z" fill="url(#cliff)"/>
+<path d="M120 760 L300 240 L470 330 L610 560 L650 760Z" fill="#554A3A" opacity=".8"/>
+<g fill="#223B2A"><path d="M180 430 l28-90 28 90z"/><path d="M250 470 l24-78 24 78z"/><path d="M430 430 l26-84 26 84z"/><path d="M1180 470 l24-80 24 80z"/><path d="M1245 500 l20-66 20 66z"/></g>
+<!-- winding road -->
+<path d="M560 760 Q760 560 900 500 Q1040 445 1010 385 Q990 340 1080 320 L1180 320 Q1100 360 1140 410 Q1180 470 1330 540 Q1520 630 1620 760Z" fill="url(#road)"/>
+<path d="M820 760 Q930 580 1020 520" stroke="#F2F2EA" stroke-width="7" fill="none" stroke-dasharray="42 34" opacity=".85"/>
+<path d="M560 760 Q760 560 900 500 Q1040 445 1010 385" stroke="#EDEDE4" stroke-width="6" fill="none"/>
+<path d="M1620 760 Q1520 630 1330 540 Q1180 470 1140 410" stroke="#EDEDE4" stroke-width="6" fill="none"/>
+<!-- stone wall right -->
+<path d="M1330 540 Q1520 630 1620 760 L1760 760 Q1640 600 1420 510Z" fill="#6E6252"/>
+<g stroke="#4A4236" stroke-width="4"><path d="M1400 560 L1540 640 M1480 600 L1620 700 M1380 600 L1500 690"/></g>
+<!-- sign -->
+<g><rect x="1660" y="250" width="230" height="150" rx="8" fill="#26382E" stroke="#C9C2AE" stroke-width="5"/>
+<text x="1775" y="300" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#EDE8D8">DALLE ALPI</text>
+<text x="1775" y="338" text-anchor="middle" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#EDE8D8">AL MARE</text>
+<text x="1775" y="380" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="800" fill="#EDE8D8">24 KM</text></g>
+<!-- black sports car rear 3/4 -->
+<g transform="translate(880 385)">
+<ellipse cx="210" cy="238" rx="250" ry="34" fill="#000" opacity=".45"/>
+<path d="M20 205 Q10 130 70 105 L130 55 Q150 35 215 33 L300 36 Q350 42 385 92 L420 130 Q445 160 438 205 L430 232 L28 232Z" fill="url(#car)"/>
+<path d="M128 92 L168 52 Q230 42 292 52 L340 94 Q235 78 128 92Z" fill="#1B2733"/>
+<path d="M40 150 Q210 128 420 150 L428 185 Q215 165 34 185Z" fill="#171A1F"/>
+<rect x="48" y="158" width="120" height="13" rx="6" fill="#FF2A2A"/><rect x="298" y="158" width="120" height="13" rx="6" fill="#FF2A2A"/>
+<rect x="185" y="196" width="92" height="26" rx="4" fill="#D8DDE2"/><text x="231" y="215" text-anchor="middle" font-family="Arial" font-size="15" fill="#333">GAMOX</text>
+<ellipse cx="72" cy="228" rx="42" ry="20" fill="#070708"/><ellipse cx="392" cy="228" rx="42" ry="20" fill="#070708"/>
+<path d="M70 105 Q210 82 388 96" stroke="#9FB6C9" stroke-width="4" fill="none" opacity=".7"/>
+</g>
+</svg>
