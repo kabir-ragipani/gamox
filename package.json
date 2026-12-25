@@ -1,1 +1,49 @@
-{"name":"gamox","version":"0.0.1","private":true,"type":"module","description":"GAMOX Phase 0 spike — TV games hub + phone controller (functionality only)","scripts":{"start":"node server/server.mjs","test":"node tests/phase0-test.mjs"},"dependencies":{"ws":"^8.18.0","qrcode-generator":"^1.4.4"},"devDependencies":{"playwright-core":"^1.49.0"}}
+{
+  "name": "gamox",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "GAMOX \u2014 Netflix-style TV games hub. Your TV is the console, your phone is the controller: QR code pairing, low-latency WebRTC phone controls, browser games on smart TV / Google TV / Android TV. No app install, no account.",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node tests/phase0-test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  },
+  "keywords": [
+    "gamox",
+    "tv-gaming",
+    "game-console",
+    "phone-controller",
+    "qr-pairing",
+    "webrtc",
+    "browser-games",
+    "smart-tv",
+    "google-tv",
+    "android-tv",
+    "web-games",
+    "gamepad",
+    "low-latency",
+    "javascript",
+    "nodejs",
+    "multiplayer",
+    "racing-game",
+    "cloud-gaming",
+    "tv-app",
+    "controller"
+  ],
+  "author": "Kabir Ragipani (https://github.com/kabir-ragipani)",
+  "homepage": "https://github.com/kabir-ragipani/gamox#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kabir-ragipani/gamox.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kabir-ragipani/gamox/issues"
+  }
+}

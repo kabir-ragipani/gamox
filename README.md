@@ -1,59 +1,202 @@
-# GAMOX
+<div align="center">
 
-**SCAN • CONNECT • PLAY** — Your TV is the console. Your phone is the controller.
+<img src="assets/logo/gamox-logo.png" alt="GAMOX logo — gradient game-controller G with play button, GAMOX wordmark and Scan Connect Play tagline" width="460" />
 
-GAMOX is a Netflix-style games hub that runs in the TV browser. Browse games on the big screen with the TV remote, press Play, scan the QR code with your phone, and your phone instantly becomes the game controller in the phone browser — no app download, no account. The game plays on the TV; the phone is the console controller. TV and phone just need the same Wi-Fi.
+# GAMOX — TV Game Console With Your Phone as the Controller
 
-![GAMOX homepage](docs/homepage.jpg)
+### Your TV is the console. Your phone is the controller.
+
+**SCAN • CONNECT • PLAY**
+
+[![Status](https://img.shields.io/badge/status-in%20development-2EE6D6?style=flat-square)](#roadmap)
+[![Vanilla JavaScript](https://img.shields.io/badge/vanilla-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#tech-stack)
+[![Node.js](https://img.shields.io/badge/Node.js-signalling-339933?style=flat-square&logo=nodedotjs&logoColor=white)](#tech-stack)
+[![WebRTC](https://img.shields.io/badge/WebRTC-low--latency%20input-333333?style=flat-square&logo=webrtc&logoColor=white)](#architecture)
+[![Licence](https://img.shields.io/badge/licence-all%20rights%20reserved-lightgrey?style=flat-square)](#licence)
+
+</div>
+
+**GAMOX is a Netflix-style TV games hub that turns a smart TV into a game console and your phone into the game controller.** Browse browser games on the big screen with the TV remote, press Play, scan the QR code with your phone, and your phone instantly becomes a per-game controller in the phone browser — no app install, no account, no extra hardware. The game runs on the TV (Google TV, Android TV or any TV with a modern browser); controls travel phone-to-TV over your home Wi-Fi using a low-latency WebRTC DataChannel with WebSocket fallback. Think local, instant, couch gaming — a lightweight alternative to cloud gaming where the TV browser is the console and the phone in your pocket is the gamepad.
+
+![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with Strada racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
+
+> **Project status:** GAMOX is in active development. The TV homepage, QR code pairing, phone controller input protocol and disconnect failsafe are built and tested. The first full game integration (Strada, run as-is) is next, and real-TV validation is pending — see the [roadmap](#roadmap).
+
+## Table of contents
+
+- [Features](#features)
+- [How it works — scan, connect, play](#how-it-works--scan-connect-play)
+- [Games lineup](#games-lineup)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+- [FAQ](#faq)
+- [Credits](#credits)
+- [Author](#author)
+- [Licence](#licence)
 
 ## Features
 
-- **TV homepage** — cinematic game rows (Continue Playing, Your Games, Racing), featured hero, D-pad spatial navigation with visible focus, live phone-connection status and clock, designed for a 75-inch TV at 1920×1080
-- **QR pairing** — Play shows a locally generated QR code + short pairing code (room + 128-bit token, 5-minute expiry); scan-to-controlling in seconds
-- **Phone controller** — analog steering/throttle/brake state plus reliable button events, per-game controller layouts
-- **Low-latency transport** — WebRTC DataChannel direct over Wi-Fi with WebSocket fallback; analog input is latest-wins, buttons are reliable events
-- **Disconnect failsafe** — inputs zero within 300 ms and the game auto-pauses within 3 s if the phone disconnects; reconnect resumes the session
-- **Manifest-driven catalogue** — new games plug in with a manifest entry (title, cover, controller layout, entry URL) without rewriting the hub or pairing
-- **No database, no accounts, no analytics** — free, static-friendly architecture
+- **Netflix-style TV homepage** — cinematic featured hero, Continue Playing / Your Games / Racing rows, designed at 1920×1080 for a 75-inch TV viewed from the sofa
+- **TV-remote-first navigation** — D-pad spatial focus with a clear visible focus state, scroll-follow rows, Back/Escape handling; mouse hover and click work too
+- **Instant QR code pairing** — pressing Play shows a locally generated QR code plus a short pairing code (room + 128-bit token, 5-minute expiry); scan-to-controlling in seconds, no app, no account
+- **Phone as game controller** — per-game controller layouts in the phone browser with analog steering/throttle/brake state and reliable button events
+- **Low-latency WebRTC input** — direct phone-to-TV DataChannel over home Wi-Fi, WebSocket fallback; analog input is latest-wins so stale values never queue up
+- **Disconnect failsafe** — if the phone disconnects, inputs zero within 300 ms and the game auto-pauses within 3 s; reconnecting resumes the same session
+- **Live connection status** — the TV header shows phone connected/not-connected state and a live clock, like a real console dashboard
+- **Manifest-driven game catalogue** — new games plug in with one manifest entry (title, cover art, controller layout, entry URL) without rewriting the hub or pairing
+- **No database, no accounts, no analytics** — free, static-friendly, privacy-respecting by design
+- **Lightweight by necessity** — vanilla JavaScript, no frontend framework, because TV CPUs are weak; homepage assets ≈ 700 KB
 
-## Status
+## How it works — scan, connect, play
 
-- ✅ Phase 0: QR pairing, input protocol and disconnect failsafe proven (automated two-page test)
-- ✅ TV homepage implemented with real pairing overlay
-- 🚧 First game integration in progress — Strada (real game, run as-is, not recreated) with a phone steering console
-- 🚧 Real-TV validation (browser/WebGL2/WebRTC/fps) pending
+| Step | What happens |
+| --- | --- |
+| **1. Select a game on TV** | Browse the GAMOX homepage with the TV remote and press Play. The TV shows a QR code and pairing code. |
+| **2. Scan its QR code with your phone** | Point the phone camera at the TV. The controller page opens in the phone browser — nothing to install. |
+| **3. Use your phone as the controller** | The phone becomes that game's console/controller while the game plays full screen on the TV. |
 
-## Run it
+![GAMOX QR code pairing screen on TV — scan with your phone to connect it as the game controller](docs/gamox-qr-code-phone-pairing.jpg)
+
+![GAMOX phone game controller in the mobile browser — analog steering, throttle and brake controls with live connection status](docs/gamox-phone-game-controller.jpg)
+
+TV and phone just need to be on the **same Wi-Fi network**. Works on any modern phone browser.
+
+## Games lineup
+
+| Game | Genre | Players | Phone controller | Status |
+| --- | --- | --- | --- | --- |
+| **Strada** | Driving — one continuous 24 km road, alpine lake to Italian coast | 1 | Phone steering console | 🚧 Integration next |
+| **Snow Rush** | Ski racing | 1 | Phone tilt controller | 🔜 Coming soon |
+| **Passo Drift** | Drift racing | 1 | Phone steering console | 🔜 Coming soon |
+| **Fast Drive** | Car racing | 1–2 | Phone touch controls | 🔜 Coming soon |
+| **Nova Bounce** | Arcade | 1–2 | Phone touch controls | 🔜 Coming soon |
+
+Games run as real browser games inside GAMOX — never recreated substitutes. Each game gets the controller layout that fits it.
+
+## Architecture
+
+```text
+┌─────────────────────────────┐         same Wi-Fi          ┌──────────────────────────────┐
+│  TV browser (the console)   │ ◄── WebRTC DataChannel ───► │  Phone browser (controller)  │
+│  GAMOX hub + game           │     analog input state      │  Per-game controller layout  │
+│  D-pad remote navigation    │     + button events         │  Steering / pedals / buttons │
+└──────────────┬──────────────┘                             └──────────────┬───────────────┘
+               │            QR pairing (room + token)                      │
+               └──────────────►  Signalling server  ◄──────────────────────┘
+                                 (Node, local; WebSocket
+                                  fallback transport)
+```
+
+- **Hub (TV)** — vanilla JS homepage + pairing overlay + device-check page; hosts games same-origin so the input bridge needs no cross-origin hacks
+- **Controller (phone)** — one page, layout driven by the game's manifest entry
+- **Signalling** — small Node server for room/token pairing and WebSocket fallback; controls themselves go direct phone-to-TV over WebRTC where possible
+- **Input protocol** — shared binary analog state (latest-wins) plus reliable discrete button events, versioned in `packages/protocol/`
+- **Failsafe** — 300 ms input-zero and 3 s auto-pause on disconnect, enforced on the TV side
+
+Design decisions from the Phase 0 spike are documented in [`docs/PHASE0-DECISIONS.md`](docs/PHASE0-DECISIONS.md).
+
+## Tech stack
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| TV hub + phone controller | Vanilla JavaScript, HTML, CSS | TV browsers/CPUs are weak — no framework tax, instant load |
+| Signalling + static server | Node.js + `ws` | Tiny, free, runs anywhere; local-first |
+| Control transport | WebRTC DataChannel, WebSocket fallback | Direct LAN input for low latency, reliable fallback |
+| QR pairing | `qrcode-generator` (local) | QR codes generated on-device, no external service |
+| Typography | Archivo + Anton (SIL OFL, self-hosted) | Premium game UI type with no webfont dependency |
+| QA | Playwright (1920×1080) | D-pad navigation, pairing and failsafe tested automatically |
+
+## Getting started
+
+Requirements: Node.js 18+ and a TV + phone on the same Wi-Fi network.
 
 ```bash
+git clone https://github.com/kabir-ragipani/gamox.git
+cd gamox
 npm install
 npm start
 ```
 
-Then open the TV page and scan the QR code with your phone:
+Then:
 
-- TV: `http://localhost:8080/tv/` — for real devices, use your computer's LAN IP instead of `localhost`, with TV and phone on the same Wi-Fi
-- Phone: scan the QR code shown after pressing **Play Strada**
+1. On the **TV browser**, open `http://<your-computer-LAN-IP>:8080/tv/` (use `http://localhost:8080/tv/` when testing on the same computer).
+2. Browse with the TV remote (arrow keys + OK) and press **Play Strada**.
+3. **Scan the QR code** with your phone camera — the phone controller opens in the browser and connects.
+4. Move the steering/throttle/brake controls and watch the TV respond; disconnect the phone to see the failsafe pause.
 
-## Tests
+Run the automated tests:
 
 ```bash
-npm test                                                # Phase 0 pairing / input / failsafe
-BASE=http://localhost:8080 node tests/homepage-test.mjs  # homepage D-pad + pairing QA (1920×1080)
+npm test                                                # pairing / input protocol / disconnect failsafe
+BASE=http://localhost:8080 node tests/homepage-test.mjs  # homepage D-pad + pairing QA at 1920×1080
 ```
 
 ## Project structure
 
 ```text
-apps/tv/           TV homepage + pairing overlay + device check page
-apps/controller/   Phone controller
-packages/protocol/ Shared input protocol
-server/            Local signalling + static server (Node)
-assets/            Logo, cover art, fonts, styles (credits in assets/CREDITS.md)
-docs/              Design decisions and screenshots
-tests/             Playwright QA tests
+apps/
+  tv/            TV homepage, pairing overlay, device-check page
+  controller/    Phone controller (per-game layouts)
+packages/
+  protocol/      Shared input protocol (analog state + button events)
+server/          Node signalling + static server
+assets/          Logo, game cover art, fonts, styles (see assets/CREDITS.md)
+docs/            Design decisions and screenshots
+tests/           Playwright QA — pairing, homepage, WebRTC loopback
 ```
 
-## Tech
+## Roadmap
 
-Vanilla JavaScript + Node (no frontend framework — TV CPUs are weak), WebRTC DataChannel + WebSocket transport, locally generated QR codes. Asset credits and licences: [`assets/CREDITS.md`](assets/CREDITS.md). Phase 0 decisions: [`docs/PHASE0-DECISIONS.md`](docs/PHASE0-DECISIONS.md).
+- [x] Phase 0 spike — QR pairing, input protocol, disconnect failsafe proven in automated two-page tests
+- [x] TV homepage — Netflix-style hub with real QR pairing overlay and D-pad navigation
+- [ ] **Strada integration** — the real game running as-is inside GAMOX with a phone steering console
+- [ ] Real-TV validation — Bravia/Google TV browser, WebGL2, WebRTC and FPS checks on actual hardware
+- [ ] Hosted mode — open GAMOX on the TV from a public URL, no local server needed
+- [ ] More games — Snow Rush, Passo Drift, Fast Drive, Nova Bounce via the manifest catalogue
+- [ ] Two-phone local multiplayer controllers
+
+## FAQ
+
+**Do I need to install an app on my phone or TV?**
+No. GAMOX runs in the TV browser and the controller runs in the phone browser. Scan the QR code and play — no app store, no account.
+
+**Which TVs and phones does GAMOX work on?**
+Any smart TV with a modern browser (Google TV, Android TV, and similar) and any modern phone browser, on the same Wi-Fi. Real-device validation on a Sony Bravia 3 is in progress; a device-check page (`/tv/check.html`) reports browser, WebGL2 and WebRTC capability.
+
+**What about controller latency?**
+Controls go directly from phone to TV over your home Wi-Fi via a WebRTC DataChannel (WebSocket fallback), with latest-wins analog state so inputs never queue. In local automated tests the fallback round-trip measured p50 0.80 ms / p95 1.10 ms on localhost; real Wi-Fi latency depends on your network and is being validated on hardware. The design target is p50 ≤ 10 ms / p95 ≤ 25 ms transport latency.
+
+**What happens if my phone disconnects mid-game?**
+Inputs are zeroed within 300 ms and the game auto-pauses within 3 s — the car never keeps driving on its own. Reconnect from the TV's pairing screen to resume the session.
+
+**Is GAMOX cloud gaming?**
+No — and that is the point. Games run locally in the TV browser and controls stay on your home network, so there is no streaming subscription, no server queue and no internet round-trip for input.
+
+**How much does it cost?**
+GAMOX is built on a free, static-friendly architecture with no database and no accounts. Running it locally costs nothing.
+
+## Credits
+
+- **GAMOX logo and concept** — Kabir Ragipani
+- **Homepage design** — Linen AI design supplied by Kabir, implemented locally in code; no art cropped from the design reference
+- **Cover art** — AI-generated photo-real art created for GAMOX; Nova Bounce art is original procedural digital art. Full details in [`assets/CREDITS.md`](assets/CREDITS.md)
+- **Fonts** — Archivo and Anton via Google Fonts, SIL Open Font License 1.1, self-hosted
+- **Strada** — game by [Leonxlnx](https://github.com/Leonxlnx/Strada) (MIT); integration in progress, licences and attribution will be preserved in full
+
+## Author
+
+Built by **Kabir Ragipani** — software engineer and game developer, Hyderabad, India.
+GitHub: [@kabir-ragipani](https://github.com/kabir-ragipani)
+
+## Licence
+
+All rights reserved. No licence is granted for reuse of the GAMOX code, logo or artwork at this time. Third-party components keep their own licences — see [Credits](#credits) and [`assets/CREDITS.md`](assets/CREDITS.md).
+
+<div align="center">
+
+**GAMOX — Scan • Connect • Play**
+
+</div>
