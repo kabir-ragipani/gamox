@@ -13,7 +13,7 @@ if (!fs.existsSync('dist/apps/tv/index.html')) {
   process.exit(1);
 }
 const remote = execSync('git remote get-url origin').toString().trim();
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gamox-pages-'));
+const tmp = fs.mkdtempSync(path.join(process.cwd(), '.deploy-')); // dist is ~94MB; /tmp may be small
 fs.cpSync('dist', tmp, { recursive: true });
 fs.writeFileSync(path.join(tmp, '.nojekyll'), '');
 run('git init -q -b gh-pages', tmp);
@@ -24,4 +24,5 @@ run(
   tmp,
 );
 run(`git push -f ${remote} gh-pages`, tmp);
+fs.rmSync(tmp, { recursive: true, force: true });
 console.log('Deployed dist/ -> gh-pages branch');
