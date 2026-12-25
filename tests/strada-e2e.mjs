@@ -11,6 +11,10 @@ const phCtx=await browser.newContext({viewport:{width:844,height:390},isMobile:t
 await tvCtx.addInitScript(()=>{try{localStorage.setItem('strada-passo-sera-1',
   JSON.stringify({quality:1,muted:true,frameLimit:1,dynamic:true}))}catch{}});
 const tv=await tvCtx.newPage(), ph=await phCtx.newPage();
+// Real phone stays foreground while driving; simulate that (two pages in one
+// browser would otherwise mark the phone hidden and throttle its timers).
+await ph.addInitScript(()=>{Object.defineProperty(document,'hidden',{get:()=>false});
+ Object.defineProperty(document,'visibilityState',{get:()=>'visible'});});
 const errors=[];
 tv.on('pageerror',e=>errors.push('tv:'+e)); ph.on('pageerror',e=>errors.push('phone:'+e));
 tv.on('console',m=>{if(m.type()==='error')errors.push('tv-console:'+m.text())});
@@ -30,7 +34,7 @@ const pairStart=Date.now();
 await ph.goto(url);
 await ph.waitForFunction(()=>window.__gamoxCtrl?.connected,null,{timeout:20000});
 log('scan-to-connected ms',Date.now()-pairStart,'transport',await ph.evaluate(()=>window.__gamoxCtrl.transport));
-await ph.screenshot({path:out+'/phone-console.png'});
+await ph.screenshot({path:out+'/controller-clean.png'});
 await tv.waitForFunction(()=>window.__gamox.gameOpen,null,{timeout:10000});
 log('game launched, loading overlay visible');
 await tv.waitForTimeout(2500);
@@ -54,17 +58,48 @@ await ph.bringToFront();await ph.evaluate(()=>{window.__setInput(-0.3,0,0.85);wi
 await tv.waitForTimeout(500);await ph.evaluate(()=>window.__setInput(-0.3,0,0.85));await tv.waitForTimeout(300);
 log('pad after brake+handbrake',JSON.stringify(await frame.evaluate(()=>{
   const p=window.__gamoxBridge.pad;return{axes:p.axes,brk:p.buttons[6].value,hand:p.buttons[0].value}})));
-await ph.evaluate(()=>{window.__setInput(0,0,0);window.__press('camera');});
-await tv.waitForTimeout(1000);
-await ph.evaluate(()=>window.__press('pause'));
-await tv.waitForTimeout(1800);
-log('menu open after phone pause',await tv.evaluate(()=>window.__gamox.menuOpen));
+await ph.evaluate(()=>window.__setInput(0,0,0));
+// secondary controls live behind the top-middle Controls pill
+await ph.bringToFront();await ph.tap('#controlsBtn');await ph.waitForTimeout(450);
+log('panel open',await ph.evaluate(()=>window.__panel.isOpen()));
+await ph.screenshot({path:out+'/controller-panel.png'});
+await ph.tap('[data-act="camera"]');await ph.waitForTimeout(600);
+log('panel auto-closed after camera',await ph.evaluate(()=>!window.__panel.isOpen()));
+await ph.tap('#controlsBtn');await ph.waitForTimeout(400);
+await ph.tap('[data-act="pause"]');await tv.waitForTimeout(1800);
+log('menu open after phone pause (panel)',await tv.evaluate(()=>window.__gamox.menuOpen));
 await tv.screenshot({path:out+'/game-pause-menu.png',timeout:120000});
-await ph.evaluate(()=>window.__press('menuDown'));
-await tv.waitForTimeout(700);
-await ph.evaluate(()=>window.__press('back'));
-await tv.waitForTimeout(1200);
-log('menu open after phone back',await tv.evaluate(()=>window.__gamox.menuOpen));
+await ph.tap('#controlsBtn');await ph.waitForTimeout(400);
+await ph.tap('[data-act="menuDown"]');await tv.waitForTimeout(700);
+await ph.tap('[data-act="back"]');await tv.waitForTimeout(1200);
+log('menu open after phone back (panel)',await tv.evaluate(()=>window.__gamox.menuOpen));
+await ph.tap('[data-act="recover"]');await tv.waitForTimeout(800);
+log('panel closed after recover',await ph.evaluate(()=>!window.__panel.isOpen()));
+// simultaneous multi-touch: steer + throttle + handbrake at once
+const multi=await ph.evaluate(async()=>{
+ const fire=(el,type,x,y,id)=>el.dispatchEvent(new PointerEvent(type,
+  {pointerId:id,clientX:x,clientY:y,bubbles:true,pointerType:'touch',isPrimary:id===1}));
+ const wheel=document.getElementById('wheel'),wr=wheel.getBoundingClientRect();
+ const thr=document.getElementById('throttle'),tr=thr.getBoundingClientRect();
+ const hb=document.getElementById('handbrake'),hr=hb.getBoundingClientRect();
+ fire(wheel,'pointerdown',wr.left+wr.width*.85,wr.top+wr.height*.5,1);
+ fire(wheel,'pointermove',wr.left+wr.width*.72,wr.top+wr.height*.82,1);
+ fire(thr,'pointerdown',tr.left+tr.width/2,tr.top+tr.height*.15,2);
+ fire(hb,'pointerdown',hr.left+hr.width/2,hr.top+hr.height/2,3);
+ await new Promise(r=>setTimeout(r,250));
+ const st={...window.__gamoxCtrl.state};
+ fire(wheel,'pointerup',0,0,1);fire(thr,'pointerup',0,0,2);fire(hb,'pointerup',0,0,3);
+ return st;});
+log('multi-touch state steer/throttle/buttons',JSON.stringify(multi));
+// active-input packet rate over 1 s of continuous change
+const rate=await ph.evaluate(async()=>{const before=window.__gamoxCtrl.sent;
+ const t0=performance.now();let i=0;
+ await new Promise(res=>{const iv=setInterval(()=>{
+   window.__setInput(Math.sin(i/6)*.8,.5+.5*Math.sin(i/9),0);i++;
+   if(performance.now()-t0>1000){clearInterval(iv);res();}},16);});
+ window.__setInput(0,0,0);
+ return {packets:window.__gamoxCtrl.sent-before,ms:Math.round(performance.now()-t0)};});
+log('active input rate',JSON.stringify(rate));
 // latency stats from phone
 await ph.waitForTimeout(2500);
 log('phone latency',await ph.evaluate(()=>{const a=[...window.__gamoxCtrl.latencies].sort((x,y)=>x-y);

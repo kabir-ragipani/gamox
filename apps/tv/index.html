@@ -93,6 +93,8 @@ footer{display:flex;justify-content:flex-end;gap:18px;align-items:center;color:v
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .settings-panel{grid-template-columns:1fr}.settings-panel li{font-size:19px;color:#DCE7F0;margin:10px 0 10px 22px;line-height:1.45}
 @media(max-width:1100px){.row{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:1fr 1fr}.game-title{font-size:88px}nav{gap:6px}.topbar{gap:20px}.road-sign{display:none}}
+*{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+img{-webkit-user-drag:none}
 </style></head><body>
 <header class="topbar"><div class="wordmark">GAMO<span>X</span></div><nav id="nav"></nav>
 <div class="topright"><div class="phone-status"><svg width="26" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18.5h4"/></svg><span class="dot" id="phoneDot"></span><div><b id="phoneTitle">Phone not connected</b><br><small id="phoneSub">Scan on game to play</small></div></div><div class="clock" id="clock">--:--</div></div></header>
@@ -242,7 +244,8 @@ function startPeerHost(){ // hosted static mode: PeerJS cloud signalling, WebRTC
  peer.on('connection',conn=>{if(peerConn&&peerConn.open){conn.close();return;} // no hijack
   peerConn=conn;conn.on('open',()=>markConnected('webrtc-peerjs'));
   conn.on('data',m=>{if(!m)return;
-   if(m.type==='state')applyState(decodeState(new Uint8Array(m.data).buffer),'webrtc-peerjs');
+   if(m instanceof ArrayBuffer||ArrayBuffer.isView(m))applyState(decodeState(m instanceof ArrayBuffer?m:m.buffer.slice(m.byteOffset,m.byteOffset+m.byteLength)),'webrtc-peerjs');
+   else if(m.type==='state')applyState(decodeState(new Uint8Array(m.data).buffer),'webrtc-peerjs');
    else if(m.type==='event')applyEvent(m.event,'webrtc-peerjs');
    else if(m.type==='ping')conn.send({type:'pong',t:m.t});
    else if(m.type==='stats'){S.stats=m;updateDebug();}});
@@ -310,4 +313,8 @@ function setupPC(){pc=new RTCPeerConnection({iceServers:[]});
     if(m.type==='ping')ch.send(JSON.stringify({type:'pong',t:m.t}));}};};}
 setFocus(document.querySelector('#continueRow .card'),false);
 window.__gamoxHome={openPairing,move,launchGame,closeGame,focused:()=>focused?.dataset.game||focused?.dataset.action||focused?.textContent?.trim()};
+// Long-press must never open Chrome's context menu on the TV hub.
+addEventListener('contextmenu',e=>e.preventDefault(),{capture:true});
+addEventListener('dragstart',e=>e.preventDefault(),{capture:true});
+addEventListener('selectstart',e=>e.preventDefault(),{capture:true});
 </script></body></html>
