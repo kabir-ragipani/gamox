@@ -9,7 +9,7 @@ const r=await p.evaluate(async()=>{
  c.onicecandidate=e=>{log.push('c-ice '+(e.candidate?.candidate||'end')); if(e.candidate)a.addIceCandidate(e.candidate)};
  a.onconnectionstatechange=()=>log.push('a-state '+a.connectionState);
  const ch=a.createDataChannel('x'); const opened=new Promise(r=>ch.onopen=()=>r('open'));
- c.ondatachannel=e=>log.push('c-channel');
+ c.ondatachannel=()=>log.push('c-channel');
  await a.setLocalDescription(await a.createOffer());
  await c.setRemoteDescription(a.localDescription);
  await c.setLocalDescription(await c.createAnswer());

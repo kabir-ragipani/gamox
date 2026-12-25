@@ -9,7 +9,8 @@
 **SCAN • CONNECT • PLAY**
 
 [![Status](https://img.shields.io/badge/status-in%20development-2EE6D6?style=flat-square)](#roadmap)
-[![Vanilla JavaScript](https://img.shields.io/badge/vanilla-JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#tech-stack)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](#tech-stack)
+[![Vite](https://img.shields.io/badge/Vite-build-646CFF?style=flat-square&logo=vite&logoColor=white)](#tech-stack)
 [![Node.js](https://img.shields.io/badge/Node.js-signalling-339933?style=flat-square&logo=nodedotjs&logoColor=white)](#tech-stack)
 [![WebRTC](https://img.shields.io/badge/WebRTC-low--latency%20input-333333?style=flat-square&logo=webrtc&logoColor=white)](#architecture)
 [![Licence](https://img.shields.io/badge/licence-all%20rights%20reserved-lightgrey?style=flat-square)](#licence)
@@ -42,13 +43,13 @@
 - **Netflix-style TV homepage** — cinematic featured hero, Continue Playing / Your Games / Racing rows, designed at 1920×1080 for a 75-inch TV viewed from the sofa
 - **TV-remote-first navigation** — D-pad spatial focus with a clear visible focus state, scroll-follow rows, Back/Escape handling; mouse hover and click work too
 - **Instant QR code pairing** — pressing Play shows a locally generated QR code plus a short pairing code (room + 128-bit token, 5-minute expiry); scan-to-controlling in seconds, no app, no account
-- **Phone as game controller** — per-game controller layouts in the phone browser with analog steering/throttle/brake state and reliable button events
+- **Phone as game controller** — clean driving surface (steering wheel, analog pedals, one simple handbrake) with every secondary control behind a single top-middle **Controls** button; multi-touch, tilt steering, haptics, wake-lock, and long-press can never open the browser menu
 - **Low-latency WebRTC input** — direct phone-to-TV DataChannel over home Wi-Fi, WebSocket fallback; analog input is latest-wins so stale values never queue up
 - **Disconnect failsafe** — if the phone disconnects, inputs zero within 300 ms and the game auto-pauses within 3 s; reconnecting resumes the same session
 - **Live connection status** — the TV header shows phone connected/not-connected state and a live clock, like a real console dashboard
 - **Manifest-driven game catalogue** — new games plug in with one manifest entry (title, cover art, controller layout, entry URL) without rewriting the hub or pairing
 - **No database, no accounts, no analytics** — free, static-friendly, privacy-respecting by design
-- **Lightweight by necessity** — vanilla JavaScript, no frontend framework, because TV CPUs are weak; homepage assets ≈ 700 KB
+- **Lightweight by necessity** — vanilla TypeScript + Vite, no frontend framework, because TV CPUs are weak; TV bundle ≈ 14 KB JS (5.7 KB gzip), controller ≈ 9 KB
 
 ## How it works — scan, connect, play
 
@@ -60,7 +61,9 @@
 
 ![GAMOX QR code pairing screen on TV — scan with your phone to connect it as the game controller](docs/gamox-qr-code-phone-pairing.jpg)
 
-![GAMOX phone game controller in the mobile browser — analog steering, throttle and brake controls with live connection status](docs/gamox-phone-game-controller.jpg)
+![GAMOX phone game controller in the mobile browser — clean steering wheel, brake and accelerator pedals, simple handbrake and top-middle Controls button](docs/gamox-phone-game-controller.jpg)
+
+![GAMOX phone controller secondary controls panel — camera, pause, recover, cruise, gears, look and menu D-pad behind one Controls button](docs/gamox-phone-controller-controls-panel.jpg)
 
 TV and phone just need to be on the **same Wi-Fi network**. Works on any modern phone browser.
 
@@ -90,19 +93,20 @@ Games run as real browser games inside GAMOX — never recreated substitutes. Ea
                                   fallback transport)
 ```
 
-- **Hub (TV)** — vanilla JS homepage + pairing overlay + device-check page; hosts games same-origin so the input bridge needs no cross-origin hacks
-- **Controller (phone)** — one page, layout driven by the game's manifest entry
+- **Hub (TV)** — TypeScript homepage + pairing overlay; hosts games same-origin so the input bridge needs no cross-origin hacks
+- **Controller (phone)** — TypeScript steering console; clean driving surface, secondary controls in a panel
 - **Signalling** — small Node server for room/token pairing and WebSocket fallback; controls themselves go direct phone-to-TV over WebRTC where possible
-- **Input protocol** — shared binary analog state (latest-wins) plus reliable discrete button events, versioned in `packages/protocol/`
+- **Input protocol** — typed shared binary analog state (latest-wins, 20 bytes) plus reliable discrete button events in `src/shared/protocol.ts`, unit-tested
 - **Failsafe** — 300 ms input-zero and 3 s auto-pause on disconnect, enforced on the TV side
 
-Design decisions from the Phase 0 spike are documented in [`docs/PHASE0-DECISIONS.md`](docs/PHASE0-DECISIONS.md).
+Full architecture + stack audit: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Phase 0 decisions: [`docs/PHASE0-DECISIONS.md`](docs/PHASE0-DECISIONS.md).
 
 ## Tech stack
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| TV hub + phone controller | Vanilla JavaScript, HTML, CSS | TV browsers/CPUs are weak — no framework tax, instant load |
+| TV hub + phone controller | Vanilla TypeScript (strict) + Vite, modular `src/` | Planned stack, enterprise structure, no framework tax on weak TV CPUs |
+| Tooling | ESLint, Prettier, Vitest, GitHub Actions CI | Typecheck + lint + unit tests + build on every push |
 | Signalling + static server | Node.js + `ws` | Tiny, free, runs anywhere; local-first |
 | Control transport | WebRTC DataChannel, WebSocket fallback | Direct LAN input for low latency, reliable fallback |
 | QR pairing | `qrcode-generator` (local) | QR codes generated on-device, no external service |
@@ -117,6 +121,7 @@ Requirements: Node.js 18+ and a TV + phone on the same Wi-Fi network.
 git clone https://github.com/kabir-ragipani/gamox.git
 cd gamox
 npm install
+npm run build
 npm start
 ```
 
@@ -130,22 +135,26 @@ Then:
 Run the automated tests:
 
 ```bash
-npm test                                                # pairing / input protocol / disconnect failsafe
-BASE=http://localhost:8080 node tests/homepage-test.mjs  # homepage D-pad + pairing QA at 1920×1080
-node tests/strada-e2e.mjs                               # full Strada launch + phone input + failsafe QA
+npm test              # unit tests (input protocol)
+npm run typecheck     # TypeScript strict
+npm run lint          # ESLint
+npm run test:e2e      # full Strada launch + phone panel input + failsafe QA (needs server on :8091)
 ```
 
 ## Project structure
 
 ```text
 apps/
-  tv/            TV homepage, pairing overlay, game launch, device-check page
-  controller/    Phone console (Strada steering layout, tilt, pedals, menu)
+  tv/            TV homepage shell (markup)
+  controller/    Phone console shell (markup)
+src/
+  tv/            TV hub logic + styles (TypeScript)
+  controller/    Phone steering console logic + styles (TypeScript)
+  shared/        Typed input protocol v2 (analog state + button events)
 games/
   strada/        Strada — Passo Sera production build, as-is (MIT, see NOTICE.md)
   manifest.json  Game catalogue (entry, controller layout, attribution)
 packages/
-  protocol/      Shared input protocol v2 (analog state + button events)
   bridge/        Virtual-gamepad bridge injected into games
 server/          Node signalling + static server
 assets/          Logo, game cover art, fonts, styles (see assets/CREDITS.md)
@@ -157,6 +166,8 @@ tests/           Playwright QA — pairing, homepage, WebRTC loopback
 
 - [x] Phase 0 spike — QR pairing, input protocol, disconnect failsafe proven in automated two-page tests
 - [x] TV homepage — Netflix-style hub with real QR pairing overlay and D-pad navigation
+- [x] **Controller redesign** — clean driving surface, secondary controls behind one top-middle Controls button, long-press menu blocked, multi-touch + tilt
+- [x] **TypeScript + Vite refactor** — modular `src/`, strict types, ESLint/Prettier, Vitest unit tests, GitHub Actions CI + Pages deploy
 - [x] **Strada integration** — the real game running as-is inside GAMOX (MIT, attribution preserved) with a phone steering console: analog steering/tilt, pedals, handbrake, camera, cruise, photo, menu D-pad, disconnect failsafe + reconnect
 - [ ] Real-TV validation — Bravia/Google TV browser, WebGL2, WebRTC and FPS checks on actual hardware
 - [x] Hosted mode — static hosting (GitHub Pages) with PeerJS cloud signalling fallback; controls still travel directly phone → TV over Wi-Fi. Local Node server mode also supported

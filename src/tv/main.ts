@@ -1,0 +1,557 @@
+import { decodeState } from '../shared/protocol';
+const $ = (id: string): any => document.getElementById(id);
+const I = {
+  home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
+  games:
+    '<svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5c0 2.8-2.2 5-5 5-1.4 0-2.7-.6-3.6-1.5H10.6C9.7 17.4 8.4 18 7 18a5 5 0 0 1-5-5c0-2.8 2.2-5 5-5zm0 3v2H5v2h2v2h2v-2h2v-2H9v-2H7zm10.5.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm2.5 3a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg>',
+  clock:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>',
+  wheel:
+    '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 0 1 6.3 4H14a3 3 0 0 0-4 0H5.7A7 7 0 0 1 12 5zM5 13h4.2a3 3 0 0 0 1.6 1.7L9.6 19A7 7 0 0 1 5 13zm9.2 6-1.2-4.3A3 3 0 0 0 14.6 13H19a7 7 0 0 1-4.8 6z"/></svg>',
+  person:
+    '<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>',
+  phone:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+};
+$('metaDriving').innerHTML = I.wheel + 'Driving';
+$('metaPlayer').innerHTML = I.person + '1 player';
+$('metaPhone').innerHTML = I.phone + 'Phone steering console';
+const GAMES = [
+  {
+    id: 'strada',
+    title: 'Strada',
+    art: '../../assets/covers/strada.webp',
+    genre: 'Driving',
+    players: '1 player',
+    controller: 'Phone steering console',
+    ready: true,
+  },
+  {
+    id: 'snow-rush',
+    title: 'Snow Rush',
+    art: '../../assets/covers/snow-rush.webp',
+    genre: 'Ski racing',
+    players: '1 player',
+    controller: 'Phone tilt controller',
+  },
+  {
+    id: 'passo-drift',
+    title: 'Passo Drift',
+    art: '../../assets/covers/passo-drift.webp',
+    genre: 'Drift racing',
+    players: '1 player',
+    controller: 'Phone steering console',
+  },
+  {
+    id: 'fast-drive',
+    title: 'Fast Drive',
+    art: '../../assets/covers/fast-drive.webp',
+    genre: 'Car racing',
+    players: '1–2 players',
+    controller: 'Phone touch controls',
+  },
+  {
+    id: 'nova-bounce',
+    title: 'Nova Bounce',
+    art: '../../assets/covers/nova-bounce.webp',
+    genre: 'Arcade',
+    players: '1–2 players',
+    controller: 'Phone touch controls',
+  },
+];
+const NAV = [
+  ['home', 'Home', '#home'],
+  ['games', 'Games', '#games'],
+  ['clock', 'Continue Playing', '#continue'],
+  ['gear', 'Settings', 'settings'],
+];
+$('nav').innerHTML = NAV.map(
+  ([i, l, t], ix) =>
+    `<button class="navitem focusable${ix === 0 ? ' active' : ''}" data-action="nav" data-target="${t}">${(I as any)[i]}${l}</button>`,
+).join('');
+function card(g: any, wide: any) {
+  const badge = g.ready
+    ? wide
+      ? '<span class="badge" style="background:rgba(5,30,20,.85);border-color:var(--green);color:var(--green)">● Playable now</span>'
+      : ''
+    : '<span class="badge">COMING SOON</span>';
+  const titleHtml = wide ? g.title : g.title.replace(' ', '<br>');
+  const meta = wide
+    ? ''
+    : `<span class="card-meta"><span>${I.wheel}${g.genre}</span><span>${I.person}${g.players}</span><span>${I.phone}${g.controller}</span></span>`;
+  return `<button class="card focusable" data-action="game" data-game="${g.id}" aria-label="${g.title}${g.ready ? '' : ' coming soon'}"><img class="art" src="${g.art}" alt="${g.title} cover art"><span class="shade"></span>${badge}<span class="card-copy"><span class="card-title">${titleHtml}</span>${meta}</span></button>`;
+}
+const last = localStorage.getItem('gamox:lastPlayed') || 'strada';
+$('continueRow').innerHTML = [...GAMES]
+  .sort((a, b) => Number(b.id === last) - Number(a.id === last))
+  .map((g) => card(g, false))
+  .join('');
+$('gamesRow').innerHTML = GAMES.map((g) => card(g, true)).join('');
+$('racingRow').innerHTML =
+  GAMES.filter((g) => g.id !== 'nova-bounce')
+    .map((g) => card(g, true))
+    .join('') +
+  `<button class="card focusable" data-action="see-all" style="display:grid;place-items:center"><span style="font-size:24px;font-weight:800;position:relative;z-index:2">More games<br><span style="color:var(--cyan)">coming to GAMOX</span></span></button>`;
+function tick() {
+  const d = new Date();
+  let h = d.getHours();
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  $('clock').textContent = `${h}:${String(d.getMinutes()).padStart(2, '0')} ${ap}`;
+}
+tick();
+setInterval(tick, 15000);
+let toastTimer: any;
+function toast(m: any) {
+  const t = $('toast');
+  t.textContent = m;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+}
+let focused: any = null;
+function focusables() {
+  const open = document.querySelector('.overlay.open');
+  return [...(open ? open : document).querySelectorAll('.focusable')].filter(
+    (el: any) => el.offsetParent !== null,
+  );
+}
+function setFocus(el: any, scroll: any = true) {
+  if (!el) return;
+  focused?.classList.remove('focused');
+  focused = el;
+  el.classList.add('focused');
+  if (scroll) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+}
+function move(dir: any) {
+  const els = focusables();
+  if (!focused || !els.includes(focused)) {
+    setFocus(els[0]);
+    return;
+  }
+  const r = focused.getBoundingClientRect(),
+    cx = r.left + r.width / 2,
+    cy = r.top + r.height / 2;
+  let best: any = null,
+    bs = 1e18;
+  for (const el of els) {
+    if (el === focused) continue;
+    const q = el.getBoundingClientRect(),
+      dx = q.left + q.width / 2 - cx,
+      dy = q.top + q.height / 2 - cy;
+    if (dir === 'left' && dx > -8) continue;
+    if (dir === 'right' && dx < 8) continue;
+    if (dir === 'up' && dy > -8) continue;
+    if (dir === 'down' && dy < 8) continue;
+    const p = dir === 'left' || dir === 'right' ? Math.abs(dx) : Math.abs(dy),
+      c = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
+    const s = p + c * 4.2;
+    if (s < bs) {
+      bs = s;
+      best = el;
+    }
+  }
+  if (best) setFocus(best);
+}
+document.addEventListener('keydown', (e: any) => {
+  const k = e.key;
+  if (k.startsWith('Arrow')) {
+    e.preventDefault();
+    move(k.slice(5).toLowerCase());
+  } else if (k === 'Enter' || k === ' ') {
+    if (focused) {
+      e.preventDefault();
+      activate(focused);
+    }
+  } else if (k === 'Escape' || k === 'Backspace') {
+    e.preventDefault();
+    closeOverlays();
+  }
+});
+document.addEventListener('mouseover', (e: any) => {
+  const el = e.target.closest('.focusable');
+  if (el && el !== focused) setFocus(el, false);
+});
+document.addEventListener('click', (e: any) => {
+  const el = e.target.closest('.focusable');
+  if (el) {
+    setFocus(el, false);
+    activate(el);
+  }
+});
+function closeOverlays() {
+  const was = document.querySelector('.overlay.open');
+  document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
+  if (was) setFocus($('playBtn'), false);
+  else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setFocus($('playBtn'), false);
+  }
+}
+function openOverlay(id: any) {
+  $(id).classList.add('open');
+  const f = $(id).querySelector('.focusable');
+  if (f) setFocus(f, false);
+}
+function activate(el: any) {
+  const a = el.dataset.action;
+  if (a === 'play-strada' || (a === 'game' && el.dataset.game === 'strada')) openPairing();
+  else if (a === 'game') {
+    const g = GAMES.find((x) => x.id === el.dataset.game);
+    toast(`${g?.title} is coming soon to GAMOX — Strada is first.`);
+  } else if (a === 'nav') {
+    const t = el.dataset.target;
+    if (t === 'settings') openOverlay('settingsOverlay');
+    else document.querySelector(t)?.scrollIntoView({ behavior: 'smooth' });
+  } else if (a === 'see-all') toast('More games are coming to GAMOX. Strada is playable first.');
+  else if (a === 'close-pair' || a === 'close-settings') closeOverlays();
+}
+const S = (window.__gamox = {
+  connected: false,
+  code: null as string | null,
+  url: null as string | null,
+  packets: 0,
+  events: [] as any[],
+  transport: null as string | null,
+  state: null as any,
+  gameOpen: false,
+  gameReady: false,
+  menuOpen: false,
+  stats: null as any,
+  lastInputAt: 0,
+  launchedAt: 0,
+});
+let ws: any = null,
+  pc: any = null,
+  peer: any = null,
+  peerConn: any = null,
+  lastSeq = -1,
+  launchTimer: any = null,
+  zeroed = false,
+  pausedByFailsafe = false;
+const basePath = location.pathname.replace(/apps\/tv\/?(index\.html)?$/, '');
+const controllerBase = `${location.origin}${basePath}apps/controller/`;
+function setPhoneStatus(c: any) {
+  S.connected = c;
+  $('phoneTitle').textContent = c ? 'Phone connected' : 'Phone not connected';
+  $('phoneSub').textContent = c ? 'Strada steering console' : 'Scan on game to play';
+  $('phoneDot').style.background = c ? 'var(--green)' : '#FFD23D';
+  $('phoneDot').style.boxShadow = c ? '0 0 12px var(--green)' : '0 0 12px #FFD23D';
+  $('diagConn').textContent = c
+    ? 'phone connected (' + (S.transport || 'pairing') + ')'
+    : 'phone not connected';
+}
+function showQR(url: any, code: any) {
+  S.url = url;
+  S.code = code;
+  $('pairCode').textContent = code;
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  $('qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 8 });
+  $('pairStatus').innerHTML = 'Scan QR with your phone — <span class="warn">waiting…</span>';
+}
+function openPairing() {
+  openOverlay('pairOverlay');
+  $('honestBox').hidden = true;
+  $('inputReadout').textContent = '';
+  $('pairStatus').textContent = 'Creating room…';
+  localStorage.setItem('gamox:lastPlayed', 'strada');
+  if (S.connected && S.gameOpen) return;
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({ type: 'create-room', game: 'strada' }));
+    return;
+  }
+  if (peer && !peer.destroyed && S.url) {
+    showQR(S.url, S.code);
+    return;
+  }
+  const isLocal =
+    location.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
+  if (!isLocal) return startPeerHost();
+  try {
+    ws = new WebSocket(
+      `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/signal`,
+    );
+  } catch {
+    return startPeerHost();
+  }
+  let opened = false;
+  ws.onopen = () => {
+    opened = true;
+    ws.send(JSON.stringify({ type: 'create-room', game: 'strada' }));
+  };
+  ws.onerror = () => {
+    if (!opened) startPeerHost();
+  };
+  ws.onmessage = async (ev: any) => {
+    const m = JSON.parse(ev.data);
+    if (m.type === 'room-created')
+      showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada`, m.code);
+    if (m.type === 'phone-joined') {
+      $('pairStatus').innerHTML = '<span class="ok">Phone joined — connecting…</span>';
+      setupPC();
+      setTimeout(() => {
+        if (!S.connected) markConnected('websocket-fallback');
+      }, 3200);
+    }
+    if (m.type === 'sdp' && pc) {
+      await pc.setRemoteDescription(m.sdp);
+      if (m.sdp.type === 'offer') {
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
+      }
+    }
+    if (m.type === 'ice' && pc && m.candidate) {
+      try {
+        await pc.addIceCandidate(m.candidate);
+      } catch {}
+    }
+    if (m.type === 'ws-input') {
+      const bin = Uint8Array.from(atob(m.data), (c) => c.charCodeAt(0));
+      applyState(decodeState(bin.buffer), 'websocket-fallback');
+    }
+    if (m.type === 'ws-event') applyEvent(m.event, 'websocket-fallback');
+    if (m.type === 'stats') {
+      S.stats = m;
+      updateDebug();
+    }
+    if (m.type === 'peer-disconnected') onPhoneGone();
+  };
+}
+function startPeerHost() {
+  // hosted static mode: PeerJS cloud signalling, WebRTC direct
+  if (typeof Peer === 'undefined') {
+    $('pairStatus').innerHTML = '<span class="warn">Signalling unavailable in this browser.</span>';
+    return;
+  }
+  const code = Array.from(
+    { length: 4 },
+    () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)],
+  ).join('');
+  const id = 'gamox-' + code.toLowerCase() + '-' + Math.random().toString(36).slice(2, 10);
+  peer = new Peer(id, { debug: 0 });
+  peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada`, code));
+  peer.on('connection', (conn: any) => {
+    if (peerConn && peerConn.open) {
+      conn.close();
+      return;
+    } // no hijack
+    peerConn = conn;
+    conn.on('open', () => markConnected('webrtc-peerjs'));
+    conn.on('data', (m: any) => {
+      if (!m) return;
+      if (m instanceof ArrayBuffer || ArrayBuffer.isView(m))
+        applyState(
+          decodeState(
+            m instanceof ArrayBuffer
+              ? m
+              : (m.buffer as ArrayBuffer).slice(m.byteOffset, m.byteOffset + m.byteLength),
+          ),
+          'webrtc-peerjs',
+        );
+      else if (m.type === 'state')
+        applyState(decodeState(new Uint8Array(m.data).buffer), 'webrtc-peerjs');
+      else if (m.type === 'event') applyEvent(m.event, 'webrtc-peerjs');
+      else if (m.type === 'ping') conn.send({ type: 'pong', t: m.t });
+      else if (m.type === 'stats') {
+        S.stats = m;
+        updateDebug();
+      }
+    });
+    conn.on('close', () => {
+      peerConn = null;
+      onPhoneGone();
+    });
+  });
+  peer.on('error', (e: any) => {
+    $('pairStatus').innerHTML =
+      '<span class="warn">Signalling error: ' +
+      e.type +
+      ' — check internet, then reopen Play.</span>';
+  });
+}
+function markConnected(t: any) {
+  const was = S.connected;
+  S.transport = t;
+  setPhoneStatus(true);
+  $('pairStatus').innerHTML =
+    `<span class="ok">CONNECTED via ${t.startsWith('webrtc') ? 'WebRTC direct' : 'WebSocket fallback'}</span>`;
+  $('honestBox').hidden = false;
+  $('disconnectBanner').classList.remove('show');
+  if (pausedByFailsafe) {
+    pausedByFailsafe = false;
+    toGame({ type: 'resume' });
+  }
+  if (!S.gameOpen && !was) {
+    clearTimeout(launchTimer);
+    launchTimer = setTimeout(launchGame, 700);
+  }
+}
+function onPhoneGone() {
+  setPhoneStatus(false);
+  zeroInput();
+  pausedByFailsafe = true;
+  toGame({ type: 'auto-pause' });
+  if (S.gameOpen) $('disconnectBanner').classList.add('show');
+  $('pairStatus').innerHTML =
+    '<span class="warn">Phone disconnected — reconnect from the phone to resume.</span>';
+}
+function toGame(m: any) {
+  const f = $('gameFrame');
+  f.contentWindow?.postMessage({ gamox: 1, ...m }, '*');
+}
+function zeroInput() {
+  zeroed = true;
+  S.state = { steer: 0, throttle: 0, brake: 0, look: 0, buttons: 0 };
+  toGame({ type: 'zero-input' });
+}
+function applyState(s: any, t: any) {
+  if (s.seq <= lastSeq && lastSeq - s.seq < 30000) return;
+  lastSeq = s.seq;
+  S.state = s;
+  S.packets++;
+  S.lastInputAt = performance.now();
+  zeroed = false;
+  if (!S.connected) markConnected(t);
+  if (S.gameOpen)
+    toGame({
+      type: 'input-state',
+      state: {
+        steer: s.steer,
+        throttle: s.throttle,
+        brake: s.brake,
+        look: s.look || 0,
+        buttons: s.buttons,
+      },
+    });
+  $('inputReadout').textContent =
+    `Controller live · steer ${s.steer.toFixed(2)} · throttle ${s.throttle.toFixed(2)} · brake ${s.brake.toFixed(2)} · packets ${S.packets}`;
+  updateDebug();
+}
+function applyEvent(e: any, t: any) {
+  S.events.push(e);
+  S.lastInputAt = performance.now();
+  if (!S.connected) markConnected(t);
+  if (e.action === 'exitGame' && e.down) {
+    closeGame();
+    return;
+  }
+  if (S.gameOpen) toGame({ type: 'input-event', event: e });
+  $('inputReadout').textContent =
+    `Controller live · last button: ${e.action} ${e.down ? 'pressed' : 'released'} · events ${S.events.length}`;
+}
+function launchGame() {
+  if (S.gameOpen) return;
+  S.gameOpen = true;
+  S.gameReady = false;
+  S.launchedAt = performance.now();
+  document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
+  $('gameOverlay').classList.add('open');
+  $('gameLoading').hidden = false;
+  $('gameLoadMsg').textContent = 'Loading the 24 km road…';
+  $('loadBar').style.width = '8%';
+  const f = $('gameFrame');
+  f.src = `${basePath}games/strada/index.html`;
+  $('gameOverlay')
+    .requestFullscreen?.()
+    .catch(() => {});
+  setTimeout(() => {
+    if (S.gameOpen && !S.gameReady)
+      $('gameLoadMsg').textContent =
+        'Still loading — first load downloads the road, mountains and cars…';
+  }, 20000);
+}
+function closeGame() {
+  if (!S.gameOpen) return;
+  S.gameOpen = false;
+  zeroInput();
+  $('gameOverlay').classList.remove('open');
+  $('gameFrame').src = 'about:blank';
+  $('disconnectBanner').classList.remove('show');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  setFocus($('playBtn'), false);
+  toast('Back to GAMOX home. Phone stays connected.');
+}
+// Failsafe watchdog: zero inputs after 300 ms silence, auto-pause after 3 s.
+setInterval(() => {
+  if (!S.gameOpen || !S.gameReady || !S.lastInputAt) return;
+  const age = performance.now() - S.lastInputAt;
+  if (age > 300 && !zeroed) zeroInput();
+  if (age > 3000 && S.connected && !pausedByFailsafe) {
+    pausedByFailsafe = true;
+    setPhoneStatus(false);
+    toGame({ type: 'auto-pause' });
+    $('disconnectBanner').classList.add('show');
+  }
+  updateDebug();
+}, 200);
+function updateDebug() {
+  const d = $('debugHud');
+  if (!d.classList.contains('show')) return;
+  const st = S.stats;
+  d.textContent =
+    `GAMOX debug · transport ${S.transport || '-'} · packets ${S.packets}` +
+    (st
+      ? ` · phone RTT p50 ${st.p50.toFixed(1)}ms p95 ${st.p95.toFixed(1)}ms (n=${st.n})`
+      : ' · latency measuring…') +
+    ` · input age ${S.lastInputAt ? Math.round(performance.now() - S.lastInputAt) : '-'}ms · menu ${S.menuOpen ? 'open' : 'closed'}`;
+}
+document.addEventListener('keydown', (e: any) => {
+  if (e.key === 'd' || e.key === 'D') $('debugHud').classList.toggle('show');
+  if (
+    S.gameOpen &&
+    (e.key === 'Escape' || e.key === 'Backspace') &&
+    document.activeElement !== $('gameFrame')
+  )
+    closeGame();
+});
+addEventListener('message', (ev: any) => {
+  const m = ev.data;
+  if (!m || m.gamox !== 1) return;
+  if (m.type === 'game-loading') {
+    $('gameLoadMsg').textContent = m.message || 'Loading…';
+    if (m.pct) $('loadBar').style.width = Math.max(8, Math.min(100, m.pct)) + '%';
+  }
+  if (m.type === 'game-ready') {
+    S.gameReady = true;
+    S.lastInputAt = performance.now();
+    $('loadBar').style.width = '100%';
+    setTimeout(() => {
+      $('gameLoading').hidden = true;
+    }, 350);
+  }
+  if (m.type === 'game-status') S.menuOpen = m.menuOpen;
+});
+function setupPC() {
+  pc = new RTCPeerConnection({ iceServers: [] });
+  pc.onicecandidate = (e: any) =>
+    e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
+  pc.ondatachannel = (e: any) => {
+    const ch = e.channel;
+    ch.binaryType = 'arraybuffer';
+    ch.onopen = () => markConnected('webrtc');
+    ch.onmessage = (ev: any) => {
+      if (ev.data instanceof ArrayBuffer) applyState(decodeState(ev.data), 'webrtc');
+      else {
+        const m = JSON.parse(ev.data);
+        if (m.type === 'event') applyEvent(m.event, 'webrtc');
+        if (m.type === 'ping') ch.send(JSON.stringify({ type: 'pong', t: m.t }));
+      }
+    };
+  };
+}
+setFocus(document.querySelector('#continueRow .card'), false);
+window.__gamoxHome = {
+  openPairing,
+  move,
+  launchGame,
+  closeGame,
+  focused: () => focused?.dataset.game || focused?.dataset.action || focused?.textContent?.trim(),
+};
+// Long-press must never open Chrome's context menu on the TV hub.
+addEventListener('contextmenu', (e: any) => e.preventDefault(), { capture: true });
+addEventListener('dragstart', (e: any) => e.preventDefault(), { capture: true });
+addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true });

@@ -1,14 +1,14 @@
 # GAMOX architecture & tech-stack audit
 
-## Planned vs actual (honest audit, 2026-12-26)
+## Planned vs actual (audit 2026-12-26, after refactor)
 
 | | Planned (GAMOX-PLAN.md) | Actual today |
 |---|---|---|
-| Language | Vanilla TypeScript | Vanilla JavaScript (ES modules) + JSDoc types |
-| Bundler | Vite | None — GitHub Pages serves source files directly |
-| Hub | `apps/tv` entry | `apps/tv/index.html` (markup + inline CSS/JS, ~34 KB) |
-| Controller | `apps/controller` entry | `apps/controller/index.html` shell (5 KB) + `controller.css` + `controller.js` |
-| Shared | protocol package | `packages/protocol/protocol.js`, `packages/bridge/strada-bridge.js` |
+| Language | Vanilla TypeScript | Vanilla TypeScript, `strict: true` |
+| Bundler | Vite | Vite multi-page build; GitHub Actions deploys `dist/` to Pages |
+| Hub | `apps/tv` entry | `apps/tv/index.html` shell + `src/tv/main.ts` + `src/tv/tv.css` |
+| Controller | `apps/controller` entry | `apps/controller/index.html` shell + `src/controller/main.ts` + `controller.css` |
+| Shared | protocol package | `src/shared/protocol.ts` (typed, unit-tested), `packages/bridge/strada-bridge.js` |
 | Signalling | Cloudflare Worker (hosted) + local Node | PeerJS cloud signalling (hosted) + local Node `server/server.mjs` |
 | Transport | WebRTC DataChannel + WS fallback | Same: unordered state channel, reliable events, WS fallback |
 
@@ -17,28 +17,29 @@ controller kept CSS/JS inline in `.html` files, and the Strada game bundle is
 excluded as vendored/generated. The controller is now modular; the TV hub is
 the remaining inline file.
 
-## Why no Vite/TypeScript build yet
+## Build & deploy
 
-- GitHub Pages currently deploys the `main` branch as-is: zero build, zero
-  cost, the hosted URL Kabir plays on cannot break from a failed build.
-- The code is small (~60 KB of GAMOX-authored code) and already modular ES
-  modules with JSDoc types, so a bundler would add tooling without changing
-  runtime behaviour or latency. Input latency is dominated by transport,
-  not by module loading (controller loads once, before pairing completes).
-- TypeScript + Vite remains the migration path when the hub grows (more
-  games, settings, accounts): move `apps/*` + `packages/*` into a Vite
-  workspace, rename `.js` → `.ts` (JSDoc types carry over), deploy via a
-  GitHub Actions Pages workflow. Estimated effort: half a day, no rewrite.
+`npm run build` = typecheck + Vite build + copy static trees (`assets/`,
+`games/`, `packages/`) into `dist/` unprocessed, so the 92 MB Strada bundle
+is never touched by the bundler. Public URLs are unchanged (`/`,
+`/apps/tv/`, `/apps/controller/`, `/games/strada/`). CI + Actions deploy workflows are ready in `docs/workflows/`; moving them
+to `.github/workflows/` needs a one-time `gh auth refresh -s workflow`
+by the repo owner (current token lacks `workflow` scope). Until then
+`npm run deploy:pages` builds and pushes `dist/` to the `gh-pages` branch
+that Pages serves — same output, manual trigger. Local mode: `npm run build && npm start`
+serves `dist/` + signalling; `npm run dev` is Vite with `/signal` proxied.
+
+Bundle sizes (2026-12-26): TV JS 14.1 KB (5.7 KB gzip), controller JS
+9.0 KB (3.5 KB gzip), shared protocol 1.7 KB, CSS ~20 KB total.
 
 ## Module map
 
-- `apps/tv/index.html` — Netflix-style hub, QR pairing, game launch, failsafe
-  watchdog, debug HUD. (Next modularisation candidate, same pattern as
-  controller: `tv.css` + `tv.js`.)
-- `apps/controller/` — phone steering console: `index.html` shell,
-  `controller.css`, `controller.js` (input capture, Controls panel, transport).
-- `packages/protocol/protocol.js` — binary input protocol v2 (20-byte analog
-  state, latest-wins) + button/action tables. Shared by hub, controller, bridge.
+- `apps/tv/index.html` + `src/tv/` — Netflix-style hub, QR pairing, game
+  launch, failsafe watchdog, debug HUD.
+- `apps/controller/` + `src/controller/` — phone steering console: clean
+  driving surface, Controls panel, input capture, transport.
+- `src/shared/protocol.ts` — binary input protocol v2 (20-byte analog
+  state, latest-wins) + button/action tables, unit-tested in `tests/unit/`.
 - `packages/bridge/strada-bridge.js` — virtual standard Gamepad inside the
   Strada page; the only integration patch in the game.
 - `server/server.mjs` — local mode: static hosting + WebSocket signalling

@@ -5,7 +5,10 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import crypto from 'node:crypto'; import os from 'node:os';
 import { WebSocketServer } from 'ws';
 import { fileURLToPath } from 'node:url';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Serve the Vite build when present (npm run build), else repo root (dev).
+const distRoot = path.join(repoRoot, 'dist');
+const root = fs.existsSync(path.join(distRoot, 'apps/tv/index.html')) ? distRoot : repoRoot;
 const PORT = process.env.PORT || 8080;
 const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
  '.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.json':'application/json',
