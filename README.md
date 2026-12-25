@@ -20,7 +20,7 @@
 
 ![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with Strada racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
 
-> **Project status:** Strada is integrated and playable end to end — press **Play Strada** on the TV hub, scan the QR code, and drive on the TV with the phone steering console (analog steering/pedals, handbrake, camera, pause menu). Real-TV validation on a Sony Bravia 3 is the next gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md).
+> **Project status:** Strada is integrated and playable end to end — press **Play Strada** on the TV hub, scan the QR code, and drive on the TV with the phone steering console (analog steering/pedals, handbrake, camera, pause menu). Real-TV validation on a Sony Bravia 3 is the next gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md). **Play hosted:** https://kabir-ragipani.github.io/gamox/
 
 ## Table of contents
 
@@ -122,7 +122,7 @@ npm start
 
 Then:
 
-1. On the **TV browser**, open the LAN address the server prints, e.g. `http://<your-computer-LAN-IP>:8080/apps/tv/`. Or use hosted mode — see [docs/PLAY-ON-TV.md](docs/PLAY-ON-TV.md).
+1. On the **TV browser**, open the LAN address the server prints, e.g. `http://<your-computer-LAN-IP>:8080/apps/tv/`. Or open the hosted hub on the TV: https://kabir-ragipani.github.io/gamox/ — see [docs/PLAY-ON-TV.md](docs/PLAY-ON-TV.md).
 2. Browse with the TV remote (arrow keys + OK) and press **Play Strada**.
 3. **Scan the QR code** with your phone camera — the phone controller opens in the browser and connects.
 4. Strada launches full screen on the TV. Drive from the phone console; disconnect the phone to see inputs zero and the game auto-pause, reconnect to resume.
