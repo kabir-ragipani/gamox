@@ -3,49 +3,69 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/assets/logo/gamox-logo.png">
 <title>GAMOX — Scan • Connect • Play</title>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
 <script src="/node_modules/qrcode-generator/qrcode.js"></script>
 <style>
-:root{--bg:#050A12;--panel:#0B1420;--cyan:#2EE6D6;--violet:#AC31FD;--text:#F4F7FA;--muted:#A9B6C4;--green:#35E08A}
-*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:hidden}
+:root{--bg:#04090F;--panel:#0B1420;--cyan:#2EE6D6;--cyan2:#19D9C8;--violet:#AC31FD;--text:#F5F8FB;--muted:#A9B6C4;--green:#2FE08A}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:var(--bg);color:var(--text);font-family:Archivo,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}:focus{outline:none}
-.topbar{position:fixed;inset:0 0 auto 0;height:76px;z-index:50;display:flex;align-items:center;gap:54px;padding:0 42px;background:linear-gradient(180deg,rgba(4,9,16,.97),rgba(4,9,16,.88));backdrop-filter:blur(10px)}
-.wordmark{font-size:40px;font-weight:900;font-style:italic}.wordmark span{color:var(--cyan)}
-nav{display:flex;gap:22px}.navitem{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;padding:12px 22px;border-radius:12px;border:2px solid transparent}
-.navitem svg{width:24px;height:24px;fill:currentColor}.navitem svg[fill="none"]{fill:none}
-.topright{margin-left:auto;display:flex;align-items:center;gap:26px}
-.phone-status{display:flex;gap:12px;align-items:center;font-size:16px;line-height:1.25}.phone-status small{color:var(--muted);font-size:14px}
-.dot{width:11px;height:11px;border-radius:50%;background:#FFD23D;box-shadow:0 0 12px #FFD23D}
-.clock{font-size:21px;font-weight:600;border-left:1px solid #33404F;padding-left:26px}
-.focused{border-color:var(--cyan)!important;box-shadow:0 0 0 2px rgba(46,230,214,.55),0 0 26px rgba(46,230,214,.45);transform:scale(1.025)}
-.hero{position:relative;height:500px;margin-top:76px;overflow:hidden}
-.hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,7,12,.94) 0%,rgba(3,7,12,.72) 34%,rgba(3,7,12,.08) 62%,transparent 78%),linear-gradient(0deg,var(--bg) 0%,transparent 22%)}
-.hero-copy{position:absolute;left:42px;top:34px;width:760px;z-index:2}
-.mountain{width:300px;height:54px;margin-left:110px}
-.game-title{font-size:118px;line-height:.92;font-weight:950;font-style:italic;text-shadow:0 4px 0 rgba(0,0,0,.35)}
-.flag{width:150px;height:9px;margin:10px 0 18px 235px;background:linear-gradient(90deg,#1E9E57 0 33%,#F2F2F2 33% 66%,#D23B3B 66%)}
-.tagline{font-size:27px;font-weight:700;margin-bottom:20px}
-.meta{display:flex;gap:18px;align-items:center;font-size:19px;margin-bottom:28px}.meta .sep{width:1px;height:24px;background:#5A6B7C}
-.meta svg{width:22px;height:22px;fill:#fff;vertical-align:-4px;margin-right:8px}
-.play{display:inline-flex;align-items:center;gap:16px;background:linear-gradient(180deg,#54F2E2,#17D8C6);color:#04211E;font-size:27px;font-weight:850;padding:19px 42px;border-radius:14px;border:3px solid transparent;box-shadow:0 10px 34px rgba(46,230,214,.35)}
-.play svg{width:28px;height:28px;fill:#04211E}
-main{padding:6px 42px 60px;position:relative;z-index:3}section{margin-top:28px}h2{font-size:29px;font-weight:800;margin-bottom:16px}
-.row{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
-.card{position:relative;border-radius:16px;overflow:hidden;background:var(--panel);border:2px solid #1D2A3A;transition:transform .18s,box-shadow .18s;text-align:left;padding:0;min-height:212px}
+.topbar{position:fixed;inset:0 0 auto 0;height:72px;z-index:50;display:flex;align-items:center;gap:64px;padding:0 40px;background:linear-gradient(180deg,#050B13,#04090F);border-bottom:1px solid rgba(120,160,190,.14)}
+.wordmark{font-size:39px;font-weight:900;font-style:italic;letter-spacing:-.01em;line-height:1}.wordmark span{color:var(--cyan)}
+nav{display:flex;gap:34px;align-items:center}.navitem{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:600;padding:11px 24px;border-radius:11px;border:2px solid transparent;color:#EAF2F8}
+.navitem svg{width:25px;height:25px;fill:currentColor}.navitem svg[fill="none"]{fill:none}
+.navitem.active{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(46,230,214,.5),0 0 22px rgba(46,230,214,.45),inset 0 0 18px rgba(46,230,214,.12)}
+.navitem.active svg{color:var(--cyan)}
+.topright{margin-left:auto;display:flex;align-items:center;gap:24px}
+.phone-status{display:flex;gap:12px;align-items:center;font-size:16px;line-height:1.3}.phone-status b{font-weight:700}.phone-status small{color:var(--muted);font-size:14px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.clock{font-size:21px;font-weight:600;border-left:1px solid #2E3D4D;padding-left:26px}
+.focused{border-color:var(--cyan)!important;box-shadow:0 0 0 2px rgba(46,230,214,.65),0 0 28px rgba(46,230,214,.5)!important;transform:scale(1.02);z-index:4}
+.hero{position:relative;height:448px;margin-top:72px;overflow:hidden;background:#0A141F}
+.hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 59%}
+.hero-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,5,9,.93) 0%,rgba(2,5,9,.80) 26%,rgba(2,5,9,.45) 44%,rgba(2,5,9,0) 62%),linear-gradient(0deg,var(--bg) 0%,rgba(4,9,15,0) 16%),linear-gradient(180deg,rgba(4,9,15,.35),transparent 22%)}
+.road-sign{position:absolute;right:20px;top:82px;z-index:2;background:linear-gradient(160deg,#22382E,#16261E);border:2px solid #4A5D50;border-radius:4px;padding:14px 18px 12px;color:#DCE8DC;font-weight:800;font-size:23px;line-height:1.28;letter-spacing:.04em;box-shadow:0 10px 26px rgba(0,0,0,.55);transform:perspective(500px) rotateY(-14deg)}
+.road-sign .km{font-size:25px}.road-sign i{display:inline-block;width:26px;height:15px;margin-left:10px;vertical-align:-1px;background:linear-gradient(90deg,#1E9E57 0 33%,#F2F2F2 33% 66%,#D23B3B 66%)}
+.hero-copy{position:absolute;left:40px;top:14px;width:820px;z-index:3}
+.mountain{width:400px;height:66px;margin-left:96px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.game-title{font-family:Anton,Archivo,sans-serif;font-size:118px;line-height:.94;letter-spacing:.01em;transform:skewX(-6deg) scaleX(1.48);transform-origin:left bottom;text-shadow:0 5px 18px rgba(0,0,0,.55);filter:url(#distress)}
+.flag{width:132px;height:8px;margin:10px 0 14px 268px;background:linear-gradient(90deg,#1E9E57 0 33%,#F2F2F2 33% 66%,#D23B3B 66%);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.tagline{font-size:27px;font-weight:700;margin-bottom:15px;text-shadow:0 2px 10px #000}
+.meta{display:flex;gap:20px;align-items:center;font-size:20px;font-weight:600;margin-bottom:20px;text-shadow:0 2px 8px #000}.meta .sep{width:1px;height:26px;background:rgba(255,255,255,.45)}
+.meta svg{width:26px;height:26px;fill:#fff;vertical-align:-6px;margin-right:10px}
+.play{display:inline-flex;align-items:center;justify-content:center;gap:18px;min-width:322px;background:linear-gradient(180deg,#5FF5E4,#17DCC8);color:#03211D;font-size:28px;font-weight:800;padding:19px 44px;border-radius:13px;border:3px solid rgba(160,255,244,.85);box-shadow:0 0 34px rgba(46,230,214,.55),0 12px 30px rgba(0,0,0,.45)}
+.play svg{width:27px;height:27px;fill:#03211D}
+main{padding:0 40px 56px;position:relative;z-index:3}section{margin-top:14px}h2{font-size:27px;font-weight:800;margin-bottom:10px}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.card{position:relative;border-radius:14px;overflow:hidden;background:var(--panel);border:2px solid #22344A;transition:transform .16s,box-shadow .16s;text-align:left;padding:0;height:184px}
 .card .art{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}
-.card .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(3,8,14,.96) 0%,rgba(3,8,14,.45) 42%,transparent 68%)}
-.badge{position:absolute;top:14px;right:14px;z-index:3;font-size:13px;font-weight:800;letter-spacing:.06em;padding:7px 12px;border-radius:9px;background:rgba(5,12,20,.72);border:1px solid rgba(255,255,255,.55)}
-.card-copy{position:absolute;left:18px;right:14px;bottom:13px;z-index:3;display:block}
-.card-title{font-size:34px;font-weight:950;font-style:italic;line-height:.98;text-transform:uppercase;text-shadow:0 3px 12px #000;display:block}
-.card-meta{margin-top:10px;font-size:15px;color:#E4EDF5;display:flex;flex-wrap:wrap;gap:6px 14px}.card-meta svg{width:16px;height:16px;fill:#fff;vertical-align:-2px;margin-right:5px}
-.steps{display:grid;grid-template-columns:1.25fr 1fr 1.15fr 1.35fr .9fr;gap:26px;align-items:center;padding:8px 0 2px}
-.steps h3{font-size:28px}.steps p{color:var(--muted);font-size:17px;margin-top:6px}
-.step{display:flex;gap:16px;align-items:center;font-size:18px;line-height:1.3}.step .num{flex:0 0 52px;height:52px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-size:23px;font-weight:800}
-.step svg{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:1.7;flex:0 0 auto}
-.wide .card{min-height:150px}.wide .card-title{font-size:27px;text-align:center}
-.wide .badge{top:auto;bottom:14px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
-.rowhead{display:flex;justify-content:space-between;align-items:center}.seeall{font-size:18px;padding:10px 14px;border-radius:10px;border:2px solid transparent}
-footer{display:flex;justify-content:flex-end;gap:18px;align-items:center;color:var(--muted);padding:28px 4px 0;font-size:17px}footer .wordmark{font-size:24px}
+.card .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(2,6,11,.97) 0%,rgba(2,6,11,.72) 30%,rgba(2,6,11,.08) 58%,transparent 72%)}
+.badge{position:absolute;top:13px;right:13px;z-index:3;font-size:13px;font-weight:800;letter-spacing:.07em;padding:7px 13px;border-radius:8px;background:rgba(4,10,17,.66);border:1px solid rgba(255,255,255,.6)}
+.card-copy{position:absolute;left:18px;right:16px;bottom:14px;z-index:3;display:block}
+.card-title{font-size:38px;font-weight:900;font-style:italic;line-height:.96;text-transform:uppercase;text-shadow:0 3px 14px rgba(0,0,0,.85);display:block;text-align:right}
+.card[data-game="snow-rush"] .art{object-position:30% 76%}
+.card[data-game="passo-drift"] .art{object-position:32% 62%}
+.card[data-game="fast-drive"] .art{object-position:38% 58%}
+.card[data-game="strada"] .art{object-position:center 62%}
+.card[data-game="strada"] .card-title{text-align:left!important;font-family:Anton,Archivo,sans-serif;font-style:normal;font-size:42px;letter-spacing:.02em}
+.card-meta{margin-top:12px;font-size:15.5px;font-weight:600;color:#EAF2F8;display:flex;flex-wrap:wrap;gap:7px 16px}.card-meta svg{width:17px;height:17px;fill:#fff;vertical-align:-3px;margin-right:6px}
+.steps{display:grid;grid-template-columns:1.28fr .92fr 1.06fr 1.34fr .82fr;gap:24px;align-items:center;padding:6px 0 2px}
+.steps h3{font-size:29px;font-weight:800}.steps p{color:var(--muted);font-size:17px;margin-top:7px}
+.step{display:flex;gap:15px;align-items:center;font-size:18px;font-weight:600;line-height:1.32;position:relative}
+.step .num{flex:0 0 52px;height:52px;border:2.5px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-size:24px;font-weight:800;box-shadow:0 0 16px rgba(46,230,214,.35)}
+.step svg{width:44px;height:44px;fill:none;stroke:#fff;stroke-width:1.6;flex:0 0 auto}
+.step .chev{position:absolute;right:-22px;color:#7E93A8;font-size:26px;font-weight:400}
+.steps .works{border-left:1px solid #2E3D4D;padding-left:26px;color:#E6EEF6;font-size:17px;line-height:1.5;font-weight:600}
+.wide .card{height:102px}.wide .card-title{font-size:30px;text-align:center}.wide .card-title br{display:none}
+.wide .card[data-game="snow-rush"] .art{object-position:30% 76%}
+.card[data-game="passo-drift"] .art{object-position:32% 62%}
+.card[data-game="fast-drive"] .art{object-position:38% 58%}
+.card[data-game="strada"] .art{object-position:center 62%}
+.card[data-game="strada"] .card-title{font-size:34px;text-align:center}
+.wide .card-copy{bottom:34px;left:10px;right:10px}
+.wide .badge{top:auto;bottom:12px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;padding:5px 12px}
+.wide .shade{background:linear-gradient(0deg,rgba(2,6,11,.88),rgba(2,6,11,.25) 55%,transparent 78%)}
+.rowhead{display:flex;justify-content:space-between;align-items:center}.seeall{font-size:18px;font-weight:600;padding:10px 14px;border-radius:10px;border:2px solid transparent}
+footer{display:flex;justify-content:flex-end;gap:18px;align-items:center;color:var(--muted);padding:26px 4px 0;font-size:17px}footer .wordmark{font-size:24px;color:#DCE8F2}
 .overlay{position:fixed;inset:0;z-index:100;background:rgba(2,6,11,.86);backdrop-filter:blur(8px);display:none;place-items:center}.overlay.open{display:grid}
 .panel{width:min(980px,92vw);background:linear-gradient(160deg,#0D1626,#080D18);border:1px solid #24405A;border-radius:26px;padding:40px;display:grid;grid-template-columns:1fr 380px;gap:42px;box-shadow:0 30px 90px #000}
 .panel h2{font-size:42px}.panel .sub{color:var(--muted);font-size:20px;line-height:1.45;margin:12px 0 22px}
@@ -58,12 +78,14 @@ footer{display:flex;justify-content:flex-end;gap:18px;align-items:center;color:v
 .toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,30px);z-index:120;background:#0D1B2A;border:1px solid var(--cyan);padding:16px 26px;border-radius:14px;font-size:19px;font-weight:700;opacity:0;pointer-events:none;transition:.25s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .settings-panel{grid-template-columns:1fr}.settings-panel li{font-size:19px;color:#DCE7F0;margin:10px 0 10px 22px;line-height:1.45}
-@media(max-width:1100px){.row{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:1fr 1fr}.game-title{font-size:82px}nav{gap:6px}.topbar{gap:20px}}
+@media(max-width:1100px){.row{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:1fr 1fr}.game-title{font-size:88px}nav{gap:6px}.topbar{gap:20px}.road-sign{display:none}}
 </style></head><body>
 <header class="topbar"><div class="wordmark">GAMO<span>X</span></div><nav id="nav"></nav>
 <div class="topright"><div class="phone-status"><svg width="26" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18.5h4"/></svg><span class="dot" id="phoneDot"></span><div><b id="phoneTitle">Phone not connected</b><br><small id="phoneSub">Scan on game to play</small></div></div><div class="clock" id="clock">--:--</div></div></header>
-<section class="hero" id="home"><img class="hero-art" src="/assets/covers/strada-hero.svg" alt="Alpine mountain road above the Italian coast"><div class="hero-scrim"></div>
-<div class="hero-copy"><svg class="mountain" viewBox="0 0 300 60" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"><path d="M5 55 L70 18 L105 40 L155 5 L205 42 L238 20 L295 55"/></svg>
+<section class="hero" id="home"><img class="hero-art" src="/assets/covers/strada-hero.webp" alt="Alpine mountain road above the Italian coast"><div class="hero-scrim"></div>
+<div class="road-sign">DALLE ALPI<br>AL MARE<br><span class="km">24 KM</span><i></i></div>
+<svg width="0" height="0" style="position:absolute"><filter id="distress"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter></svg>
+<div class="hero-copy"><svg class="mountain" viewBox="0 0 420 70" fill="#fff"><path d="M0 68 L38 42 L58 54 L96 20 L116 38 L138 26 L176 2 L198 24 L216 12 L244 36 L262 22 L300 48 L326 30 L420 68 L372 68 L330 44 L302 62 L268 38 L238 60 L204 34 L176 58 L140 40 L104 62 L66 46 L34 64 Z"/></svg>
 <div class="game-title">STRADA</div><div class="flag"></div>
 <div class="tagline">One road. 24 km. Alpine lake to Italian coast.</div>
 <div class="meta"><span id="metaDriving"></span><span class="sep"></span><span id="metaPlayer"></span><span class="sep"></span><span id="metaPhone"></span></div>
@@ -71,10 +93,10 @@ footer{display:flex;justify-content:flex-end;gap:18px;align-items:center;color:v
 <main>
 <section id="continue"><h2>Continue Playing</h2><div class="row" id="continueRow"></div></section>
 <section class="steps"><div><h3>Scan • Connect • Play</h3><p>Three steps. No app. No account. Just play.</p></div>
-<div class="step"><span class="num">1</span><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg><span>Select a game<br>on TV</span></div>
-<div class="step"><span class="num">2</span><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM17 20h3v-3"/></svg><span>Scan its QR code<br>with your phone</span></div>
+<div class="step"><span class="num">1</span><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg><span>Select a game<br>on TV</span><span class="chev">›</span></div>
+<div class="step"><span class="num">2</span><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM17 20h3v-3"/></svg><span>Scan its QR code<br>with your phone</span><span class="chev">›</span></div>
 <div class="step"><span class="num">3</span><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18.5h4"/></svg><span>Use your phone<br>as the controller<br>while the game plays on TV</span></div>
-<div><p style="color:#E6EEF6">Works on any phone<br>No app. No account.</p></div></section>
+<div class="works">Works on any phone<br>No app. No account.</div></section>
 <section id="games"><h2>Your Games</h2><div class="row wide" id="gamesRow"></div></section>
 <section id="racing"><div class="rowhead"><h2>Racing</h2><button class="seeall focusable" data-action="see-all">See all&nbsp; ›</button></div><div class="row wide" id="racingRow"></div></section>
 <footer><span class="wordmark">GAMO<span>X</span></span><span>|</span><span>Play Anywhere</span></footer></main>
@@ -105,20 +127,21 @@ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 gear:'<svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>',
 wheel:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 0 1 6.3 4H14a3 3 0 0 0-4 0H5.7A7 7 0 0 1 12 5zM5 13h4.2a3 3 0 0 0 1.6 1.7L9.6 19A7 7 0 0 1 5 13zm9.2 6-1.2-4.3A3 3 0 0 0 14.6 13H19a7 7 0 0 1-4.8 6z"/></svg>',
 person:'<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>',
-phone:'<svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/></svg>'};
+phone:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'};
 $('metaDriving').innerHTML=I.wheel+'Driving';$('metaPlayer').innerHTML=I.person+'1 player';$('metaPhone').innerHTML=I.phone+'Phone steering console';
 const GAMES=[
-{id:'strada',title:'Strada',art:'/assets/covers/strada-hero.svg',genre:'Driving',players:'1 player',controller:'Phone steering console',ready:true},
-{id:'snow-rush',title:'Snow Rush',art:'/assets/covers/snow-rush.jpg',genre:'Ski racing',players:'1 player',controller:'Phone tilt controller'},
-{id:'passo-drift',title:'Passo Drift',art:'/assets/covers/passo-drift.jpg',genre:'Drift racing',players:'1 player',controller:'Phone steering console'},
-{id:'fast-drive',title:'Fast Drive',art:'/assets/covers/fast-drive.svg',genre:'Car racing',players:'1–2 players',controller:'Phone touch controls'},
-{id:'nova-bounce',title:'Nova Bounce',art:'/assets/covers/nova-bounce.svg',genre:'Arcade',players:'1–2 players',controller:'Phone touch controls'}];
+{id:'strada',title:'Strada',art:'/assets/covers/strada.webp',genre:'Driving',players:'1 player',controller:'Phone steering console',ready:true},
+{id:'snow-rush',title:'Snow Rush',art:'/assets/covers/snow-rush.webp',genre:'Ski racing',players:'1 player',controller:'Phone tilt controller'},
+{id:'passo-drift',title:'Passo Drift',art:'/assets/covers/passo-drift.webp',genre:'Drift racing',players:'1 player',controller:'Phone steering console'},
+{id:'fast-drive',title:'Fast Drive',art:'/assets/covers/fast-drive.webp',genre:'Car racing',players:'1–2 players',controller:'Phone touch controls'},
+{id:'nova-bounce',title:'Nova Bounce',art:'/assets/covers/nova-bounce.webp',genre:'Arcade',players:'1–2 players',controller:'Phone touch controls'}];
 const NAV=[['home','Home','#home'],['games','Games','#games'],['clock','Continue Playing','#continue'],['gear','Settings','settings']];
-$('nav').innerHTML=NAV.map(([i,l,t])=>`<button class="navitem focusable" data-action="nav" data-target="${t}">${I[i]}${l}</button>`).join('');
+$('nav').innerHTML=NAV.map(([i,l,t],ix)=>`<button class="navitem focusable${ix===0?' active':''}" data-action="nav" data-target="${t}">${I[i]}${l}</button>`).join('');
 function card(g,wide){
  const badge=g.ready?(wide?'<span class="badge" style="background:rgba(5,30,20,.85);border-color:var(--green);color:var(--green)">● Playable now</span>':''):'<span class="badge">COMING SOON</span>';
+ const titleHtml=wide?g.title:g.title.replace(' ','<br>');
  const meta=wide?'':`<span class="card-meta"><span>${I.wheel}${g.genre}</span><span>${I.person}${g.players}</span><span>${I.phone}${g.controller}</span></span>`;
- return `<button class="card focusable" data-action="game" data-game="${g.id}" aria-label="${g.title}${g.ready?'':' coming soon'}"><img class="art" src="${g.art}" alt="${g.title} cover art"><span class="shade"></span>${badge}<span class="card-copy"><span class="card-title">${g.title}</span>${meta}</span></button>`;}
+ return `<button class="card focusable" data-action="game" data-game="${g.id}" aria-label="${g.title}${g.ready?'':' coming soon'}"><img class="art" src="${g.art}" alt="${g.title} cover art"><span class="shade"></span>${badge}<span class="card-copy"><span class="card-title">${titleHtml}</span>${meta}</span></button>`;}
 const last=localStorage.getItem('gamox:lastPlayed')||'strada';
 $('continueRow').innerHTML=[...GAMES].sort((a,b)=>(b.id===last)-(a.id===last)).map(g=>card(g,false)).join('');
 $('gamesRow').innerHTML=GAMES.map(g=>card(g,true)).join('');
@@ -135,7 +158,7 @@ function move(dir){const els=focusables();if(!focused||!els.includes(focused)){s
  for(const el of els){if(el===focused)continue;const q=el.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy;
   if(dir==='left'&&dx>-8)continue;if(dir==='right'&&dx<8)continue;if(dir==='up'&&dy>-8)continue;if(dir==='down'&&dy<8)continue;
   const p=(dir==='left'||dir==='right')?Math.abs(dx):Math.abs(dy),c=(dir==='left'||dir==='right')?Math.abs(dy):Math.abs(dx);
-  const s=p+c*2.6;if(s<bs){bs=s;best=el;}}
+  const s=p+c*4.2;if(s<bs){bs=s;best=el;}}
  if(best)setFocus(best);}
 document.addEventListener('keydown',e=>{const k=e.key;
  if(k.startsWith('Arrow')){e.preventDefault();move(k.slice(5).toLowerCase());}
