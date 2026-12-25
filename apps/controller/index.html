@@ -1,66 +1,236 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>GAMOX Controller — Phase 0</title><link rel="stylesheet" href="/assets/gamox.css"></head><body>
-<h1>GAMO<span class="x">X</span> <small>Controller · Strada test</small></h1>
-<div class="tag">SCAN • CONNECT • PLAY</div>
-<div class="card"><div id="status">Joining room…</div><div class="mono" id="lat">latency: —</div></div>
-<div class="card"><label>Steering <span id="steerV">0</span></label>
-<input id="steer" type="range" min="-100" max="100" value="0">
-<label>Throttle</label><input id="thr" type="range" min="0" max="100" value="0">
-<label>Brake</label><input id="brk" type="range" min="0" max="100" value="0">
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-<button data-action="handbrake">HANDBRAKE</button>
-<button class="alt" data-action="camera">Camera</button>
-<button class="alt" data-action="pause">Pause</button>
-<button class="alt" data-action="reset">Reset</button></div></div>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0A0A14">
+<title>GAMOX Console — Strada</title>
+<link rel="icon" href="../../assets/logo/gamox-logo.png">
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<style>
+:root{--bg:#0A0A14;--panel:#11101F;--cyan:#2EE6D6;--violet:#AC31FD;--magenta:#AD1CFB;--blue:#21AFFB;--text:#F5F8FB;--muted:#9AA7B8;--green:#2FE08A;--red:#FF4D5E;--amber:#FFD23D}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{height:100%;overflow:hidden;background:radial-gradient(120% 140% at 50% 0%,#171331 0%,var(--bg) 55%);color:var(--text);font-family:Archivo,system-ui,Arial,sans-serif}
+#app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:14px;padding:5px 16px 2px}
+.wordmark{font-size:24px;font-weight:900;font-style:italic}.wordmark span{color:var(--cyan)}
+.game{font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--muted)}
+#status{margin-left:auto;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+#dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}#dot.off{background:var(--red);box-shadow:0 0 10px var(--red)}
+#lat{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+main{flex:1;display:grid;grid-template-columns:1.25fr .9fr 1fr;gap:10px;padding:5px 12px 10px;min-height:0}
+.zone{background:linear-gradient(165deg,rgba(172,49,253,.10),rgba(17,16,31,.85) 45%);border:1px solid rgba(140,150,200,.18);border-radius:20px;padding:9px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden}
+.zone h2{font-size:12px;letter-spacing:.18em;color:var(--muted);font-weight:800}
+/* steering */
+#wheelWrap{flex:1;display:grid;place-items:center;position:relative;min-height:0}
+#wheel{width:min(38vh,260px);height:min(38vh,260px);border-radius:50%;border:14px solid #232038;outline:2px solid rgba(46,230,214,.35);position:relative;background:radial-gradient(circle at 50% 42%,#1B1836,#0D0C1C 70%);box-shadow:0 18px 44px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.04);transition:transform .05s linear}
+#wheel:before,#wheel:after{content:"";position:absolute;background:#2B2750;border-radius:8px}
+#wheel:before{left:6%;right:6%;top:47%;height:14px}
+#wheel:after{left:47%;top:52%;bottom:4%;width:14px}
+#wheel .hub{position:absolute;inset:36%;border-radius:50%;background:linear-gradient(145deg,var(--violet),var(--blue));display:grid;place-items:center;font-weight:900;font-style:italic;font-size:20px;color:#fff;box-shadow:0 0 24px rgba(172,49,253,.55)}
+#wheel .mark{position:absolute;left:50%;top:-4px;width:8px;height:26px;margin-left:-4px;border-radius:4px;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+#steerBar{height:10px;border-radius:6px;background:#1C1A33;position:relative;overflow:hidden}
+#steerFill{position:absolute;top:0;bottom:0;left:50%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+button{font:inherit;font-weight:800;color:var(--text);background:#1B1934;border:1px solid rgba(150,160,210,.25);border-radius:13px;padding:9px 6px;font-size:13.5px;cursor:pointer}
+button:active,button.held{background:linear-gradient(160deg,rgba(46,230,214,.32),rgba(33,175,251,.22));border-color:var(--cyan);color:#EFFFFC}
+button.on{border-color:var(--cyan);color:var(--cyan)}
+/* pedals */
+.pedals{flex:1;display:grid;grid-template-columns:1fr 1.15fr;gap:12px;min-height:0}
+.pedal{font-size:15px;position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(150,160,210,.25);background:#14122A;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:14px 6px;font-weight:900;letter-spacing:.12em}
+.pedal .fill{position:absolute;left:0;right:0;bottom:0;height:0%}
+#brake .fill{background:linear-gradient(0deg,#B3122B,#FF4D5E)}#throttle .fill{background:linear-gradient(0deg,#0B8F6E,#2FE08A)}
+.pedal span{position:relative;z-index:2;text-shadow:0 2px 8px #000}.pedal small{position:relative;z-index:2;color:#E8F2FF;font-variant-numeric:tabular-nums}
+/* buttons grid */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.grid button{padding:7px 3px;font-size:12.5px}
+#handbrake{padding:9px;grid-column:span 3;background:linear-gradient(160deg,#3A1030,#24102E);border-color:rgba(255,77,94,.55);font-size:16px;letter-spacing:.1em}
+#handbrake.held{background:linear-gradient(160deg,#FF4D5E,#B3122B);color:#fff}
+.dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,32px);gap:5px;justify-content:center}
+.dpad button{padding:0;font-size:18px}.dpad .c{background:linear-gradient(160deg,rgba(46,230,214,.25),rgba(33,175,251,.15));border-color:var(--cyan);font-size:13px}
+.row{display:flex;gap:9px}.row button{flex:1}
+#rotate{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:var(--bg);text-align:center;padding:30px}
+#rotate b{font-size:26px;display:block;margin-bottom:10px}#rotate p{color:var(--muted)}
+@media (orientation:portrait){#rotate{display:grid}}
+#joinBox{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(6,6,16,.94);padding:24px}
+#joinBox.open{display:grid}
+.joinCard{width:min(420px,94vw);background:var(--panel);border:1px solid rgba(150,160,210,.3);border-radius:22px;padding:26px;text-align:center}
+.joinCard img{width:100%;border-radius:14px;margin-bottom:16px}
+.joinCard input{width:100%;font:inherit;font-size:30px;font-weight:900;letter-spacing:.35em;text-align:center;text-transform:uppercase;background:#0D0C1C;color:#fff;border:2px solid rgba(46,230,214,.5);border-radius:14px;padding:14px;margin:14px 0}
+.joinCard button{width:100%;background:linear-gradient(160deg,#5FF5E4,#17DCC8);color:#03211D;font-size:18px;padding:15px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;background:#141B2E;border:1px solid var(--cyan);border-radius:12px;padding:11px 18px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
+#toast.show{opacity:1}
+</style></head><body>
+<div id="app">
+<header><div class="wordmark">GAMO<span>X</span></div><div class="game">STRADA CONSOLE</div>
+<div id="status"><span id="dot"></span><span id="statusText">Connecting…</span><span id="lat"></span></div></header>
+<main>
+<section class="zone" aria-label="Steering"><h2>STEERING</h2>
+<div id="wheelWrap"><div id="wheel"><span class="mark"></span><span class="hub">X</span></div></div>
+<div id="steerBar"><div id="steerFill"></div></div>
+<div class="seg"><button id="modeTouch" class="on">Touch wheel</button><button id="modeTilt">Tilt steering</button></div>
+</section>
+<section class="zone" aria-label="Pedals and driving buttons"><h2>PEDALS</h2>
+<div class="pedals">
+<div class="pedal" id="brake"><div class="fill"></div><span>BRAKE</span><small>0%</small></div>
+<div class="pedal" id="throttle"><div class="fill"></div><span>ACCEL</span><small>0%</small></div>
+</div>
+<div class="row"><button data-hold="lookLeft">◀ Look</button><button data-hold="lookBack">Rear view</button><button data-hold="lookRight">Look ▶</button></div>
+</section>
+<section class="zone" aria-label="Buttons and menu"><h2>CONTROLS</h2>
+<div class="grid">
+<button id="handbrake" data-hold="handbrake">HANDBRAKE</button>
+<button data-act="camera">Camera</button><button data-act="pause">Pause</button><button data-act="recover">Recover</button>
+<button data-act="cruise">Cruise</button><button data-act="photo">Photo</button><button data-act="sound">Sound</button>
+<button data-act="downshift">Gear −</button><button data-act="nextTrack">Music ♪</button><button data-act="upshift">Gear +</button>
+</div>
+<div class="dpad" aria-label="Menu navigation">
+<span></span><button data-act="menuUp">▲</button><span></span>
+<button data-act="menuLeft">◀</button><button class="c" data-act="confirm">OK</button><button data-act="menuRight">▶</button>
+<span></span><button data-act="menuDown">▼</button><span></span>
+</div>
+<div class="row"><button data-act="back">← Back</button><button data-act="exitGame">Exit to GAMOX</button></div>
+</section>
+</main></div>
+<div id="rotate"><div><b>Rotate your phone</b><p>GAMOX Strada console works in landscape, like a real controller.</p></div></div>
+<div id="joinBox"><div class="joinCard">
+<img src="../../assets/logo/gamox-logo.png" alt="GAMOX">
+<b style="font-size:22px">Enter the TV pairing code</b>
+<p style="color:var(--muted);margin-top:8px">Or scan the QR code on the TV with your camera.</p>
+<input id="codeInput" maxlength="4" autocomplete="off" placeholder="ABCD">
+<button id="codeJoin">Connect to TV</button>
+<p id="joinErr" style="color:var(--red);margin-top:12px;font-weight:700"></p>
+</div></div>
+<div id="toast"></div>
+<script src="../../assets/vendor/peerjs.min.js"></script>
 <script type="module">
-import {encodeState,ACTIONS} from '/packages/protocol/protocol.js';
-const q=new URLSearchParams(location.search);
-const S=window.__gamoxCtrl={connected:false,transport:null,sent:0,latencies:[],eventsSent:0};
+import {encodeState,BUTTONS} from '../../packages/protocol/protocol.js';
 const $=id=>document.getElementById(id);
-const ws=new WebSocket(`ws://${location.host}/signal`);
-let pc,stateCh,eventCh,seq=0,buttons=0,fallback=false;
-const cur=()=>({steer:$('steer').value/100,throttle:$('thr').value/100,brake:$('brk').value/100,buttons});
-function sendState(){ const s=cur(); $('steerV').textContent=s.steer.toFixed(2);
-  const buf=encodeState({seq:++seq,tSend:Date.now()>>>0,...s});
-  if(stateCh?.readyState==='open'){ stateCh.send(buf); S.transport='webrtc'; }
-  else if(fallback&&ws.readyState===1){ ws.send(JSON.stringify({type:'ws-input',
-    data:btoa(String.fromCharCode(...new Uint8Array(buf)))})); S.transport='websocket-fallback'; }
-  else return; S.sent++; }
-function sendEvent(action,down){ const e={action,down,seq:++seq};
-  if(eventCh?.readyState==='open') eventCh.send(JSON.stringify({type:'event',event:e}));
-  else if(fallback) ws.send(JSON.stringify({type:'ws-event',event:e}));
-  S.eventsSent++; }
-['steer','thr','brk'].forEach(id=>$(id).addEventListener('input',sendState));
-document.querySelectorAll('[data-action]').forEach(b=>{
-  b.addEventListener('pointerdown',e=>{e.preventDefault();buttons|=ACTIONS[b.dataset.action];sendEvent(b.dataset.action,true);sendState();navigator.vibrate?.(15);});
-  b.addEventListener('pointerup',()=>{buttons&=~ACTIONS[b.dataset.action];sendEvent(b.dataset.action,false);sendState();});});
-setInterval(sendState,50); // 20Hz heartbeat
-setInterval(()=>{ if(eventCh?.readyState==='open') eventCh.send(JSON.stringify({type:'ping',t:performance.now()})); else if(fallback&&ws.readyState===1) ws.send(JSON.stringify({type:'echo',t:performance.now()})); },250);
-ws.onopen=()=>ws.send(JSON.stringify({type:'join-room',code:q.get('r'),token:q.get('t')}));
-ws.onmessage=async ev=>{ const m=JSON.parse(ev.data);
-  if(m.type==='joined'){ $('status').textContent='Joined — opening WebRTC…'; setupPC();
-    setTimeout(()=>{ if(!S.connected){ fallback=true; S.connected=true; S.transport='websocket-fallback';
-      $('status').innerHTML='<span class="warn">Connected via WebSocket fallback</span>'; sendState(); } },3000); }
-  if(m.type==='echo'){ const rtt=performance.now()-m.t; S.latencies.push(rtt);
-    const a=[...S.latencies].sort((x,y)=>x-y);
-    $('lat').textContent=`latency RTT (WS fallback) p50 ${a[Math.floor(a.length/2)].toFixed(1)}ms p95 ${a[Math.floor(a.length*.95)].toFixed(1)}ms n=${a.length}`; }
-  if(m.type==='join-error') $('status').innerHTML='<span class="warn">Join failed: '+m.error+'</span>';
-  if(m.type==='sdp'&&pc) await pc.setRemoteDescription(m.sdp);
-  if(m.type==='ice'&&pc&&m.candidate){ try{await pc.addIceCandidate(m.candidate)}catch{} }
-};
-async function setupPC(){ pc=new RTCPeerConnection({iceServers:[]});
-  pc.onicecandidate=e=>e.candidate&&ws.send(JSON.stringify({type:'ice',candidate:e.candidate}));
-  stateCh=pc.createDataChannel('state',{ordered:false,maxRetransmits:0});
-  eventCh=pc.createDataChannel('events',{ordered:true});
-  stateCh.binaryType='arraybuffer';
-  eventCh.onopen=()=>{ S.connected=true; S.transport='webrtc';
-    $('status').innerHTML='<span class="ok">CONNECTED via WebRTC — drive!</span>'; sendState(); };
-  eventCh.onmessage=ev=>{ const m=JSON.parse(ev.data);
-    if(m.type==='pong'){ const rtt=performance.now()-m.t; S.latencies.push(rtt);
-      const a=[...S.latencies].sort((x,y)=>x-y);
-      $('lat').textContent=`latency RTT p50 ${a[Math.floor(a.length/2)].toFixed(1)}ms p95 ${a[Math.floor(a.length*.95)].toFixed(1)}ms n=${a.length}`; } };
-  const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
-  ws.send(JSON.stringify({type:'sdp',sdp:pc.localDescription})); }
-window.__setInput=(steer,thr,brk)=>{ $('steer').value=steer*100;$('thr').value=thr*100;$('brk').value=brk*100;sendState(); };
-window.__press=a=>{sendEvent(a,true);setTimeout(()=>sendEvent(a,false),80);};
+const q=new URLSearchParams(location.search);
+const S=window.__gamoxCtrl={connected:false,transport:null,sent:0,eventsSent:0,latencies:[],state:{steer:0,throttle:0,brake:0,look:0,buttons:0}};
+let seq=0, ws=null, pc=null, stateCh=null, eventCh=null, peerConn=null, fallback=false, joinedAt=0;
+const cur=S.state;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
+function setStatus(text,cls){$('statusText').textContent=text;$('dot').className=cls||'';}
+function markConnected(t){if(!S.connected){S.connected=true;joinedAt=performance.now();}
+ S.transport=t;setStatus('Connected to GAMOX TV','on');$('joinBox').classList.remove('open');
+ if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});sendState();}
+function markDisconnected(){S.connected=false;setStatus('Disconnected — reconnecting…','off');}
+function sendState(){
+ const buf=encodeState({seq:++seq,tSend:Date.now()>>>0,...cur});
+ if(stateCh?.readyState==='open'){stateCh.send(buf);S.transport='webrtc';}
+ else if(peerConn?.open){peerConn.send({type:'state',data:[...new Uint8Array(buf)]});S.transport='webrtc-peerjs';}
+ else if(fallback&&ws?.readyState===1){ws.send(JSON.stringify({type:'ws-input',data:btoa(String.fromCharCode(...new Uint8Array(buf)))}));S.transport='websocket-fallback';}
+ else return;S.sent++;}
+function sendEvent(action,down=true){const e={action,down,seq:++seq};
+ if(eventCh?.readyState==='open')eventCh.send(JSON.stringify({type:'event',event:e}));
+ else if(peerConn?.open)peerConn.send({type:'event',event:e});
+ else if(fallback&&ws?.readyState===1)ws.send(JSON.stringify({type:'ws-event',event:e}));
+ S.eventsSent++;}
+setInterval(sendState,33); // ~30 Hz analog heartbeat, latest-wins
+setInterval(()=>{const t=performance.now();
+ if(eventCh?.readyState==='open')eventCh.send(JSON.stringify({type:'ping',t}));
+ else if(peerConn?.open)peerConn.send({type:'ping',t});
+ else if(fallback&&ws?.readyState===1)ws.send(JSON.stringify({type:'echo',t}));},500);
+function onPong(t){const rtt=performance.now()-t;S.latencies.push(rtt);if(S.latencies.length>240)S.latencies.shift();
+ const a=[...S.latencies].sort((x,y)=>x-y);
+ const p50=a[Math.floor(a.length/2)],p95=a[Math.floor(a.length*.95)];
+ $('lat').textContent=`${p50.toFixed(0)} ms`;
+ if(S.latencies.length%10===0){const msg={type:'stats',p50,p95,n:a.length,transport:S.transport};
+  if(peerConn?.open)peerConn.send(msg);else if(ws?.readyState===1)ws.send(JSON.stringify(msg));}}
+/* ---- transport: local WS signalling + WebRTC, PeerJS cloud fallback ---- */
+function connectWS(joinMsg){
+ try{ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/signal`);}catch{return startPeer();}
+ let opened=false;
+ ws.onopen=()=>{opened=true;ws.send(JSON.stringify(joinMsg));};
+ ws.onerror=()=>{if(!opened)startPeer();};
+ ws.onclose=()=>{if(S.connected){markDisconnected();setTimeout(()=>connectWS({...joinMsg,reconnect:true}),1200);}};
+ ws.onmessage=async ev=>{const m=JSON.parse(ev.data);
+  if(m.type==='joined'){setStatus('Joined — opening direct link…');setupPC();
+   setTimeout(()=>{if(!S.connected){fallback=true;markConnected('websocket-fallback');}},3000);}
+  if(m.type==='join-error'){$('joinBox').classList.add('open');$('joinErr').textContent='Join failed: '+m.error;setStatus('Not connected','off');}
+  if(m.type==='echo')onPong(m.t);
+  if(m.type==='sdp'&&pc)await pc.setRemoteDescription(m.sdp);
+  if(m.type==='ice'&&pc&&m.candidate){try{await pc.addIceCandidate(m.candidate)}catch{}}
+  if(m.type==='peer-disconnected')markDisconnected();};}
+function setupPC(){pc=new RTCPeerConnection({iceServers:[]});
+ pc.onicecandidate=e=>e.candidate&&ws?.send(JSON.stringify({type:'ice',candidate:e.candidate}));
+ stateCh=pc.createDataChannel('state',{ordered:false,maxRetransmits:0});
+ eventCh=pc.createDataChannel('events',{ordered:true});
+ stateCh.binaryType='arraybuffer';
+ eventCh.onopen=()=>markConnected('webrtc');
+ eventCh.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.type==='pong')onPong(m.t);};
+ pc.onconnectionstatechange=()=>{if(['disconnected','failed'].includes(pc.connectionState)&&S.connected){fallback=true;}};
+ pc.createOffer().then(async o=>{await pc.setLocalDescription(o);ws.send(JSON.stringify({type:'sdp',sdp:pc.localDescription}));});}
+function startPeer(){
+ const peerId=q.get('peer');if(!peerId||typeof Peer==='undefined'){
+  $('joinBox').classList.add('open');setStatus('Enter TV code','off');return;}
+ setStatus('Connecting via cloud signalling…');
+ const peer=new Peer(undefined,{debug:0});
+ peer.on('open',()=>{peerConn=peer.connect(peerId,{reliable:true});
+  peerConn.on('open',()=>markConnected('webrtc-peerjs'));
+  peerConn.on('data',m=>{if(m?.type==='pong')onPong(m.t);});
+  peerConn.on('close',()=>{markDisconnected();setTimeout(startPeer,1500);});});
+ peer.on('error',e=>{setStatus('Connection error','off');toast('Could not reach TV: '+e.type);});}
+if(q.get('r')&&q.get('t'))connectWS({type:'join-room',code:q.get('r'),token:q.get('t')});
+else if(q.get('peer')){ // hosted mode: try local server first only if same host serves /signal
+ if(location.hostname==='localhost'||/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname))startPeer();else startPeer();}
+else $('joinBox').classList.add('open');
+$('codeJoin').onclick=()=>{const code=$('codeInput').value.trim().toUpperCase();
+ if(code.length!==4){$('joinErr').textContent='Enter the 4-character code from the TV.';return;}
+ $('joinErr').textContent='';connectWS({type:'join-by-code',code});};
+/* ---- steering: touch wheel + tilt ---- */
+let tiltMode=false,tiltCenter=null;
+function setSteer(v){cur.steer=Math.max(-1,Math.min(1,v));
+ $('wheel').style.transform=`rotate(${cur.steer*115}deg)`;
+ const f=$('steerFill');f.style.width=Math.abs(cur.steer)*50+'%';
+ f.style.left=cur.steer<0?(50-Math.abs(cur.steer)*50)+'%':'50%';sendState();}
+const wheel=$('wheel');let wheelPointer=null,wheelStartX=0,wheelStartSteer=0;
+wheel.addEventListener('pointerdown',e=>{wheelPointer=e.pointerId;wheelStartX=e.clientX;wheelStartSteer=cur.steer;wheel.setPointerCapture(e.pointerId);fullscreenOnce();});
+wheel.addEventListener('pointermove',e=>{if(e.pointerId!==wheelPointer||tiltMode)return;
+ setSteer(wheelStartSteer+(e.clientX-wheelStartX)/(wheel.clientWidth*0.62));});
+const wheelEnd=e=>{if(e.pointerId===wheelPointer){wheelPointer=null;if(!tiltMode)setSteer(0);}};
+wheel.addEventListener('pointerup',wheelEnd);wheel.addEventListener('pointercancel',wheelEnd);
+$('modeTouch').onclick=()=>{tiltMode=false;$('modeTouch').classList.add('on');$('modeTilt').classList.remove('on');setSteer(0);};
+$('modeTilt').onclick=async()=>{
+ if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
+  try{if(await DeviceOrientationEvent.requestPermission()!=='granted')return toast('Tilt permission denied');}catch{return;}}
+ tiltMode=true;tiltCenter=null;$('modeTilt').classList.add('on');$('modeTouch').classList.remove('on');
+ toast('Tilt steering on — hold phone like a wheel, tap Tilt again to recalibrate');};
+addEventListener('deviceorientation',e=>{if(!tiltMode||e.gamma===null)return;
+ const angle=(screen.orientation?.angle??0);
+ let v=angle===90?e.beta:angle===270?-e.beta:e.gamma;
+ if(v===null||v===undefined)return;
+ if(tiltCenter===null)tiltCenter=v;
+ setSteer(Math.max(-1,Math.min(1,(v-tiltCenter)/32)));});
+/* ---- pedals: analog drag ---- */
+function pedal(el,key){const fill=el.querySelector('.fill'),label=el.querySelector('small');let pid=null;
+ const set=v=>{cur[key]=Math.max(0,Math.min(1,v));fill.style.height=cur[key]*100+'%';label.textContent=Math.round(cur[key]*100)+'%';sendState();};
+ const fromEvent=e=>{const r=el.getBoundingClientRect();set(1-(e.clientY-r.top)/r.height);};
+ el.addEventListener('pointerdown',e=>{pid=e.pointerId;el.setPointerCapture(pid);fromEvent(e);navigator.vibrate?.(8);fullscreenOnce();});
+ el.addEventListener('pointermove',e=>{if(e.pointerId===pid)fromEvent(e);});
+ const end=e=>{if(e.pointerId===pid){pid=null;set(0);}};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ return set;}
+const setBrake=pedal($('brake'),'brake'),setThrottle=pedal($('throttle'),'throttle');
+/* ---- buttons ---- */
+document.querySelectorAll('[data-hold]').forEach(b=>{const name=b.dataset.hold;
+ const down=e=>{e.preventDefault();b.classList.add('held');cur.buttons|=BUTTONS[name];
+  if(name==='handbrake')sendEvent('handbrake',true);navigator.vibrate?.(14);sendState();fullscreenOnce();};
+ const up=()=>{b.classList.remove('held');cur.buttons&=~BUTTONS[name];
+  if(name==='handbrake')sendEvent('handbrake',false);sendState();};
+ b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);
+ b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);});
+document.querySelectorAll('[data-act]').forEach(b=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('held');
+  sendEvent(b.dataset.act,true);navigator.vibrate?.(10);fullscreenOnce();});
+ const up=()=>b.classList.remove('held');
+ b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);});
+let fsTried=false;
+function fullscreenOnce(){if(fsTried)return;fsTried=true;
+ document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});
+ screen.orientation?.lock?.('landscape').catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){
+ cur.steer=cur.throttle=cur.brake=cur.buttons=0;sendState();}});
+window.__setInput=(steer,thr,brk)=>{setSteer(steer);setThrottle(thr);setBrake(brk);};
+window.__press=a=>sendEvent(a,true);
 </script></body></html>

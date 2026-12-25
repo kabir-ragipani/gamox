@@ -20,7 +20,7 @@
 
 ![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with Strada racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
 
-> **Project status:** GAMOX is in active development. The TV homepage, QR code pairing, phone controller input protocol and disconnect failsafe are built and tested. The first full game integration (Strada, run as-is) is next, and real-TV validation is pending — see the [roadmap](#roadmap).
+> **Project status:** Strada is integrated and playable end to end — press **Play Strada** on the TV hub, scan the QR code, and drive on the TV with the phone steering console (analog steering/pedals, handbrake, camera, pause menu). Real-TV validation on a Sony Bravia 3 is the next gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md).
 
 ## Table of contents
 
@@ -68,7 +68,7 @@ TV and phone just need to be on the **same Wi-Fi network**. Works on any modern 
 
 | Game | Genre | Players | Phone controller | Status |
 | --- | --- | --- | --- | --- |
-| **Strada** | Driving — one continuous 24 km road, alpine lake to Italian coast | 1 | Phone steering console | 🚧 Integration next |
+| **Strada** | Driving — one continuous 24 km road, alpine lake to Italian coast | 1 | Phone steering console | ✅ Playable |
 | **Snow Rush** | Ski racing | 1 | Phone tilt controller | 🔜 Coming soon |
 | **Passo Drift** | Drift racing | 1 | Phone steering console | 🔜 Coming soon |
 | **Fast Drive** | Car racing | 1–2 | Phone touch controls | 🔜 Coming soon |
@@ -122,26 +122,31 @@ npm start
 
 Then:
 
-1. On the **TV browser**, open `http://<your-computer-LAN-IP>:8080/tv/` (use `http://localhost:8080/tv/` when testing on the same computer).
+1. On the **TV browser**, open the LAN address the server prints, e.g. `http://<your-computer-LAN-IP>:8080/apps/tv/`. Or use hosted mode — see [docs/PLAY-ON-TV.md](docs/PLAY-ON-TV.md).
 2. Browse with the TV remote (arrow keys + OK) and press **Play Strada**.
 3. **Scan the QR code** with your phone camera — the phone controller opens in the browser and connects.
-4. Move the steering/throttle/brake controls and watch the TV respond; disconnect the phone to see the failsafe pause.
+4. Strada launches full screen on the TV. Drive from the phone console; disconnect the phone to see inputs zero and the game auto-pause, reconnect to resume.
 
 Run the automated tests:
 
 ```bash
 npm test                                                # pairing / input protocol / disconnect failsafe
 BASE=http://localhost:8080 node tests/homepage-test.mjs  # homepage D-pad + pairing QA at 1920×1080
+node tests/strada-e2e.mjs                               # full Strada launch + phone input + failsafe QA
 ```
 
 ## Project structure
 
 ```text
 apps/
-  tv/            TV homepage, pairing overlay, device-check page
-  controller/    Phone controller (per-game layouts)
+  tv/            TV homepage, pairing overlay, game launch, device-check page
+  controller/    Phone console (Strada steering layout, tilt, pedals, menu)
+games/
+  strada/        Strada — Passo Sera production build, as-is (MIT, see NOTICE.md)
+  manifest.json  Game catalogue (entry, controller layout, attribution)
 packages/
-  protocol/      Shared input protocol (analog state + button events)
+  protocol/      Shared input protocol v2 (analog state + button events)
+  bridge/        Virtual-gamepad bridge injected into games
 server/          Node signalling + static server
 assets/          Logo, game cover art, fonts, styles (see assets/CREDITS.md)
 docs/            Design decisions and screenshots
@@ -152,9 +157,9 @@ tests/           Playwright QA — pairing, homepage, WebRTC loopback
 
 - [x] Phase 0 spike — QR pairing, input protocol, disconnect failsafe proven in automated two-page tests
 - [x] TV homepage — Netflix-style hub with real QR pairing overlay and D-pad navigation
-- [ ] **Strada integration** — the real game running as-is inside GAMOX with a phone steering console
+- [x] **Strada integration** — the real game running as-is inside GAMOX (MIT, attribution preserved) with a phone steering console: analog steering/tilt, pedals, handbrake, camera, cruise, photo, menu D-pad, disconnect failsafe + reconnect
 - [ ] Real-TV validation — Bravia/Google TV browser, WebGL2, WebRTC and FPS checks on actual hardware
-- [ ] Hosted mode — open GAMOX on the TV from a public URL, no local server needed
+- [x] Hosted mode — static hosting (GitHub Pages) with PeerJS cloud signalling fallback; controls still travel directly phone → TV over Wi-Fi. Local Node server mode also supported
 - [ ] More games — Snow Rush, Passo Drift, Fast Drive, Nova Bounce via the manifest catalogue
 - [ ] Two-phone local multiplayer controllers
 
@@ -184,7 +189,7 @@ GAMOX is built on a free, static-friendly architecture with no database and no a
 - **Homepage design** — Linen AI design supplied by Kabir, implemented locally in code; no art cropped from the design reference
 - **Cover art** — AI-generated photo-real art created for GAMOX; Nova Bounce art is original procedural digital art. Full details in [`assets/CREDITS.md`](assets/CREDITS.md)
 - **Fonts** — Archivo and Anton via Google Fonts, SIL Open Font License 1.1, self-hosted
-- **Strada** — game by [Leonxlnx](https://github.com/Leonxlnx/Strada) (MIT); integration in progress, licences and attribution will be preserved in full
+- **Strada — Passo Sera** — game by [Leonxlnx and Strada contributors](https://github.com/Leonxlnx/Strada), MIT licence; included as-is in `games/strada/` with full licence notices (`games/strada/LICENSE`, `NOTICE.md`). Three.js and QR Code Generator are MIT-licensed by their authors. PeerJS (MIT) is used only for hosted-mode signalling
 
 ## Author
 
@@ -193,7 +198,7 @@ GitHub: [@kabir-ragipani](https://github.com/kabir-ragipani)
 
 ## Licence
 
-All rights reserved. No licence is granted for reuse of the GAMOX code, logo or artwork at this time. Third-party components keep their own licences — see [Credits](#credits) and [`assets/CREDITS.md`](assets/CREDITS.md).
+All rights reserved for the GAMOX code, logo and artwork. Third-party components keep their own licences — Strada, Three.js, QR Code Generator and PeerJS are MIT-licensed by their authors; see [Credits](#credits), [`assets/CREDITS.md`](assets/CREDITS.md) and [`games/strada/NOTICE.md`](games/strada/NOTICE.md).
 
 <div align="center">
 

@@ -1,0 +1,104 @@
+// GAMOX bridge for Strada — the ONLY integration patch inside the game page.
+// Strada code/assets are untouched (MIT, Leonxlnx); this script is loaded by
+// one added <script> tag in games/strada/index.html and:
+//   1. Installs a virtual standard-mapping Gamepad (Strada polls
+//      navigator.getGamepads() every frame — src/input.js), fed by the TV hub
+//      via postMessage with the phone controller's analog state.
+//   2. Translates discrete phone actions to pad button edges / key events.
+//   3. Reports load progress + menu state back to the GAMOX TV hub.
+//   4. Failsafe: if input stops for >300 ms the pad zeroes; the hub pauses.
+(function () {
+  'use strict';
+  var buttons = [];
+  for (var i = 0; i < 17; i++) buttons.push({ pressed: false, touched: false, value: 0 });
+  var pad = {
+    id: 'GAMOX Phone Console (virtual standard gamepad)', index: 0,
+    connected: true, mapping: 'standard', timestamp: performance.now(),
+    axes: [0, 0, 0, 0], buttons: buttons, vibrationActuator: null,
+  };
+  var realGetGamepads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : null;
+  try {
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: function () { return [pad]; },
+    });
+  } catch (e) { /* getGamepads override blocked: hub falls back to key synthesis */ }
+
+  var B = { handbrake: 1, lookBack: 2, lookLeft: 4, lookRight: 8 };
+  var state = { steer: 0, throttle: 0, brake: 0, look: 0, buttons: 0 };
+  var lastInputAt = 0, packets = 0, events = [];
+  function setBtn(i, v) { buttons[i].value = v; buttons[i].pressed = v > 0.52; buttons[i].touched = v > 0; }
+  function applyState(s) {
+    state = s; lastInputAt = performance.now(); packets++;
+    pad.timestamp = performance.now();
+    pad.axes[0] = s.steer; pad.axes[2] = s.look || ((s.buttons & B.lookRight) ? 1 : (s.buttons & B.lookLeft) ? -1 : 0);
+    pad.axes[3] = (s.buttons & B.lookBack) ? 1 : 0;
+    setBtn(6, s.brake); setBtn(7, s.throttle);
+    setBtn(0, (s.buttons & B.handbrake) ? 1 : 0);
+    setBtn(5, (s.buttons & B.lookBack) ? 1 : buttons[5].value && held[5] ? 1 : 0);
+  }
+  var held = {};
+  // Pad button index per action (Strada src/input.js padButtons mapping):
+  // 0 handbrake/select, 1 back, 2 recover, 3 camera, 4/5 gear/settings,
+  // 8 photo, 9 pause, 10 cruise, 12-15 menu d-pad.
+  var PAD = { recover: 2, camera: 3, downshift: 4, upshift: 5, photo: 8,
+    pause: 9, cruise: 10, menuUp: 12, menuDown: 13, menuLeft: 14, menuRight: 15, back: 1 };
+  var KEY = { sound: 'KeyM', nextTrack: 'KeyN', hud: 'KeyH', confirm: 'Enter' };
+  function pulse(i) { setBtn(i, 1); setTimeout(function () { if (!held[i]) setBtn(i, 0); }, 220); }
+  function key(code) {
+    ['keydown', 'keyup'].forEach(function (type, ix) {
+      setTimeout(function () {
+        window.dispatchEvent(new KeyboardEvent(type, { code: code, key: code === 'Enter' ? 'Enter' : code.slice(3).toLowerCase(), bubbles: true }));
+      }, ix * 60);
+    });
+  }
+  function applyEvent(e) {
+    events.push(e);
+    if (e.action === 'handbrake') { setBtn(0, e.down ? 1 : 0); return; }
+    if (!e.down) return;
+    if (PAD[e.action] !== undefined) pulse(PAD[e.action]);
+    else if (KEY[e.action]) key(KEY[e.action]);
+    else if (e.action === 'confirm') pulse(0);
+  }
+  function menuOpen() {
+    var o = document.getElementById('overlay');
+    return !!(o && !o.hidden && o.innerHTML.trim());
+  }
+  function zero() { applyState({ steer: 0, throttle: 0, brake: 0, look: 0, buttons: 0 }); }
+  setInterval(function () {
+    if (lastInputAt && performance.now() - lastInputAt > 300 &&
+        (state.steer || state.throttle || state.brake || state.buttons)) zero();
+  }, 100);
+
+  window.addEventListener('message', function (ev) {
+    var m = ev.data; if (!m || m.gamox !== 1) return;
+    if (m.type === 'input-state') applyState(m.state);
+    else if (m.type === 'input-event') applyEvent(m.event);
+    else if (m.type === 'zero-input') zero();
+    else if (m.type === 'auto-pause') { zero(); if (!menuOpen()) { pulse(9); setTimeout(function(){ if(!menuOpen()) pulse(9); }, 600); } }
+    else if (m.type === 'resume') { if (menuOpen()) pulse(1); }
+  });
+
+  // Report load progress + readiness to the hub.
+  var lastMsg = '', readySent = false;
+  setInterval(function () {
+    var load = document.getElementById('load');
+    var msgEl = document.getElementById('loadMessage');
+    var msg = msgEl ? msgEl.textContent : '';
+    var bar = document.getElementById('bar');
+    var pct = bar ? parseFloat(getComputedStyle(bar).getPropertyValue('--p') || '') : NaN;
+    var ready = !load || load.hidden || getComputedStyle(load).display === 'none';
+    if (msg !== lastMsg || (ready && !readySent)) {
+      lastMsg = msg; if (ready) readySent = true;
+      parent.postMessage({ gamox: 1, type: ready ? 'game-ready' : 'game-loading', message: msg, pct: isNaN(pct) ? null : pct }, '*');
+    }
+    parent.postMessage({ gamox: 1, type: 'game-status', menuOpen: menuOpen(), packets: packets }, '*');
+  }, 700);
+
+  window.__gamoxBridge = {
+    pad: pad, applyState: applyState, applyEvent: applyEvent, zero: zero,
+    menuOpen: menuOpen,
+    stats: function () { return { packets: packets, events: events.length, state: state, lastInputAt: lastInputAt }; },
+  };
+  parent.postMessage({ gamox: 1, type: 'bridge-ready' }, '*');
+})();
