@@ -44,7 +44,7 @@
   var PAD = { recover: 2, camera: 3, downshift: 4, upshift: 5, photo: 8,
     pause: 9, cruise: 10, menuUp: 12, menuDown: 13, menuLeft: 14, menuRight: 15, back: 1 };
   var KEY = { sound: 'KeyM', nextTrack: 'KeyN', hud: 'KeyH', confirm: 'Enter' };
-  function pulse(i) { setBtn(i, 1); setTimeout(function () { if (!held[i]) setBtn(i, 0); }, 220); }
+  function pulse(i) { setBtn(i, 1); setTimeout(function () { if (!held[i]) setBtn(i, 0); }, 450); } // 450ms: long enough for low-FPS TVs to poll the button
   function key(code) {
     ['keydown', 'keyup'].forEach(function (type, ix) {
       setTimeout(function () {

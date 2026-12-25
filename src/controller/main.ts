@@ -279,7 +279,7 @@ wheelEl.addEventListener('pointerdown', (e: any) => {
   wheelPointer = e.pointerId;
   lastAngle = angleOf(e);
   springing = false;
-  wheelEl.setPointerCapture(e.pointerId);
+  try{wheelEl.setPointerCapture(e.pointerId);}catch{}
   fullscreenOnce();
 });
 wheelEl.addEventListener('pointermove', (e: any) => {
@@ -360,7 +360,7 @@ function pedal(el: any, key: any) {
   };
   el.addEventListener('pointerdown', (e: any) => {
     pid = e.pointerId;
-    el.setPointerCapture(pid);
+    try{el.setPointerCapture(pid);}catch{}
     fromEvent(e);
     navigator.vibrate?.(8);
     fullscreenOnce();

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "start": "node server/server.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests server scripts",
+    "lint": "eslint src tests server scripts && node --check packages/bridge/strada-bridge.js",
     "format": "prettier --write 'src/**/*.ts' 'src/**/*.css' 'tests/unit/**/*.ts'",
     "test": "vitest run",
     "test:e2e": "node tests/strada-e2e.mjs",
