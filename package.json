@@ -1,0 +1,1 @@
+{"name":"gamox","version":"0.0.1","private":true,"type":"module","description":"GAMOX Phase 0 spike — TV games hub + phone controller (functionality only)","scripts":{"start":"node server/server.mjs","test":"node tests/phase0-test.mjs"},"dependencies":{"ws":"^8.18.0","qrcode-generator":"^1.4.4"},"devDependencies":{"playwright-core":"^1.49.0"}}

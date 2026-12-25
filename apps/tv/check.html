@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAMOX device check</title><link rel="stylesheet" href="/assets/gamox.css"></head><body>
+<h1>GAMO<span class="x">X</span> device check</h1><div class="tag">SCAN • CONNECT • PLAY</div>
+<div class="card mono" id="out">Running…</div>
+<canvas id="gl" width="640" height="360" style="width:100%;max-width:640px;border-radius:12px"></canvas>
+<script>
+const lines=[];const log=(k,v)=>lines.push(`${k}: ${v}`);
+log('User agent',navigator.userAgent);
+log('Screen',screen.width+'x'+screen.height+' DPR '+devicePixelRatio);
+const c=document.getElementById('gl');const gl=c.getContext('webgl2');
+log('WebGL2',gl?'YES — '+gl.getParameter(gl.RENDERER):'NO');
+log('WebRTC',window.RTCPeerConnection?'YES (API present)':'NO');
+log('WebSocket',window.WebSocket?'YES':'NO');
+log('Gamepad API',navigator.getGamepads?'YES':'NO');
+log('Fullscreen',document.documentElement.requestFullscreen?'YES':'NO');
+log('Wake Lock',navigator.wakeLock?'YES':'NO');
+log('Vibration',navigator.vibrate?'YES':'NO');
+log('Gyro (DeviceOrientation)',window.DeviceOrientationEvent?'YES':'NO');
+let frames=0;const t0=performance.now();
+(function loop(){frames++;if(performance.now()-t0<3000){if(gl){gl.clearColor(Math.random()*.2,0,.4,1);gl.clear(gl.COLOR_BUFFER_BIT);}requestAnimationFrame(loop);}
+else{log('Render fps (simple clear)',Math.round(frames/3));document.getElementById('out').innerText=lines.join('\n');}})();
+document.getElementById('out').innerText=lines.join('\n')+'\nMeasuring fps 3s…';
+</script></body></html>

@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAMOX TV — Phase 0</title><link rel="stylesheet" href="/assets/gamox.css">
+<script src="/node_modules/qrcode-generator/qrcode.js"></script></head><body>
+<img class="logo" src="/assets/logo/gamox-logo.png" alt="GAMOX">
+<h1>GAMO<span class="x">X</span> <small>TV · Phase 0 pairing test</small></h1>
+<div class="tag">SCAN • CONNECT • PLAY</div>
+<div class="card"><div id="status">Creating room…</div>
+<div id="qr"></div><div>Code: <b id="code" class="mono">----</b></div>
+<div class="mono" id="url" style="word-break:break-all"></div></div>
+<div class="card"><h3>Received input</h3>
+<div>Steer <span id="steerV">0</span><div class="bar"><i id="steerB"></i></div></div>
+<div>Throttle <span id="thrV">0</span><div class="bar"><i id="thrB"></i></div></div>
+<div>Brake <span id="brkV">0</span><div class="bar"><i id="brkB"></i></div></div>
+<div class="mono" id="stats">transport: — · packets: 0 · events: 0</div>
+<div class="mono" id="failsafe">failsafe: armed</div>
+<div class="mono" id="eventlog"></div></div>
+<script type="module">
+import {decodeState} from '/packages/protocol/protocol.js';
+const S = window.__gamox = {state:null,packets:0,events:[],transport:null,latencies:[],failsafeZeroed:0,autoPaused:0,connected:false,code:null,url:null};
+const $=id=>document.getElementById(id);
+const ws=new WebSocket(`ws://${location.host}/signal`);
+let pc,lastPacket=0,lastSeq=-1,paused=false;
+function applyState(s,transport){
+  if(s.seq<=lastSeq && lastSeq-s.seq<30000) return; lastSeq=s.seq;
+  S.state=s; S.packets++; S.transport=transport; lastPacket=performance.now(); paused=false;
+  $('steerV').textContent=s.steer.toFixed(2); $('steerB').style.width=((s.steer+1)/2*100)+'%';
+  $('thrV').textContent=s.throttle.toFixed(2); $('thrB').style.width=(s.throttle*100)+'%';
+  $('brkV').textContent=s.brake.toFixed(2); $('brkB').style.width=(s.brake*100)+'%';
+  $('stats').textContent=`transport: ${transport} · packets: ${S.packets} · events: ${S.events.length} · seq ${s.seq}`;
+}
+function applyEvent(e,transport){ S.events.push(e); S.transport=transport;
+  $('eventlog').textContent='events: '+S.events.map(x=>x.action+(x.down?'↓':'↑')).join(' ');
+  $('stats').textContent=`transport: ${transport} · packets: ${S.packets} · events: ${S.events.length}`; }
+setInterval(()=>{ const idle=performance.now()-lastPacket;
+  if(lastPacket && idle>300 && S.state && (S.state.steer||S.state.throttle||S.state.brake)){
+    S.state={...S.state,steer:0,throttle:0,brake:0}; S.failsafeZeroed++;
+    $('thrB').style.width='0%'; $('brkB').style.width='0%'; $('steerB').style.width='50%';
+    $('failsafe').innerHTML='<span class="warn">failsafe: inputs zeroed (300ms)</span>'; }
+  if(lastPacket && idle>3000 && !paused){ paused=true; S.autoPaused++;
+    $('failsafe').innerHTML='<span class="warn">failsafe: AUTO-PAUSE signal (3s)</span>'; }
+},100);
+ws.onopen=()=>ws.send(JSON.stringify({type:'create-room',game:'strada'}));
+ws.onmessage=async ev=>{ const m=JSON.parse(ev.data);
+  if(m.type==='room-created'){ S.code=m.code;
+    S.url=`${location.origin}/controller/?r=${m.code}&t=${m.token}&g=strada`;
+    $('code').textContent=m.code; $('url').textContent=S.url;
+    const qr=qrcode(0,'M'); qr.addData(S.url); qr.make();
+    $('qr').innerHTML=qr.createSvgTag({cellSize:6,margin:8});
+    $('status').innerHTML='Scan QR with phone — <span class="warn">waiting…</span>'; }
+  if(m.type==='phone-joined'){ $('status').innerHTML='<span class="ok">Phone joined — connecting…</span>'; setupPC(); }
+  if(m.type==='sdp'&&pc){ await pc.setRemoteDescription(m.sdp);
+    if(m.sdp.type==='offer'){ const a=await pc.createAnswer(); await pc.setLocalDescription(a);
+      ws.send(JSON.stringify({type:'sdp',sdp:pc.localDescription})); } }
+  if(m.type==='ice'&&pc&&m.candidate){ try{await pc.addIceCandidate(m.candidate)}catch{} }
+  if(m.type==='ws-input'){ const bin=Uint8Array.from(atob(m.data),c=>c.charCodeAt(0));
+    applyState(decodeState(bin.buffer),'websocket-fallback'); }
+  if(m.type==='ws-event') applyEvent(m.event,'websocket-fallback');
+  if(m.type==='peer-disconnected') $('status').innerHTML='<span class="warn">Phone disconnected — failsafe armed, reconnect with same QR</span>';
+};
+function setupPC(){ pc=new RTCPeerConnection({iceServers:[]}); // LAN host candidates only
+  pc.onicecandidate=e=>e.candidate&&ws.send(JSON.stringify({type:'ice',candidate:e.candidate}));
+  pc.ondatachannel=e=>{ const ch=e.channel; ch.binaryType='arraybuffer';
+    ch.onopen=()=>{ S.connected=true; $('status').innerHTML='<span class="ok">CONNECTED via WebRTC DataChannel</span>'; };
+    ch.onmessage=ev=>{ if(ev.data instanceof ArrayBuffer) applyState(decodeState(ev.data),'webrtc');
+      else { const m=JSON.parse(ev.data);
+        if(m.type==='event') applyEvent(m.event,'webrtc');
+        if(m.type==='ping') ch.send(JSON.stringify({type:'pong',t:m.t})); } }; };
+}
+</script></body></html>

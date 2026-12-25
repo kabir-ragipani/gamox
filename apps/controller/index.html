@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>GAMOX Controller — Phase 0</title><link rel="stylesheet" href="/assets/gamox.css"></head><body>
+<h1>GAMO<span class="x">X</span> <small>Controller · Strada test</small></h1>
+<div class="tag">SCAN • CONNECT • PLAY</div>
+<div class="card"><div id="status">Joining room…</div><div class="mono" id="lat">latency: —</div></div>
+<div class="card"><label>Steering <span id="steerV">0</span></label>
+<input id="steer" type="range" min="-100" max="100" value="0">
+<label>Throttle</label><input id="thr" type="range" min="0" max="100" value="0">
+<label>Brake</label><input id="brk" type="range" min="0" max="100" value="0">
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+<button data-action="handbrake">HANDBRAKE</button>
+<button class="alt" data-action="camera">Camera</button>
+<button class="alt" data-action="pause">Pause</button>
+<button class="alt" data-action="reset">Reset</button></div></div>
+<script type="module">
+import {encodeState,ACTIONS} from '/packages/protocol/protocol.js';
+const q=new URLSearchParams(location.search);
+const S=window.__gamoxCtrl={connected:false,transport:null,sent:0,latencies:[],eventsSent:0};
+const $=id=>document.getElementById(id);
+const ws=new WebSocket(`ws://${location.host}/signal`);
+let pc,stateCh,eventCh,seq=0,buttons=0,fallback=false;
+const cur=()=>({steer:$('steer').value/100,throttle:$('thr').value/100,brake:$('brk').value/100,buttons});
+function sendState(){ const s=cur(); $('steerV').textContent=s.steer.toFixed(2);
+  const buf=encodeState({seq:++seq,tSend:Date.now()>>>0,...s});
+  if(stateCh?.readyState==='open'){ stateCh.send(buf); S.transport='webrtc'; }
+  else if(fallback&&ws.readyState===1){ ws.send(JSON.stringify({type:'ws-input',
+    data:btoa(String.fromCharCode(...new Uint8Array(buf)))})); S.transport='websocket-fallback'; }
+  else return; S.sent++; }
+function sendEvent(action,down){ const e={action,down,seq:++seq};
+  if(eventCh?.readyState==='open') eventCh.send(JSON.stringify({type:'event',event:e}));
+  else if(fallback) ws.send(JSON.stringify({type:'ws-event',event:e}));
+  S.eventsSent++; }
+['steer','thr','brk'].forEach(id=>$(id).addEventListener('input',sendState));
+document.querySelectorAll('[data-action]').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{e.preventDefault();buttons|=ACTIONS[b.dataset.action];sendEvent(b.dataset.action,true);sendState();navigator.vibrate?.(15);});
+  b.addEventListener('pointerup',()=>{buttons&=~ACTIONS[b.dataset.action];sendEvent(b.dataset.action,false);sendState();});});
+setInterval(sendState,50); // 20Hz heartbeat
+setInterval(()=>{ if(eventCh?.readyState==='open') eventCh.send(JSON.stringify({type:'ping',t:performance.now()})); else if(fallback&&ws.readyState===1) ws.send(JSON.stringify({type:'echo',t:performance.now()})); },250);
+ws.onopen=()=>ws.send(JSON.stringify({type:'join-room',code:q.get('r'),token:q.get('t')}));
+ws.onmessage=async ev=>{ const m=JSON.parse(ev.data);
+  if(m.type==='joined'){ $('status').textContent='Joined — opening WebRTC…'; setupPC();
+    setTimeout(()=>{ if(!S.connected){ fallback=true; S.connected=true; S.transport='websocket-fallback';
+      $('status').innerHTML='<span class="warn">Connected via WebSocket fallback</span>'; sendState(); } },3000); }
+  if(m.type==='echo'){ const rtt=performance.now()-m.t; S.latencies.push(rtt);
+    const a=[...S.latencies].sort((x,y)=>x-y);
+    $('lat').textContent=`latency RTT (WS fallback) p50 ${a[Math.floor(a.length/2)].toFixed(1)}ms p95 ${a[Math.floor(a.length*.95)].toFixed(1)}ms n=${a.length}`; }
+  if(m.type==='join-error') $('status').innerHTML='<span class="warn">Join failed: '+m.error+'</span>';
+  if(m.type==='sdp'&&pc) await pc.setRemoteDescription(m.sdp);
+  if(m.type==='ice'&&pc&&m.candidate){ try{await pc.addIceCandidate(m.candidate)}catch{} }
+};
+async function setupPC(){ pc=new RTCPeerConnection({iceServers:[]});
+  pc.onicecandidate=e=>e.candidate&&ws.send(JSON.stringify({type:'ice',candidate:e.candidate}));
+  stateCh=pc.createDataChannel('state',{ordered:false,maxRetransmits:0});
+  eventCh=pc.createDataChannel('events',{ordered:true});
+  stateCh.binaryType='arraybuffer';
+  eventCh.onopen=()=>{ S.connected=true; S.transport='webrtc';
+    $('status').innerHTML='<span class="ok">CONNECTED via WebRTC — drive!</span>'; sendState(); };
+  eventCh.onmessage=ev=>{ const m=JSON.parse(ev.data);
+    if(m.type==='pong'){ const rtt=performance.now()-m.t; S.latencies.push(rtt);
+      const a=[...S.latencies].sort((x,y)=>x-y);
+      $('lat').textContent=`latency RTT p50 ${a[Math.floor(a.length/2)].toFixed(1)}ms p95 ${a[Math.floor(a.length*.95)].toFixed(1)}ms n=${a.length}`; } };
+  const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+  ws.send(JSON.stringify({type:'sdp',sdp:pc.localDescription})); }
+window.__setInput=(steer,thr,brk)=>{ $('steer').value=steer*100;$('thr').value=thr*100;$('brk').value=brk*100;sendState(); };
+window.__press=a=>{sendEvent(a,true);setTimeout(()=>sendEvent(a,false),80);};
+</script></body></html>

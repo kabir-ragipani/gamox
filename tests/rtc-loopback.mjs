@@ -1,0 +1,20 @@
+import { chromium } from 'playwright-core';
+const b=await chromium.launch({executablePath:'/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome',args:['--no-sandbox','--disable-features=WebRTC-HideLocalIpsWithMdns']});
+const p=await (await b.newContext()).newPage();
+p.on('console',m=>console.log(m.text()));
+await p.goto('http://localhost:8080/tv/');
+const r=await p.evaluate(async()=>{
+ const a=new RTCPeerConnection({iceServers:[]}),c=new RTCPeerConnection({iceServers:[]});
+ const log=[]; a.onicecandidate=e=>{log.push('a-ice '+(e.candidate?.candidate||'end')); if(e.candidate)c.addIceCandidate(e.candidate)};
+ c.onicecandidate=e=>{log.push('c-ice '+(e.candidate?.candidate||'end')); if(e.candidate)a.addIceCandidate(e.candidate)};
+ a.onconnectionstatechange=()=>log.push('a-state '+a.connectionState);
+ const ch=a.createDataChannel('x'); const opened=new Promise(r=>ch.onopen=()=>r('open'));
+ c.ondatachannel=e=>log.push('c-channel');
+ await a.setLocalDescription(await a.createOffer());
+ await c.setRemoteDescription(a.localDescription);
+ await c.setLocalDescription(await c.createAnswer());
+ await a.setRemoteDescription(c.localDescription);
+ const res=await Promise.race([opened,new Promise(r=>setTimeout(()=>r('timeout'),6000))]);
+ return {res,log,a:a.connectionState,ice:a.iceConnectionState};
+});
+console.log(JSON.stringify(r,null,1)); await b.close();
