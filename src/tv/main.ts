@@ -2,7 +2,7 @@ import { decodeState } from '../shared/protocol';
 import { ICE_CONFIG } from '../shared/ice';
 import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.11';
+const GAMOX_VERSION = '2026-12-26.12';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -570,18 +570,18 @@ function seedTvPreset() {
   try {
     const key = 'strada-passo-sera-1';
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
-    const v3 = localStorage.getItem('gamox:stradaTvPreset') === 'cpu-v4';
+    const v3 = localStorage.getItem('gamox:stradaTvPreset') === 'cpu-v5';
     const heavy = (prefs.quality ?? 0) !== 1 || (prefs.frameLimit ?? 0) !== 1 ||
-      prefs.traffic !== false || prefs.weather !== 3;
+      prefs.traffic !== false || prefs.weather !== 3 || prefs.assist !== 1;
     if (!v3 || (heavy && localStorage.getItem('gamox:allowHeavy') !== '1')) {
       Object.assign(prefs, {
         quality: 1, dynamic: true, frameLimit: 1, traffic: false,
         cinematic: false, fps: false, weather: 3, sky: 1, motion: false,
-        layout: 1, hands: false, rival: 2, vibration: false, muted: false,
+        layout: 1, hands: false, rival: 2, vibration: false, muted: false, assist: 1, // Sport: Tour assist auto-stabilizes/holds line (Kabir: no real control)
       });
       if (prefs.sfx === undefined) prefs.sfx = 0.8; if (prefs.music === undefined) prefs.music = true;
       localStorage.setItem(key, JSON.stringify(prefs));
-      localStorage.setItem('gamox:stradaTvPreset', 'cpu-v4');
+      localStorage.setItem('gamox:stradaTvPreset', 'cpu-v5');
     }
   } catch {}
 }

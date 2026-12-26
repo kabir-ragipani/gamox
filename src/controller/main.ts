@@ -19,6 +19,7 @@
 import { encodeState, BUTTONS } from '../shared/protocol';
 import { STREAM_LADDER, STREAM_START_LEVEL, nextStreamLevel, preferH264 } from '../shared/stream';
 import { ICE_CONFIG } from '../shared/ice';
+import { WHEEL_FULL_LOCK_DEG, steerFromWheelDeg } from '../shared/steering';
 import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -394,7 +395,7 @@ const shown = { steer: 9, throttle: -1, brake: -1 };
 function paint() {
   if (Math.abs(cur.steer - shown.steer) > 0.0005) {
     shown.steer = cur.steer;
-    wheelEl.style.transform = `rotate(${cur.steer * 115}deg)`;
+    wheelEl.style.transform = `rotate(${cur.steer * WHEEL_FULL_LOCK_DEG}deg)`;
   }
   for (const k of ['throttle', 'brake'] as const)
     if (Math.abs(cur[k] - shown[k]) > 0.0005) {
@@ -410,12 +411,11 @@ let tiltMode = false,
   springing = false;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 function applySteer() {
-  const v = clamp(wheelDeg / 115, -1, 1);
-  cur.steer = Math.abs(v) < 0.02 ? 0 : Math.sign(v) * Math.pow(Math.abs(v), 1.12);
+  cur.steer = steerFromWheelDeg(wheelDeg);
   markDirty();
 }
 function setSteer(v: any) {
-  wheelDeg = clamp(v, -1, 1) * 115;
+  wheelDeg = clamp(v, -1, 1) * WHEEL_FULL_LOCK_DEG;
   applySteer();
 }
 let wheelPointer: any = null,
@@ -441,7 +441,7 @@ wheelEl.addEventListener('pointermove', (e: any) => {
     lastAngle = a;
     if (d > Math.PI) d -= 2 * Math.PI;
     if (d < -Math.PI) d += 2 * Math.PI;
-    wheelDeg = clamp(wheelDeg + (d * 180) / Math.PI, -115, 115);
+    wheelDeg = clamp(wheelDeg + (d * 180) / Math.PI, -WHEEL_FULL_LOCK_DEG, WHEEL_FULL_LOCK_DEG);
   }
   applySteer();
 });
@@ -493,7 +493,7 @@ addEventListener('deviceorientation', (e: any) => {
   const v = angle === 90 ? e.beta : angle === 270 ? -e.beta : e.gamma;
   if (v === null || v === undefined) return;
   if (tiltCenter === null) tiltCenter = v;
-  setSteer(clamp((v - tiltCenter) / 30, -1, 1));
+  setSteer(clamp((v - tiltCenter) / 22, -1, 1));
 });
 /* ---- pedals: analog, multi-touch, coalesced ---- */
 function pedal(el: any, key: any) {
@@ -646,7 +646,7 @@ function seedPhonePreset() {
     const key = 'strada-passo-sera-1';
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
     Object.assign(prefs, { quality: 1, dynamic: true, frameLimit: 1, traffic: false,
-      cinematic: false, fps: false, weather: 3, sky: 1, motion: false, rival: 2 });
+      cinematic: false, fps: false, weather: 3, sky: 1, motion: false, rival: 2, assist: 1 });
     localStorage.setItem(key, JSON.stringify(prefs));
   } catch {}
 }

@@ -50,7 +50,7 @@
     unlockAudio();
     state = s; lastInputAt = performance.now(); packets++;
     pad.timestamp = performance.now();
-    pad.axes[0] = s.steer; pad.axes[2] = s.look || ((s.buttons & B.lookRight) ? 1 : (s.buttons & B.lookLeft) ? -1 : 0);
+    pad.axes[0] = s.steer === 0 ? 0 : Math.sign(s.steer) * Math.min(1, 0.098 + 0.902 * Math.abs(s.steer)); // compensate game deadzone (|axis|-.098)/.902 pad.axes[2] = s.look || ((s.buttons & B.lookRight) ? 1 : (s.buttons & B.lookLeft) ? -1 : 0);
     pad.axes[3] = (s.buttons & B.lookBack) ? 1 : 0;
     setBtn(6, s.brake); setBtn(7, s.throttle);
     setBtn(0, (s.buttons & B.handbrake) ? 1 : 0);
