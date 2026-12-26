@@ -15,7 +15,9 @@
 <div class="game-title">STRADA</div><div class="flag"></div>
 <div class="tagline">One road. 24 km. Alpine lake to Italian coast.</div>
 <div class="meta"><span id="metaDriving"></span><span class="sep"></span><span id="metaPlayer"></span><span class="sep"></span><span id="metaPhone"></span></div>
-<button class="play focusable" id="playBtn" data-action="play-strada"><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12z"/></svg>Play Strada</button></div></section>
+<div class="playrow"><button class="play focusable" id="playBtn" data-action="play-host"><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12z"/></svg>Smooth — Phone Host<span class="playtag">RECOMMENDED · phone renders, TV displays</span></button>
+<button class="play alt focusable" id="playTvBtn" data-action="play-strada">TV Host<span class="playtag">Bravia renders the game</span></button></div>
+<div id="cacheBadge" class="cachebadge">⬇ Downloading game to this TV… checking cache</div></div></section>
 <main>
 <section id="continue"><h2>Continue Playing</h2><div class="row" id="continueRow"></div></section>
 <section class="steps"><div><h3>Scan • Connect • Play</h3><p>Three steps. No app. No account. Just play.</p></div>
@@ -28,7 +30,7 @@
 <footer><span class="wordmark">GAMO<span>X</span></span><span>|</span><span>Play Anywhere</span></footer></main>
 <div class="overlay" id="pairOverlay" role="dialog" aria-label="Pair phone"><div class="panel">
 <div><img class="logo" src="../../assets/logo/gamox-logo.png" alt="GAMOX — Scan Connect Play"><h2>Play Strada</h2>
-<p class="sub">Scan the QR code with your phone camera. Your phone becomes the Strada steering console — same Wi-Fi, no app, no account.</p>
+<p class="sub" id="pairSub">Scan the QR code with your phone camera.</p><div class="status" id="pairCache" style="font-size:16px;color:var(--green)"></div>
 <div class="status" id="pairStatus">Creating room…</div>
 <div class="honest" id="honestBox" hidden><b>Phone connected.</b> Launching Strada on this TV…</div>
 <div class="status" id="inputReadout" style="font-size:16px;color:var(--muted)"></div>
@@ -48,6 +50,9 @@
 <h2>STRADA</h2><p id="gameLoadMsg">Loading the 24 km road…</p>
 <div id="loadBarWrap"><div id="loadBar"></div></div><p id="loadElapsed" style="color:var(--muted);font-size:15px;margin-top:8px"></p>
 <p style="margin-top:16px;font-size:16px">Phone is your steering console · Pause button opens the game menu</p></div></div>
+<div id="streamOverlay"><video id="streamVideo" autoplay playsinline muted></video>
+<div id="streamWait"><img src="../../assets/logo/gamox-logo.png" alt="GAMOX"><h2>Phone Host</h2><p id="streamMsg">Phone is starting Strada… game video will appear here.</p></div>
+<div id="streamStats"></div></div>
 <div id="disconnectBanner">Phone disconnected — game paused safely.<br><span style="color:var(--muted);font-size:17px">Reconnect from your phone to resume, or press Back for GAMOX home.</span></div>
 <div id="debugHud"></div>
 </div>

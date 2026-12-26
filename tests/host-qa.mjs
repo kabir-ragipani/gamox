@@ -1,0 +1,61 @@
+// Round 3 QA: Phone Host stream + cache badge + TV preset v3 + clarity floor.
+import { chromium } from 'playwright-core'; import fs from 'node:fs';
+const exe=process.env.CHROME||'/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome';
+const base=process.env.BASE||'http://127.0.0.1:8093';
+const out=process.env.SHOTS||'/home/hatch/workspace/your_files/gamox-host-shots'; fs.mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({executablePath:exe,args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required','--disable-features=WebRTC-HideLocalIpsWithMdns','--host-resolver-rules=MAP gamox.test:8093 127.0.0.1:8093']});
+const tvCtx=await browser.newContext({viewport:{width:1280,height:720}});
+const phCtx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+const tv=await tvCtx.newPage(), ph=await phCtx.newPage();
+const errors=[], tvReq=[];
+tv.on('pageerror',e=>errors.push('tv:'+e)); ph.on('pageerror',e=>errors.push('ph:'+e));
+tv.on('console',m=>{if(m.type()==='error')errors.push('tv-console:'+m.text())});
+ph.on('console',m=>{if(m.type()==='error')errors.push('ph-console:'+m.text())});
+tv.on('request',r=>{if(r.url().includes('/games/strada/'))tvReq.push(r.url())});
+await ph.addInitScript(()=>{Object.defineProperty(document,'hidden',{get:()=>false});
+ Object.defineProperty(document,'visibilityState',{get:()=>'visible'});});
+const log=(...a)=>console.log(...a);
+await tv.goto(base+'/apps/tv/'+(process.env.PEER?'?peer=1':''));
+await tv.waitForTimeout(1500);
+log('cache badge initial:',await tv.evaluate(()=>document.getElementById('cacheBadge').textContent));
+await tv.screenshot({path:out+'/homepage-two-modes.png'});
+// wait precache complete (localhost)
+await tv.waitForFunction(()=>window.__gamox.cacheHit>=74,null,{timeout:180000}).catch(()=>log('precache wait timeout'));
+log('cache:',await tv.evaluate(()=>[window.__gamox.cacheHit,window.__gamox.cacheTotal,document.getElementById('cacheBadge').textContent]));
+await tv.click('#playBtn'); // Phone Host (recommended)
+await tv.waitForFunction(()=>window.__gamox?.url,null,{timeout:10000});
+const url=await tv.evaluate(()=>window.__gamox.url);
+log('pair url host?',url.includes('host=1'),await tv.evaluate(()=>window.__gamox.mode));
+await tv.screenshot({path:out+'/pairing-phone-host.png'});
+tvReq.length=0;
+await ph.goto(url);
+await ph.waitForFunction(()=>window.__gamoxCtrl?.connected,null,{timeout:30000});
+log('phone connected',await ph.evaluate(()=>window.__gamoxCtrl.transport),'host',await ph.evaluate(()=>window.__gamoxCtrl.host));
+await ph.waitForFunction(()=>window.__gamoxCtrl.hostReady,null,{timeout:420000});
+log('phone game ready');
+await ph.bringToFront(); await ph.evaluate(()=>window.__setInput(0.3,1,0)); await ph.waitForTimeout(2000); await ph.evaluate(()=>window.__setInput(0.3,1,0));
+await tv.waitForFunction(()=>{const v=document.getElementById('streamVideo');return v.videoWidth>100&&v.readyState>=2},null,{timeout:60000}).catch(async()=>{
+ log('STREAM TIMEOUT phone badge',await ph.evaluate(()=>document.getElementById('hostBadge').textContent));
+ log('phone ctrl',await ph.evaluate(()=>({t:window.__gamoxCtrl.transport,pc:window.__gamoxCtrl.pcState,stream:!!window.__gamoxCtrl.stream,ready:window.__gamoxCtrl.hostReady})));
+ log('tv video',await tv.evaluate(()=>{const v=document.getElementById('streamVideo');return{w:v.videoWidth,rs:v.readyState,src:!!v.srcObject}}));
+});
+const v1=await tv.evaluate(()=>{const v=document.getElementById('streamVideo');return{w:v.videoWidth,h:v.videoHeight,t:v.currentTime,stats:document.getElementById('streamStats').textContent}});
+await tv.waitForTimeout(3000);
+const v2=await tv.evaluate(()=>{const v=document.getElementById('streamVideo');return{t:v.currentTime,stats:document.getElementById('streamStats').textContent}});
+log('TV stream',JSON.stringify(v1),'-> t',v2.t,'advancing',v2.t>v1.t,JSON.stringify(v2.stats));
+log('TV strada requests during host play:',tvReq.length);
+const frame=ph.frames().find(f=>f.url().includes('/games/strada/'));
+log('phone pad throttle',frame?await frame.evaluate(()=>window.__gamoxBridge.pad.buttons[7].value):'no frame');
+log('phone prefs',await ph.evaluate(()=>localStorage.getItem('strada-passo-sera-1')));
+await ph.screenshot({path:out+'/phone-host-controls.png',timeout:120000}).catch(e=>log('ph shot',e.message));
+await tv.bringToFront(); await tv.screenshot({path:out+'/tv-phone-host-stream.png',timeout:120000}).catch(e=>log('tv shot',e.message));
+// TV preset v3 + clarity floor check on TV page
+await tv.evaluate(()=>{localStorage.setItem('strada-passo-sera-1',JSON.stringify({quality:0,frameLimit:0,traffic:true,weather:2}));
+ localStorage.removeItem('gamox:stradaTvPreset');});
+await tv.evaluate(()=>{window.__gamox.gameOpen=false;window.__gamox.mode='tv';window.__gamoxHome.launchGame()});
+await tv.waitForTimeout(2500);
+log('TV prefs after v3 seed',await tv.evaluate(()=>localStorage.getItem('strada-passo-sera-1')));
+const gframe=tv.frames().find(f=>f.url().includes('/games/strada/'));
+if(gframe) log('bridge renderScale (clarity floor >=0.5)',await gframe.evaluate(()=>window.__gamoxBridge.stats().renderScale).catch(e=>'err'));
+log('errors',JSON.stringify(errors));
+await browser.close();

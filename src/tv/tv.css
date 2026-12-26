@@ -748,3 +748,26 @@ img {
 }
 
 .wide .card[data-game='strada'] .card-title{text-align:center!important;font-size:30px}
+.playrow{display:flex;gap:18px;flex-wrap:wrap;align-items:stretch}
+.play{flex-direction:column;align-items:flex-start;gap:2px}
+.play .playtag{font-size:15px;font-weight:700;opacity:.85;letter-spacing:.02em}
+.play.alt{background:rgba(10,16,30,.72);color:#fff;border:2px solid rgba(255,255,255,.45);box-shadow:none}
+.cachebadge{margin-top:16px;display:inline-block;background:rgba(5,20,14,.82);border:1.5px solid var(--green);color:var(--green);font-size:19px;font-weight:800;padding:9px 18px;border-radius:999px}
+#streamOverlay{position:fixed;inset:0;background:#000;z-index:60;display:none}
+#streamOverlay.open{display:block}
+#streamVideo{width:100%;height:100%;object-fit:contain;background:#000}
+#streamWait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#fff;gap:10px}
+#streamWait img{width:180px;margin:0 auto}
+#streamWait h2{font-size:44px;margin:0}
+#streamWait p{font-size:21px;color:var(--muted)}
+#streamStats{position:absolute;left:14px;bottom:12px;color:#7df9ff;font:600 16px monospace;background:rgba(5,8,16,.7);padding:6px 10px;border-radius:8px}
+/* round3: two play modes + cache badge must fit inside hero */
+.hero-copy{top:2px}
+.mountain{height:48px}
+.game-title{font-size:104px}
+.flag{margin:6px 0 10px 268px}
+.tagline{margin-bottom:9px}
+.meta{margin-bottom:13px}
+.play{padding:12px 30px;font-size:25px;min-width:300px}
+.play .playtag{font-size:13.5px}
+.cachebadge{margin-top:11px;font-size:16.5px;padding:7px 15px}

@@ -115,11 +115,15 @@
   // own adaptive floor is ~0.31-0.69 of a full-size canvas and it reacts
   // slowly, so the bridge caps the canvas CSS size (renderer follows
   // clientWidth) and steps it down until real FPS >= ~24, up when headroom.
-  var LEVELS = [0.75, 0.62, 0.5, 0.42, 0.35, 0.3];
+  // Clarity floor (Kabir round 3): at 397x224 still 14 FPS = TV CPU-bound,
+  // not pixels. Governor must never destroy clarity again: min 50% render
+  // (>=640x360 on a 1280x720 TV browser). CPU load is attacked via prefs.
+  var LEVELS = [1, 0.85, 0.72, 0.62, 0.5];
   var level = 1, fps = 0, diagOn = true;
+  var hostMode = /[?&]gamoxHost=1/.test(location.search); // phone renders: no governor
   try {
     var saved = parseInt(localStorage.getItem('gamox:renderLevel') || '', 10);
-    if (saved >= 0 && saved < LEVELS.length) level = saved;
+    if (saved >= 0 && saved < LEVELS.length) level = Math.min(saved, 2); // old 30% level forgotten
     diagOn = localStorage.getItem('gamox:diag') !== 'off';
   } catch (e) {}
   var perfStyle = document.createElement('style'); perfStyle.id = 'gamox-perf';
@@ -132,7 +136,7 @@
   }
   function mountPerf() {
     if (!document.head || !document.body) return setTimeout(mountPerf, 50);
-    document.head.appendChild(perfStyle); applyLevel();
+    document.head.appendChild(perfStyle); if (!hostMode) applyLevel();
     var d = document.createElement('div'); d.id = 'gamox-diag';
     d.style.cssText = 'position:fixed;left:10px;top:10px;z-index:9999;background:rgba(5,8,16,.78);' +
       'color:#7df9ff;font:600 15px/1.45 monospace;padding:7px 11px;border-radius:8px;pointer-events:none;white-space:pre';
@@ -141,11 +145,11 @@
       var c = document.getElementById('world');
       d.style.display = diagOn ? 'block' : 'none';
       if (!diagOn) return;
-      d.textContent = 'GAMOX ' + fps.toFixed(0) + ' FPS · render ' + Math.round(LEVELS[level] * 100) + '%' +
+      d.textContent = 'GAMOX ' + fps.toFixed(0) + ' FPS · render ' + Math.round((hostMode ? 1 : LEVELS[level]) * 100) + '%' + (hostMode ? ' · PHONE HOST' : '') +
         (c ? ' · canvas ' + c.width + 'x' + c.height : '') +
         '\nthrottle ' + Math.round(state.throttle * 100) + '% · brake ' + Math.round(state.brake * 100) +
         '% · input ' + (lastInputAt ? Math.round(performance.now() - lastInputAt) + 'ms ago' : 'none');
-    }, 500);
+    }, 250);
   }
   function toggleDiag() {
     diagOn = !diagOn;
@@ -162,8 +166,8 @@
       var driving = state.throttle > 0.05 || state.brake > 0.05 || Math.abs(state.steer) > 0.05;
       var loadEl = document.getElementById('load');
       var loading = loadEl && !loadEl.hidden && getComputedStyle(loadEl).display !== 'none';
-      if (fps < 23 && !loading && !menuOpen() && level < LEVELS.length - 1) { level++; goodWins = 0; applyLevel(); }
-      else if (fps > 29 && driving && level > 0) { if (++goodWins >= 3) { level--; goodWins = 0; applyLevel(); } }
+      if (!hostMode && fps < 23 && !loading && !menuOpen() && level < LEVELS.length - 1) { level++; goodWins = 0; applyLevel(); }
+      else if (!hostMode && fps > 29 && driving && level > 0) { if (++goodWins >= 3) { level--; goodWins = 0; applyLevel(); } }
       else goodWins = 0;
     }
   })(performance.now());

@@ -67,6 +67,10 @@
 
 TV and phone just need to be on the **same Wi-Fi network**. Works on any modern phone browser.
 
+## 📱 Smooth Phone Host mode
+
+Bravia-class TV CPUs render Strada at ~10–14 FPS. **Phone Host** runs the game on your phone (stronger GPU) with the controller overlay, and streams the video to the TV over WebRTC (720p30 target, same Wi-Fi). **TV Host** remains for TVs that can render it. The full game (74 files, ~92 MB) is inside this repo and precached on the device — the homepage badge shows `✓ Game downloaded 74/74 cached`; nothing is fetched while playing.
+
 ## Games lineup
 
 | Game | Genre | Players | Phone controller | Status |

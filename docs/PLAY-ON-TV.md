@@ -7,12 +7,20 @@ account, no laptop for hosted mode.
 
 1. On the TV, open the browser and go to the GAMOX hosted address given in
    the README (GitHub Pages).
-2. Browse with the TV remote (arrows + OK). Press **Play Strada**.
+2. Browse with the TV remote (arrows + OK). Two ways to play:
+   - **Smooth — Phone Host (RECOMMENDED):** Strada runs on your phone
+     (much stronger GPU than the Bravia) and streams video to the TV.
+     Clear picture + smooth. Sound plays on the phone.
+   - **TV Host:** Strada runs on the Bravia itself, phone is only the
+     controller. On Bravia-class TVs this is ~10-14 FPS (CPU limit).
 3. Scan the QR code with your phone camera. The phone opens the GAMOX
-   Strada console in Chrome — rotate it to landscape.
-4. Strada loads full screen on the TV (first load downloads ~92 MB of game;
-   later loads are cached). Drive with the phone: steering wheel or tilt,
-   accelerator/brake pedals, handbrake, camera, pause menu with D-pad + OK.
+   Strada console in Chrome — rotate it to landscape, tap ⛶ fullscreen.
+   In Phone Host the game appears behind the controls on the phone and
+   full screen on the TV.
+4. The game is fully inside GAMOX (74 files) and downloads to the device
+   once — the homepage badge shows **✓ Game downloaded 74/74 cached**;
+   nothing is fetched while playing. Drive with the phone: steering
+   wheel or tilt, accelerator/brake pedals, handbrake, camera, pause.
 5. Exit: phone **Exit to GAMOX**, or TV remote Back.
 
 Hosted mode uses PeerJS free cloud signalling only to introduce phone and
@@ -36,10 +44,11 @@ Play Strada, scan the QR. Local mode signals over your LAN only
 - **No browser / browser too old:** Google TV has no built-in browser on
   some models — install a free browser from the Play Store on the TV, or
   tell Bunny and we ship the thin WebView wrapper APK (same web code).
-- **Game loads slowly or stutters:** GAMOX now seeds **Low graphics +
-  Adaptive resolution + 30 FPS** automatically before the first drive
-  (best for Bravia-class GPUs). You can raise it in Strada Pause →
-  Settings → Video; your choice is then kept. First launch downloads
+- **Game stutters on TV Host:** the Bravia CPU is the limit (~14 FPS
+  even at tiny render size). Use **Phone Host** for smooth play. TV Host
+  now forces a CPU-light preset (Dry weather, traffic off, motion blur
+  off, Low + adaptive + 30 FPS) and never drops render below 50%, so
+  clarity stays. First launch downloads
   ~92 MB with staged progress on screen; later launches use the cache
   and start much faster.
 - **Phone not fullscreen / Exit hard to reach:** tap the **⛶** button

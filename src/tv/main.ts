@@ -196,7 +196,8 @@ function openOverlay(id: any) {
 }
 function activate(el: any) {
   const a = el.dataset.action;
-  if (a === 'play-strada' || (a === 'game' && el.dataset.game === 'strada')) openPairing();
+  if (a === 'play-host') openPairing('host');
+  else if (a === 'play-strada' || (a === 'game' && el.dataset.game === 'strada')) openPairing('tv');
   else if (a === 'game') {
     const g = GAMES.find((x) => x.id === el.dataset.game);
     toast(`${g?.title} is coming soon to GAMOX — Strada is first.`);
@@ -225,6 +226,9 @@ const S = (window.__gamox = {
   perf: null as any,
   cacheHit: 0,
   cacheTotal: 0,
+  mode: 'tv' as string,
+  streamStats: null as any,
+  netDuringDrive: 0,
 });
 let ws: any = null,
   pc: any = null,
@@ -256,7 +260,12 @@ function showQR(url: any, code: any) {
   $('qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 8 });
   $('pairStatus').innerHTML = 'Scan QR with your phone — <span class="warn">waiting…</span>';
 }
-function openPairing() {
+function openPairing(mode: any = 'tv') {
+  S.mode = mode;
+  $('pairSub').textContent = mode === 'host'
+    ? 'SMOOTH Phone Host: scan with your phone — Strada runs on your phone (stronger GPU) and streams video to this TV. Same Wi-Fi, no app.'
+    : 'TV Host: scan with your phone — Strada runs on this Bravia, phone is the steering console. Same Wi-Fi, no app.';
+  updateCacheBadge();
   openOverlay('pairOverlay');
   $('honestBox').hidden = true;
   $('inputReadout').textContent = '';
@@ -273,7 +282,7 @@ function openPairing() {
   }
   const isLocal =
     location.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname);
-  if (!isLocal) return startPeerHost();
+  if (!isLocal || new URLSearchParams(location.search).get('peer') === '1') return startPeerHost();
   try {
     ws = new WebSocket(
       `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/signal`,
@@ -292,7 +301,7 @@ function openPairing() {
   ws.onmessage = async (ev: any) => {
     const m = JSON.parse(ev.data);
     if (m.type === 'room-created')
-      showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada`, m.code);
+      showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, m.code);
     if (m.type === 'phone-joined') {
       $('pairStatus').innerHTML = '<span class="ok">Phone joined — connecting…</span>';
       setupPC();
@@ -337,7 +346,7 @@ function startPeerHost() {
   ).join('');
   const id = 'gamox-' + code.toLowerCase() + '-' + Math.random().toString(36).slice(2, 10);
   peer = new Peer(id, { debug: 0 });
-  peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada`, code));
+  peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, code));
   peer.on('connection', (conn: any) => {
     if (peerConn && peerConn.open && performance.now() - S.lastInputAt < 8000) {
       conn.close();
@@ -371,6 +380,11 @@ function startPeerHost() {
       onPhoneGone();
     });
   });
+  peer.on('call', (call: any) => {
+    call.answer();
+    call.on('stream', (stream: any) => showStream(stream));
+    call.on('close', () => { if (S.mode === 'host') $('streamMsg').textContent = 'Phone stream ended — reconnect from phone.'; });
+  });
   peer.on('error', (e: any) => {
     $('pairStatus').innerHTML =
       '<span class="warn">Signalling error: ' +
@@ -385,12 +399,18 @@ function markConnected(t: any) {
   $('pairStatus').innerHTML =
     `<span class="ok">CONNECTED via ${t.startsWith('webrtc') ? 'WebRTC direct' : 'WebSocket fallback'}</span>`;
   $('honestBox').hidden = false;
+  $('honestBox').innerHTML = S.mode === 'host' ? '<b>Phone connected.</b> Strada runs on your phone, streaming to this TV…' : '<b>Phone connected.</b> Launching Strada on this TV…';
   $('disconnectBanner').classList.remove('show');
   if (pausedByFailsafe) {
     pausedByFailsafe = false;
     toGame({ type: 'resume' });
   }
-  if (!S.gameOpen && !was) {
+  if (S.mode === 'host') {
+    document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
+    $('streamOverlay').classList.add('open');
+    $('streamMsg').textContent = 'Phone connected ✓ — Strada is starting on your phone, video will appear here…';
+    $('streamOverlay').requestFullscreen?.().catch(() => {});
+  } else if (!S.gameOpen && !was) {
     clearTimeout(launchTimer);
     launchTimer = setTimeout(launchGame, 700);
   }
@@ -432,8 +452,9 @@ function applyState(s: any, t: any) {
         buttons: s.buttons,
       },
     });
-  $('inputReadout').textContent =
-    `Controller live · steer ${s.steer.toFixed(2)} · throttle ${s.throttle.toFixed(2)} · brake ${s.brake.toFixed(2)} · packets ${S.packets}`;
+  if (S.packets % 20 === 0)
+    $('inputReadout').textContent =
+      `Controller live · steer ${s.steer.toFixed(2)} · throttle ${s.throttle.toFixed(2)} · brake ${s.brake.toFixed(2)} · packets ${S.packets}`;
   updateDebug();
 }
 function applyEvent(e: any, t: any) {
@@ -441,7 +462,7 @@ function applyEvent(e: any, t: any) {
   S.lastInputAt = performance.now();
   if (!S.connected) markConnected(t);
   if (e.action === 'exitGame' && e.down) {
-    closeGame();
+    if (S.mode === 'host') closeStream(); else closeGame();
     return;
   }
   if (e.action === 'diagnostics' && e.down) { toGame({ type: 'toggle-diag' }); $('debugHud').classList.toggle('show'); return; }
@@ -450,23 +471,24 @@ function applyEvent(e: any, t: any) {
     `Controller live · last button: ${e.action} ${e.down ? 'pressed' : 'released'} · events ${S.events.length}`;
 }
 function seedTvPreset() {
-  // v2 forced migration (Kabir Bravia retest: frame-by-frame, speed falling).
-  // v1 seed-once could leave Auto/60 if prefs existed or hub was cached.
-  // Now: apply TV Ultra-Low once (Low 0.74 + adaptive + 30FPS + traffic OFF
-  // + cinematic OFF + FPS counter ON), then re-apply only if prefs drift
-  // heavier than TV-safe (quality>Low or 60FPS) unless gamox:allowHeavy=1.
+  // v3 CPU preset (Kabir round 3: 14 FPS at 397x224 = CPU-bound, clarity
+  // destroyed for nothing). Attack CPU: Dry weather (no rain/wet reflections),
+  // Afternoon sky, traffic OFF, motion blur OFF, minimal instruments (no map
+  // redraw), crash camera OFF, rival OFF, Low + adaptive + 30 FPS.
   try {
     const key = 'strada-passo-sera-1';
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
-    const v2 = localStorage.getItem('gamox:stradaTvPreset') === 'ultralow-v2';
-    const heavy = (prefs.quality ?? 0) !== 1 || (prefs.frameLimit ?? 0) !== 1;
-    if (!v2 || (heavy && localStorage.getItem('gamox:allowHeavy') !== '1')) {
+    const v3 = localStorage.getItem('gamox:stradaTvPreset') === 'cpu-v3';
+    const heavy = (prefs.quality ?? 0) !== 1 || (prefs.frameLimit ?? 0) !== 1 ||
+      prefs.traffic !== false || prefs.weather !== 3;
+    if (!v3 || (heavy && localStorage.getItem('gamox:allowHeavy') !== '1')) {
       Object.assign(prefs, {
-        quality: 1, dynamic: true, frameLimit: 1,
-        traffic: false, cinematic: false, fps: true,
+        quality: 1, dynamic: true, frameLimit: 1, traffic: false,
+        cinematic: false, fps: true, weather: 3, sky: 1, motion: false,
+        layout: 1, hands: false, rival: 2, vibration: false,
       });
       localStorage.setItem(key, JSON.stringify(prefs));
-      localStorage.setItem('gamox:stradaTvPreset', 'ultralow-v2');
+      localStorage.setItem('gamox:stradaTvPreset', 'cpu-v3');
     }
   } catch {}
 }
@@ -522,6 +544,51 @@ async function reportCacheProgress() {
     if (hit < list.files.length)
       $('loadElapsed').textContent = `Caching route for smooth drive: ${hit}/${list.files.length} files…`;
   } catch {}
+}
+async function updateCacheBadge() {
+  try {
+    const list = await (await fetch(basePath + 'assets/strada-precache.json')).json();
+    const cache = await caches.open('gamox-v2');
+    let hit = 0;
+    for (const u of list.files) if (await cache.match(basePath + u)) hit++;
+    S.cacheHit = hit; S.cacheTotal = list.files.length;
+    const done = hit >= list.files.length;
+    const txt = done
+      ? `✓ Game downloaded on this device — ${hit}/${list.files.length} files cached · no fetching while playing`
+      : `⬇ Downloading game to this device… ${hit}/${list.files.length} files`;
+    $('cacheBadge').textContent = txt;
+    $('pairCache').textContent = txt;
+    if (!done) setTimeout(updateCacheBadge, 4000);
+  } catch { $('cacheBadge').textContent = 'Game is included in GAMOX (74 files) — cache check unavailable in this browser'; }
+}
+let streamStatsTimer: any = null;
+function showStream(stream: any) {
+  const v = $('streamVideo');
+  v.srcObject = stream;
+  v.play?.().catch(() => {});
+  $('streamWait').style.display = 'none';
+  $('streamOverlay').classList.add('open');
+  S.gameOpen = true; S.gameReady = true; S.lastInputAt = performance.now();
+  clearInterval(streamStatsTimer);
+  streamStatsTimer = setInterval(async () => {
+    const track = stream.getVideoTracks?.()[0];
+    const st = track?.getSettings?.() || {};
+    $('streamStats').textContent =
+      `Phone Host stream · ${st.width || '?'}x${st.height || '?'} · ${st.frameRate ? Math.round(st.frameRate) : '?'} FPS target · input age ${S.lastInputAt ? Math.round(performance.now() - S.lastInputAt) : '-'}ms`;
+    S.streamStats = st;
+  }, 1000);
+}
+function closeStream() {
+  const v = $('streamVideo');
+  v.srcObject?.getTracks?.().forEach((t: any) => t.stop());
+  v.srcObject = null;
+  $('streamOverlay').classList.remove('open');
+  $('streamWait').style.display = '';
+  clearInterval(streamStatsTimer);
+  S.gameOpen = false; S.gameReady = false;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  setFocus($('playBtn'), false);
+  toast('Back to GAMOX home.');
 }
 function closeGame() {
   if (!S.gameOpen) return;
@@ -587,9 +654,10 @@ addEventListener('message', (ev: any) => {
   if (m.type === 'game-status') { S.menuOpen = m.menuOpen; S.perf = m; updateDebug(); }
 });
 function setupPC() {
-  pc = new RTCPeerConnection({ iceServers: [] });
+  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   pc.onicecandidate = (e: any) =>
     e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
+  pc.ontrack = (e: any) => { if (e.streams?.[0]) showStream(e.streams[0]); };
   pc.ondatachannel = (e: any) => {
     const ch = e.channel;
     ch.binaryType = 'arraybuffer';
@@ -621,9 +689,14 @@ if ('requestIdleCallback' in window) (window as any).requestIdleCallback(() => {
 // Cache game assets after first load -> repeat launches are fast (SW, same origin).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
   navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
+navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
+  if (e.data?.type === 'precache') updateCacheBadge();
+});
+setTimeout(updateCacheBadge, 1500);
 setFocus(document.querySelector('#continueRow .card'), false);
 window.__gamoxHome = {
   openPairing,
+  updateCacheBadge,
   move,
   launchGame,
   closeGame,

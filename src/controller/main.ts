@@ -27,6 +27,10 @@ const S = (window.__gamoxCtrl = {
   rate: 0,
   latencies: [] as number[],
   state: { steer: 0, throttle: 0, brake: 0, look: 0, buttons: 0 },
+  host: false,
+  hostReady: false,
+  stream: null as any,
+  streamStats: null as any,
 });
 let seq = 0,
   ws: any = null,
@@ -37,7 +41,13 @@ let seq = 0,
   fallback = false;
 const cur = S.state;
 let dirty = true,
-  lastSentAt = 0;
+  lastSentAt = 0,
+  lastImmediateAt = 0;
+function markDirty() {
+  dirty = true;
+  const now = performance.now();
+  if (now - lastImmediateAt >= 8) { lastImmediateAt = now; sendNow(); }
+}
 const sentWindow: number[] = [];
 function toast(m: any) {
   const t = $('toast');
@@ -56,7 +66,7 @@ function markConnected(t: any) {
   setStatus('Connected', 'on');
   $('joinBox').classList.remove('open');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
-  dirty = true;
+  markDirty();
 }
 function markDisconnected() {
   S.connected = false;
@@ -64,6 +74,7 @@ function markDisconnected() {
 }
 /* ---- input send: rAF-batched, latest-wins, 50 ms heartbeat ---- */
 function sendNow() {
+  if (S.host) hostPost({ type: 'input-state', state: { ...cur } });
   const buf = encodeState({ seq: ++seq, tSend: Date.now() >>> 0, ...cur });
   if (stateCh?.readyState === 'open') {
     stateCh.send(buf);
@@ -91,10 +102,12 @@ function frame() {
 requestAnimationFrame(frame);
 // 60 Hz send tick independent of rAF throttling; latest-wins, dirty or heartbeat
 setInterval(() => {
-  if (dirty || performance.now() - lastSentAt > 50) sendNow();
+  if (dirty || performance.now() - lastSentAt > 33) sendNow();
 }, 16);
 function sendEvent(action: any, down: any = true) {
   const e = { action, down, seq: ++seq };
+  if (S.host && action !== 'exitGame') hostPost({ type: 'input-event', event: e });
+  if (S.host && action === 'diagnostics' && down) hostPost({ type: 'toggle-diag' });
   if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify({ type: 'event', event: e }));
   else if (peerConn?.open) peerConn.send({ type: 'event', event: e });
   else if (fallback && ws?.readyState === 1)
@@ -172,7 +185,7 @@ function connectWS(joinMsg: any) {
   };
 }
 function setupPC() {
-  pc = new RTCPeerConnection({ iceServers: [] });
+  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   pc.onicecandidate = (e: any) =>
     e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
   stateCh = pc.createDataChannel('state', { ordered: false, maxRetransmits: 0 });
@@ -183,15 +196,16 @@ function setupPC() {
     const m = JSON.parse(ev.data);
     if (m.type === 'pong') onPong(m.t);
   };
-  pc.onconnectionstatechange = () => {
+  pc.onconnectionstatechange = () => { (S as any).pcState = pc.connectionState + '/' + pc.iceConnectionState;
     if (['disconnected', 'failed'].includes(pc.connectionState) && S.connected) fallback = true;
   };
+  if (S.host && S.stream) S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
   pc.createOffer().then(async (o: any) => {
     await pc.setLocalDescription(o);
     ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
   });
 }
-let peerRetry = 0, peerRetryTimer: any = null;
+let peerRetry = 0, peerRetryTimer: any = null, peerObj: any = null;
 function schedulePeerRetry(why = '') {
   if (peerRetryTimer) return;
   const wait = Math.min(2 + peerRetry * 2, 10);
@@ -214,11 +228,12 @@ function startPeer() {
   }
   setStatus('Connecting…');
   const peer = new Peer(undefined, { debug: 0 });
+  peerObj = peer;
   peer.on('open', () => {
     // reliable:false = unordered channel: analog state is latest-wins (TV drops
     // stale seq), so no head-of-line blocking behind a retransmit.
     peerConn = peer.connect(peerId, { reliable: false });
-    peerConn.on('open', () => { peerRetry = 0; markConnected('webrtc-peerjs'); });
+    peerConn.on('open', () => { peerRetry = 0; markConnected('webrtc-peerjs'); maybeStartStream(); });
     peerConn.on('data', (m: any) => {
       if (m?.type === 'pong') onPong(m.t);
     });
@@ -276,7 +291,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 function applySteer() {
   const v = clamp(wheelDeg / 115, -1, 1);
   cur.steer = Math.abs(v) < 0.02 ? 0 : Math.sign(v) * Math.pow(Math.abs(v), 1.12);
-  dirty = true;
+  markDirty();
 }
 function setSteer(v: any) {
   wheelDeg = clamp(v, -1, 1) * 115;
@@ -366,7 +381,7 @@ function pedal(el: any, key: any) {
   let pid: any = null;
   const set = (v: number) => {
     (cur as any)[key] = clamp(v, 0, 1);
-    dirty = true;
+    markDirty();
   };
   const fromEvent = (e: any) => {
     const r = el.getBoundingClientRect();
@@ -405,7 +420,7 @@ document.querySelectorAll('[data-hold]').forEach((b: any) => {
     e.preventDefault();
     b.classList.add('held');
     cur.buttons |= (BUTTONS as any)[name];
-    dirty = true;
+    markDirty();
     if (name === 'handbrake') sendEvent('handbrake', true);
     navigator.vibrate?.(name === 'handbrake' ? 18 : 10);
     fullscreenOnce();
@@ -414,7 +429,7 @@ document.querySelectorAll('[data-hold]').forEach((b: any) => {
     if (!b.classList.contains('held')) return;
     b.classList.remove('held');
     cur.buttons &= ~(BUTTONS as any)[name];
-    dirty = true;
+    markDirty();
     if (name === 'handbrake') sendEvent('handbrake', false);
   };
   b.addEventListener('pointerdown', down);
@@ -427,6 +442,7 @@ document.querySelectorAll('[data-act]').forEach((b: any) => {
   let downAt: any = null;
   const fire = () => {
     sendEvent(b.dataset.act, true);
+    if (S.host && b.dataset.act === 'exitGame') stopHost();
     navigator.vibrate?.(10);
     if (b.hasAttribute('data-close')) setTimeout(closePanel, 140);
   };
@@ -490,7 +506,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     cur.steer = cur.throttle = cur.brake = cur.buttons = 0;
     wheelDeg = 0;
-    dirty = true;
+    markDirty();
     sendNow();
   }
 });
@@ -498,6 +514,99 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('contextmenu', (e: any) => e.preventDefault(), { capture: true });
 addEventListener('dragstart', (e: any) => e.preventDefault(), { capture: true });
 addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true });
+/* ---- Phone Host: Strada runs on THIS phone, video streams to TV ----
+   Nord 2 GPU/CPU >> Bravia. Game in iframe (same origin), controls overlay,
+   input posted locally to bridge (zero network), canvas.captureStream(30)
+   -> PeerJS call (hosted) or RTCPeerConnection track (local signalling). */
+const basePath = location.pathname.replace(/apps\/controller\/?(index\.html)?$/, '');
+function hostPost(m: any) {
+  $('hostFrame').contentWindow?.postMessage({ gamox: 1, ...m }, '*');
+}
+function seedPhonePreset() {
+  try {
+    const key = 'strada-passo-sera-1';
+    const prefs = JSON.parse(localStorage.getItem(key) || '{}');
+    Object.assign(prefs, { quality: 0, dynamic: true, frameLimit: 1, traffic: false,
+      cinematic: false, fps: true, weather: 3, sky: 1, motion: false, rival: 2 });
+    localStorage.setItem(key, JSON.stringify(prefs));
+  } catch {}
+}
+let streamStarted = false;
+async function startHostStream() {
+  if (streamStarted) return;
+  const frame = $('hostFrame');
+  for (let i = 0; i < 120; i++) {
+    const canvas = frame.contentDocument?.getElementById('world') as any;
+    if (canvas && canvas.width > 100 && S.hostReady) {
+      try {
+        const stream = canvas.captureStream(30);
+        const track = stream.getVideoTracks()[0];
+        try { await track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }); } catch {}
+        S.stream = stream; streamStarted = true;
+        $('hostBadge').textContent = `📱 Phone Host · streaming ${canvas.width}x${canvas.height} @30 to TV`;
+        maybeStartStream();
+        return;
+      } catch (e) { $('hostBadge').textContent = 'Phone Host: captureStream failed — play on phone screen'; return; }
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  $('hostBadge').textContent = 'Phone Host: game canvas not ready — check TV connection';
+}
+function maybeStartStream() {
+  if (!S.host || !S.stream) return;
+  const peerId = q.get('peer');
+  if (peerId && peerObj && peerConn?.open && !(maybeStartStream as any)._called) {
+    (maybeStartStream as any)._called = true;
+    const call = peerObj.call(peerId, S.stream);
+    call?.on?.('error', () => { (maybeStartStream as any)._called = false; });
+    // bitrate: clarity at 720p30 on home Wi-Fi
+    setTimeout(() => {
+      try {
+        const sender = call.peerConnection?.getSenders?.().find((x: any) => x.track?.kind === 'video');
+        const params = sender.getParameters();
+        params.encodings = [{ maxBitrate: 6_000_000, maxFramerate: 30 }];
+        params.degradationPreference = 'maintain-resolution';
+        sender.setParameters(params);
+      } catch {}
+    }, 800);
+  }
+  if (pc && pc.signalingState !== 'closed' && !(maybeStartStream as any)._tracked) {
+    (maybeStartStream as any)._tracked = true;
+    const has = pc.getSenders?.().some((x: any) => x.track?.kind === 'video');
+    if (!has) {
+      S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
+      if (pc.localDescription && ws?.readyState === 1) {
+        pc.createOffer().then(async (o: any) => {
+          await pc.setLocalDescription(o);
+          ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
+        }).catch(() => {});
+      }
+    }
+  }
+}
+function stopHost() {
+  S.stream?.getTracks?.().forEach((t: any) => t.stop());
+  streamStarted = false; (maybeStartStream as any)._called = false;
+  $('hostFrame').src = 'about:blank';
+  document.body.classList.remove('host');
+  $('hostBadge').hidden = true;
+  toast('Exited — scan the TV QR again to play');
+}
+if (q.get('host') === '1') {
+  S.host = true;
+  document.body.classList.add('host');
+  $('hostBadge').hidden = false;
+  seedPhonePreset();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+    navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
+  $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;
+  addEventListener('message', (ev: any) => {
+    const m = ev.data; if (!m || m.gamox !== 1) return;
+    if (m.type === 'game-ready') { S.hostReady = true; startHostStream(); }
+    if (m.type === 'game-status') S.streamStats = m;
+  });
+  setTimeout(startHostStream, 4000); // fallback if ready msg missed
+}
 window.__setInput = (steer, thr, brk) => {
   setSteer(steer);
   setThrottle(thr);
