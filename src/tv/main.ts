@@ -227,6 +227,7 @@ const S = (window.__gamox = {
   cacheHit: 0,
   cacheTotal: 0,
   mode: 'tv' as string,
+  peerId: null as string | null,
   streamStats: null as any,
   netDuringDrive: 0,
 });
@@ -266,16 +267,21 @@ function openPairing(mode: any = 'tv') {
     ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi, no app.'
     : 'Scan with your phone — it becomes your steering console. Same Wi-Fi, no app.';
   startGameDownload(); // download starts on Play, never on homepage visit
+  localStorage.setItem('gamox:lastPlayed', 'strada');
+  // ROOT-CAUSE FIX (Kabir 2026-12-26 stuck homepage): phone already connected
+  // from a previous session must transition straight into the game — the old
+  // code re-showed a stale QR (possibly wrong mode flag) and never launched.
+  if (S.connected && !S.gameOpen) { markConnected(S.transport || 'webrtc-peerjs'); return; }
+  if (S.connected && S.gameOpen) return;
   openOverlay('pairOverlay');
   $('pairStatus').textContent = 'Creating room…';
-  localStorage.setItem('gamox:lastPlayed', 'strada');
-  if (S.connected && S.gameOpen) return;
   if (ws && ws.readyState === 1) {
     ws.send(JSON.stringify({ type: 'create-room', game: 'strada' }));
     return;
   }
-  if (peer && !peer.destroyed && S.url) {
-    showQR(S.url, S.code);
+  if (peer && !peer.destroyed && S.peerId) {
+    // rebuild QR for CURRENT mode — never reuse a stale mode flag
+    showQR(`${controllerBase}?peer=${S.peerId}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, S.code);
     return;
   }
   const isLocal =
@@ -344,6 +350,7 @@ function startPeerHost() {
   ).join('');
   const id = 'gamox-' + code.toLowerCase() + '-' + Math.random().toString(36).slice(2, 10);
   peer = new Peer(id, { debug: 0 });
+  S.peerId = id;
   peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, code));
   peer.on('connection', (conn: any) => {
     if (peerConn && peerConn.open && performance.now() - S.lastInputAt < 8000) {
@@ -400,15 +407,19 @@ function markConnected(t: any) {
     pausedByFailsafe = false;
     toGame({ type: 'resume' });
   }
-  if (S.mode === 'host') {
+  if (S.mode === 'host' && !S.gameOpen) {
     document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
     $('streamOverlay').classList.add('open');
     $('streamMsg').textContent = 'Phone connected ✓ — starting Strada…';
     $('streamOverlay').requestFullscreen?.().catch(() => {});
-  } else if (!S.gameOpen && !was) {
+    try { peerConn?.send({ type: 'request-stream' }); } catch {}
+    armStreamTimeout();
+  } else if (S.mode !== 'host' && !S.gameOpen) {
+    // launch even if phone was already connected (was=true stuck-homepage bug)
     clearTimeout(launchTimer);
     launchTimer = setTimeout(launchGame, 700);
   }
+  void was;
 }
 function onPhoneGone() {
   setPhoneStatus(false);
@@ -531,7 +542,24 @@ function startGameDownload() {
     .catch(() => {});
 }
 let streamStatsTimer: any = null;
+let streamTimeout: any = null;
+function armStreamTimeout() {
+  // TV must NEVER silently stick: if phone video doesn't arrive in 30s,
+  // say so and auto-fallback to TV-rendered mode with same controller.
+  clearTimeout(streamTimeout);
+  streamTimeout = setTimeout(() => {
+    if (S.mode !== 'host' || S.gameOpen) return;
+    $('streamMsg').textContent = 'Phone video did not arrive — starting on TV instead…';
+    setTimeout(() => {
+      if (S.mode !== 'host' || S.gameOpen) return;
+      S.mode = 'tv';
+      $('streamOverlay').classList.remove('open');
+      launchGame();
+    }, 1500);
+  }, 30000);
+}
 function showStream(stream: any) {
+  clearTimeout(streamTimeout);
   const v = $('streamVideo');
   v.srcObject = stream;
   v.play?.().catch(() => {});

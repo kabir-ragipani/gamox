@@ -87,3 +87,8 @@ Exit to GAMOX. Every button is a real Strada control — no dead buttons.
   30 FPS + dry weather + traffic off, with a clarity floor (render never
   below 50%).
 - Pedals: press anywhere = 85-100% throttle/brake (slide to top for 100%).
+- TV URL: https://kabir-ragipani.github.io/gamox/apps/tv/ (root
+  https://kabir-ragipani.github.io/gamox/ redirects there). If the phone is
+  already connected, pressing Play again goes straight into the game. If
+  phone video does not arrive within 30 seconds, TV says so and starts the
+  game on the TV instead — it never sits silently on the homepage.

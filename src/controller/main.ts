@@ -236,6 +236,7 @@ function startPeer() {
     peerConn.on('open', () => { peerRetry = 0; markConnected('webrtc-peerjs'); maybeStartStream(); });
     peerConn.on('data', (m: any) => {
       if (m?.type === 'pong') onPong(m.t);
+      if (m?.type === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
     });
     peerConn.on('close', () => { markDisconnected(); schedulePeerRetry(); });
     peerConn.on('error', () => { markDisconnected(); schedulePeerRetry(); });
@@ -559,6 +560,7 @@ function maybeStartStream() {
     (maybeStartStream as any)._called = true;
     const call = peerObj.call(peerId, S.stream);
     call?.on?.('error', () => { (maybeStartStream as any)._called = false; });
+    call?.on?.('close', () => { (maybeStartStream as any)._called = false; });
     // bitrate: clarity at 720p30 on home Wi-Fi
     setTimeout(() => {
       try {
@@ -605,6 +607,8 @@ if (q.get('host') === '1') {
     if (m.type === 'game-status') S.streamStats = m;
   });
   setTimeout(startHostStream, 4000); // fallback if ready msg missed
+  // retry stream call until TV receives it (call can race conn/game load)
+  setInterval(() => { if (!streamStarted) startHostStream(); else maybeStartStream(); }, 4000);
 }
 window.__setInput = (steer, thr, brk) => {
   setSteer(steer);
