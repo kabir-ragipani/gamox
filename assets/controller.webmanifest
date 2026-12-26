@@ -1,0 +1,11 @@
+{
+  "name": "GAMOX Strada Console",
+  "short_name": "GAMOX",
+  "start_url": "../apps/controller/",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0A0A14",
+  "theme_color": "#0A0A14",
+  "icons": [{ "src": "logo/gamox-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}
