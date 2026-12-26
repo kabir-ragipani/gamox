@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0A0A14">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../../assets/controller.webmanifest">
 <title>GAMOX Console — Strada</title>
 <link rel="icon" href="../../assets/logo/gamox-logo.png">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
@@ -10,7 +12,7 @@
 <header>
 <div class="wordmark">GAMO<span>X</span></div><div class="game">STRADA</div>
 <button id="controlsBtn" aria-label="Open more controls"><span class="bars"><i></i><i></i><i></i></span>Controls</button>
-<div id="status"><span id="dot"></span><span id="statusText">Connecting…</span><span id="lat"></span></div>
+<button id="fsBtn" aria-label="Toggle fullscreen" title="Fullscreen">⛶</button><div id="status"><span id="dot"></span><span id="statusText">Connecting…</span><span id="lat"></span></div>
 </header>
 <main>
 <section id="steerZone" aria-label="Steering">
@@ -33,6 +35,8 @@
 
 <div id="panelWrap" aria-hidden="true"><div id="backdrop"></div>
 <div id="panel" role="dialog" aria-label="More controls">
+<div class="panelHead"><b>Controls</b><span class="panelHeadBtns"><button class="pbtn mini" id="panelFs"><span class="lb">⛶ Fullscreen</span></button><button class="pbtn mini danger" data-act="exitGame" data-close><span class="lb">⏻ Exit game</span></button><button class="pbtn mini" id="panelCloseTop"><span class="lb">✕ Close</span></button></span></div>
+<div class="panelScroll" id="panelScroll">
 <h3>DRIVE</h3>
 <div class="pgrid">
 <button class="pbtn" data-act="camera" data-close><span class="ic">📷</span><span class="lb">Camera</span></button>
@@ -57,11 +61,12 @@
 <button class="pbtn" data-act="back"><span class="ic">←</span><span class="lb">Back</span></button>
 <button class="pbtn" data-act="sound"><span class="ic">🔊</span><span class="lb">Sound</span></button>
 <button class="pbtn" data-act="nextTrack"><span class="ic">♪</span><span class="lb">Music</span></button>
+<button class="pbtn" data-act="diagnostics" data-close><span class="ic">📊</span><span class="lb">Diagnostics FPS</span></button>
 <button class="pbtn" data-act="hud"><span class="ic">▦</span><span class="lb">HUD</span></button>
-<button class="pbtn danger" data-act="exitGame" data-close><span class="ic">⏻</span><span class="lb">Exit game</span></button>
-<button class="pbtn" id="panelClose"><span class="ic">✕</span><span class="lb">Close</span></button>
 </div>
 </div>
+</div>
+<div class="panelFoot"><button class="pbtn danger" data-act="exitGame" data-close><span class="ic">⏻</span><span class="lb">Exit game</span></button><button class="pbtn" id="panelClose"><span class="ic">✕</span><span class="lb">Close panel</span></button></div>
 </div></div>
 
 <div id="rotate"><div><b>Rotate your phone</b><p>GAMOX Strada console works in landscape, like a real controller.</p></div></div>

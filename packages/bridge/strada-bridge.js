@@ -77,6 +77,7 @@
     else if (m.type === 'zero-input') zero();
     else if (m.type === 'auto-pause') { zero(); if (!menuOpen()) { pulse(9); setTimeout(function(){ if(!menuOpen()) pulse(9); }, 600); } }
     else if (m.type === 'resume') { if (menuOpen()) pulse(1); }
+    else if (m.type === 'toggle-diag') toggleDiag();
   });
 
   // GAMOX does not run Strada's private-drive server: hide that menu row
@@ -105,13 +106,74 @@
       lastMsg = msg; if (ready) readySent = true;
       parent.postMessage({ gamox: 1, type: ready ? 'game-ready' : 'game-loading', message: msg, pct: isNaN(pct) ? null : pct }, '*');
     }
-    parent.postMessage({ gamox: 1, type: 'game-status', menuOpen: menuOpen(), packets: packets }, '*');
+    parent.postMessage({ gamox: 1, type: 'game-status', menuOpen: menuOpen(), packets: packets, fps: Math.round(fps), renderScale: LEVELS[level], throttle: state.throttle }, '*');
   }, 700);
+
+
+  // ---- GAMOX TV performance governor + diagnostics (bridge-only) ----
+  // Kabir's Bravia test: frame-by-frame even on Low (0.74 scale). Strada's
+  // own adaptive floor is ~0.31-0.69 of a full-size canvas and it reacts
+  // slowly, so the bridge caps the canvas CSS size (renderer follows
+  // clientWidth) and steps it down until real FPS >= ~24, up when headroom.
+  var LEVELS = [0.75, 0.62, 0.5, 0.42, 0.35, 0.3];
+  var level = 1, fps = 0, diagOn = true;
+  try {
+    var saved = parseInt(localStorage.getItem('gamox:renderLevel') || '', 10);
+    if (saved >= 0 && saved < LEVELS.length) level = saved;
+    diagOn = localStorage.getItem('gamox:diag') !== 'off';
+  } catch (e) {}
+  var perfStyle = document.createElement('style'); perfStyle.id = 'gamox-perf';
+  function applyLevel() {
+    var f = LEVELS[level];
+    perfStyle.textContent = '#world{width:' + (f * 100) + 'vw!important;height:' + (f * 100) +
+      'vh!important;transform:scale(' + (1 / f) + ');transform-origin:0 0}';
+    try { localStorage.setItem('gamox:renderLevel', String(level)); } catch (e) {}
+    window.dispatchEvent(new Event('resize'));
+  }
+  function mountPerf() {
+    if (!document.head || !document.body) return setTimeout(mountPerf, 50);
+    document.head.appendChild(perfStyle); applyLevel();
+    var d = document.createElement('div'); d.id = 'gamox-diag';
+    d.style.cssText = 'position:fixed;left:10px;top:10px;z-index:9999;background:rgba(5,8,16,.78);' +
+      'color:#7df9ff;font:600 15px/1.45 monospace;padding:7px 11px;border-radius:8px;pointer-events:none;white-space:pre';
+    document.body.appendChild(d);
+    setInterval(function () {
+      var c = document.getElementById('world');
+      d.style.display = diagOn ? 'block' : 'none';
+      if (!diagOn) return;
+      d.textContent = 'GAMOX ' + fps.toFixed(0) + ' FPS · render ' + Math.round(LEVELS[level] * 100) + '%' +
+        (c ? ' · canvas ' + c.width + 'x' + c.height : '') +
+        '\nthrottle ' + Math.round(state.throttle * 100) + '% · brake ' + Math.round(state.brake * 100) +
+        '% · input ' + (lastInputAt ? Math.round(performance.now() - lastInputAt) + 'ms ago' : 'none');
+    }, 500);
+  }
+  function toggleDiag() {
+    diagOn = !diagOn;
+    try { localStorage.setItem('gamox:diag', diagOn ? 'on' : 'off'); } catch (e) {}
+  }
+  mountPerf();
+  var frames = 0, winStart = performance.now(), goodWins = 0;
+  (function fpsLoop(now) {
+    requestAnimationFrame(fpsLoop);
+    frames++;
+    var el = now - winStart;
+    if (el >= 2000) {
+      fps = frames * 1000 / el; frames = 0; winStart = now;
+      var driving = state.throttle > 0.05 || state.brake > 0.05 || Math.abs(state.steer) > 0.05;
+      var loadEl = document.getElementById('load');
+      var loading = loadEl && !loadEl.hidden && getComputedStyle(loadEl).display !== 'none';
+      if (fps < 23 && !loading && !menuOpen() && level < LEVELS.length - 1) { level++; goodWins = 0; applyLevel(); }
+      else if (fps > 29 && driving && level > 0) { if (++goodWins >= 3) { level--; goodWins = 0; applyLevel(); } }
+      else goodWins = 0;
+    }
+  })(performance.now());
 
   window.__gamoxBridge = {
     pad: pad, applyState: applyState, applyEvent: applyEvent, zero: zero,
     menuOpen: menuOpen,
-    stats: function () { return { packets: packets, events: events.length, state: state, lastInputAt: lastInputAt }; },
+    stats: function () { return { packets: packets, events: events.length, state: state, lastInputAt: lastInputAt, fps: fps, renderLevel: level, renderScale: LEVELS[level] }; },
+    setLevel: function (i) { level = Math.max(0, Math.min(LEVELS.length - 1, i)); applyLevel(); },
+    toggleDiag: toggleDiag,
   };
   parent.postMessage({ gamox: 1, type: 'bridge-ready' }, '*');
 })();

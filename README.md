@@ -40,7 +40,7 @@
 
 ## Features
 
-- **Netflix-style TV homepage** — cinematic featured hero, Continue Playing / Your Games / Racing rows, designed at 1920×1080 for a 75-inch TV viewed from the sofa
+- **Netflix-style TV homepage** — cinematic featured hero, Continue Playing / Your Games / Racing rows, designed at 1920×1080 and auto-scaled to any TV browser viewport (55"/65"/75", 720p–4K) viewed from the sofa
 - **TV-remote-first navigation** — D-pad spatial focus with a clear visible focus state, scroll-follow rows, Back/Escape handling; mouse hover and click work too
 - **Instant QR code pairing** — pressing Play shows a locally generated QR code plus a short pairing code (room + 128-bit token, 5-minute expiry); scan-to-controlling in seconds, no app, no account
 - **Phone as game controller** — clean driving surface (steering wheel, analog pedals, one simple handbrake) with every secondary control behind a single top-middle **Controls** button; multi-touch, tilt steering, haptics, wake-lock, and long-press can never open the browser menu

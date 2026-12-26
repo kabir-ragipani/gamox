@@ -1,6 +1,6 @@
 # Play GAMOX Strada on your TV — exact steps
 
-You need: Sony Bravia 3 (Google TV) + phone, same home Wi-Fi. No app, no
+You need: Sony Bravia 3 65-inch (Google TV) — any TV size works, homepage auto-scales to the TV browser resolution + phone, same home Wi-Fi. No app, no
 account, no laptop for hosted mode.
 
 ## Option A — Hosted (recommended, no laptop)
@@ -36,9 +36,18 @@ Play Strada, scan the QR. Local mode signals over your LAN only
 - **No browser / browser too old:** Google TV has no built-in browser on
   some models — install a free browser from the Play Store on the TV, or
   tell Bunny and we ship the thin WebView wrapper APK (same web code).
-- **Game loads slowly or stutters:** in Strada, Pause → Settings → Video →
-  Graphics: keep **Auto** (adaptive) or choose **Low**; enable Adaptive
-  resolution; Frame limit 30 can help weaker TV GPUs.
+- **Game loads slowly or stutters:** GAMOX now seeds **Low graphics +
+  Adaptive resolution + 30 FPS** automatically before the first drive
+  (best for Bravia-class GPUs). You can raise it in Strada Pause →
+  Settings → Video; your choice is then kept. First launch downloads
+  ~92 MB with staged progress on screen; later launches use the cache
+  and start much faster.
+- **Phone not fullscreen / Exit hard to reach:** tap the **⛶** button
+  top-right of the controller (or Controls → Fullscreen). Any tap
+  re-requests fullscreen if browser chrome returns. The Controls panel
+  scrolls, and **Exit game** is pinned at its top and bottom. For a
+  permanent fullscreen controller, Chrome menu → *Add to Home screen*
+  (installs the GAMOX console as an app).
 - **Phone does not connect:** check both devices are on the same Wi-Fi
   (not guest network), rescan the QR, or type the 4-character code on the
   phone console page (local mode).
@@ -55,3 +64,21 @@ Steering wheel (drag) or tilt · accelerator + brake analog pedals ·
 handbrake · camera · pause · recover · cruise · photo · sound/music ·
 gear −/+ (Paddles mode) · look left/right/rear · menu D-pad + OK + Back ·
 Exit to GAMOX. Every button is a real Strada control — no dead buttons.
+
+## Performance (Bravia frame-by-frame fix, 2026-12-26)
+- GAMOX forces TV Ultra-Low on launch: Low graphics + adaptive resolution +
+  30 FPS + traffic off. If you change graphics heavier in-game, GAMOX
+  re-applies TV-safe settings next launch (set localStorage
+  `gamox:allowHeavy=1` to keep heavier settings).
+- Render governor: canvas render size auto-steps 75%→30% until FPS ≥ ~24,
+  steps back up with headroom. Diagnostics overlay (FPS / render % / canvas /
+  throttle %) is ON by default; toggle from phone Controls → Diagnostics FPS
+  or TV key D. Please keep it ON when recording test videos.
+- All 74 Strada files (91.4 MiB) precache in background from the homepage;
+  loading screen shows cache count. First visit: wait on homepage ~1-2 min
+  on Wi-Fi for full cache, then Play.
+- Pedals: press anywhere = 85-100% throttle/brake (slide to top for 100%).
+- Retest: TV browser → kabir-ragipani.github.io/gamox → wait 1 min on home
+  (caching) → Play Strada → scan → drive. No site-data clear needed.
+  If still <20 FPS at render 30% in diagnostics, Bravia GPU is the limit:
+  options are phone runs game + cast to TV, or lighter games first.

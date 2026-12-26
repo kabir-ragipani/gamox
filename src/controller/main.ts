@@ -191,6 +191,20 @@ function setupPC() {
     ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
   });
 }
+let peerRetry = 0, peerRetryTimer: any = null;
+function schedulePeerRetry(why = '') {
+  if (peerRetryTimer) return;
+  const wait = Math.min(2 + peerRetry * 2, 10);
+  peerRetry++;
+  let left = wait;
+  setStatus(`Reconnecting in ${left}s${why ? ' (' + why + ')' : ''}…`, 'off');
+  const tick = () => {
+    left--;
+    if (left > 0) { setStatus(`Reconnecting in ${left}s…`, 'off'); peerRetryTimer = setTimeout(tick, 1000); }
+    else { peerRetryTimer = null; setStatus('Connecting…'); startPeer(); }
+  };
+  peerRetryTimer = setTimeout(tick, 1000);
+}
 function startPeer() {
   const peerId = q.get('peer');
   if (!peerId || typeof Peer === 'undefined') {
@@ -204,18 +218,18 @@ function startPeer() {
     // reliable:false = unordered channel: analog state is latest-wins (TV drops
     // stale seq), so no head-of-line blocking behind a retransmit.
     peerConn = peer.connect(peerId, { reliable: false });
-    peerConn.on('open', () => markConnected('webrtc-peerjs'));
+    peerConn.on('open', () => { peerRetry = 0; markConnected('webrtc-peerjs'); });
     peerConn.on('data', (m: any) => {
       if (m?.type === 'pong') onPong(m.t);
     });
-    peerConn.on('close', () => {
-      markDisconnected();
-      setTimeout(startPeer, 1500);
-    });
+    peerConn.on('close', () => { markDisconnected(); schedulePeerRetry(); });
+    peerConn.on('error', () => { markDisconnected(); schedulePeerRetry(); });
   });
   peer.on('error', (e: any) => {
-    setStatus('Connection error', 'off');
-    toast('Could not reach TV: ' + e.type);
+    // transient (peer-unavailable while TV page reloads etc.): retry, don't dead-end
+    try { peer.destroy(); } catch {}
+    markDisconnected();
+    schedulePeerRetry(e.type);
   });
 }
 if (q.get('r') && q.get('t')) connectWS({ type: 'join-room', code: q.get('r'), token: q.get('t') });
@@ -356,7 +370,9 @@ function pedal(el: any, key: any) {
   };
   const fromEvent = (e: any) => {
     const r = el.getBoundingClientRect();
-    set(clamp(1.12 - ((e.clientY - r.top) / r.height) * 1.24, 0, 1));
+    // Press anywhere = strong pedal (Kabir: partial throttle, speed falling
+    // while accelerating). Slide to top for 100%, bottom still >=85%.
+    set(clamp(0.85 + 0.15 * (1.12 - ((e.clientY - r.top) / r.height) * 1.24), 0.85, 1));
   };
   el.addEventListener('pointerdown', (e: any) => {
     pid = e.pointerId;
@@ -407,17 +423,26 @@ document.querySelectorAll('[data-hold]').forEach((b: any) => {
   b.addEventListener('pointerleave', up);
 });
 document.querySelectorAll('[data-act]').forEach((b: any) => {
-  b.addEventListener('pointerdown', (e: any) => {
-    e.preventDefault();
-    b.classList.add('held');
+  const inScroll = !!b.closest('.panelScroll');
+  let downAt: any = null;
+  const fire = () => {
     sendEvent(b.dataset.act, true);
     navigator.vibrate?.(10);
-    fullscreenOnce();
     if (b.hasAttribute('data-close')) setTimeout(closePanel, 140);
+  };
+  b.addEventListener('pointerdown', (e: any) => {
+    b.classList.add('held');
+    fullscreenOnce();
+    if (inScroll) downAt = { x: e.clientX, y: e.clientY };
+    else { e.preventDefault(); fire(); }
   });
-  const up = () => b.classList.remove('held');
+  const up = (e: any) => {
+    b.classList.remove('held');
+    if (inScroll && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 12) fire();
+    downAt = null;
+  };
   b.addEventListener('pointerup', up);
-  b.addEventListener('pointercancel', up);
+  b.addEventListener('pointercancel', () => { b.classList.remove('held'); downAt = null; });
 });
 /* ---- secondary panel ---- */
 const panelWrap = $('panelWrap');
@@ -440,13 +465,27 @@ $('panelClose').addEventListener('pointerdown', (e: any) => {
   e.preventDefault();
   closePanel();
 });
-let fsTried = false;
-function fullscreenOnce() {
-  if (fsTried) return;
-  fsTried = true;
+$('panelCloseTop').addEventListener('pointerdown', (e: any) => {
+  e.preventDefault();
+  closePanel();
+});
+function goFullscreen() {
+  if (document.fullscreenElement) return;
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
   screen.orientation?.lock?.('landscape').catch(() => {});
 }
+function fullscreenOnce() { goFullscreen(); } // every tap re-requests if chrome came back
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else goFullscreen();
+}
+$('fsBtn').addEventListener('pointerdown', (e: any) => { e.preventDefault(); toggleFullscreen(); });
+$('panelFs').addEventListener('pointerdown', (e: any) => { e.preventDefault(); toggleFullscreen(); });
+document.addEventListener('fullscreenchange', () => {
+  $('fsBtn').textContent = document.fullscreenElement ? '⛶' : '⛶';
+  $('fsBtn').style.opacity = document.fullscreenElement ? '.55' : '1';
+  if (!document.fullscreenElement) toast('Tap ⛶ for fullscreen controller');
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     cur.steer = cur.throttle = cur.brake = cur.buttons = 0;

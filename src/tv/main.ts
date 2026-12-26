@@ -221,6 +221,10 @@ const S = (window.__gamox = {
   stats: null as any,
   lastInputAt: 0,
   launchedAt: 0,
+  loadMs: 0,
+  perf: null as any,
+  cacheHit: 0,
+  cacheTotal: 0,
 });
 let ws: any = null,
   pc: any = null,
@@ -335,10 +339,11 @@ function startPeerHost() {
   peer = new Peer(id, { debug: 0 });
   peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada`, code));
   peer.on('connection', (conn: any) => {
-    if (peerConn && peerConn.open) {
+    if (peerConn && peerConn.open && performance.now() - S.lastInputAt < 8000) {
       conn.close();
       return;
-    } // no hijack
+    } // no hijack of a live session; stale/dead one is replaced
+    try { peerConn?.close(); } catch {}
     peerConn = conn;
     conn.on('open', () => markConnected('webrtc-peerjs'));
     conn.on('data', (m: any) => {
@@ -439,10 +444,33 @@ function applyEvent(e: any, t: any) {
     closeGame();
     return;
   }
+  if (e.action === 'diagnostics' && e.down) { toGame({ type: 'toggle-diag' }); $('debugHud').classList.toggle('show'); return; }
   if (S.gameOpen) toGame({ type: 'input-event', event: e });
   $('inputReadout').textContent =
     `Controller live · last button: ${e.action} ${e.down ? 'pressed' : 'released'} · events ${S.events.length}`;
 }
+function seedTvPreset() {
+  // v2 forced migration (Kabir Bravia retest: frame-by-frame, speed falling).
+  // v1 seed-once could leave Auto/60 if prefs existed or hub was cached.
+  // Now: apply TV Ultra-Low once (Low 0.74 + adaptive + 30FPS + traffic OFF
+  // + cinematic OFF + FPS counter ON), then re-apply only if prefs drift
+  // heavier than TV-safe (quality>Low or 60FPS) unless gamox:allowHeavy=1.
+  try {
+    const key = 'strada-passo-sera-1';
+    const prefs = JSON.parse(localStorage.getItem(key) || '{}');
+    const v2 = localStorage.getItem('gamox:stradaTvPreset') === 'ultralow-v2';
+    const heavy = (prefs.quality ?? 0) !== 1 || (prefs.frameLimit ?? 0) !== 1;
+    if (!v2 || (heavy && localStorage.getItem('gamox:allowHeavy') !== '1')) {
+      Object.assign(prefs, {
+        quality: 1, dynamic: true, frameLimit: 1,
+        traffic: false, cinematic: false, fps: true,
+      });
+      localStorage.setItem(key, JSON.stringify(prefs));
+      localStorage.setItem('gamox:stradaTvPreset', 'ultralow-v2');
+    }
+  } catch {}
+}
+let loadStageTimer: any = null;
 function launchGame() {
   if (S.gameOpen) return;
   S.gameOpen = true;
@@ -451,8 +479,28 @@ function launchGame() {
   document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
   $('gameOverlay').classList.add('open');
   $('gameLoading').hidden = false;
-  $('gameLoadMsg').textContent = 'Loading the 24 km road…';
-  $('loadBar').style.width = '8%';
+  const t0 = performance.now();
+  const stages: [number, string, number][] = [
+    [0, 'Phone connected ✓ — starting Strada…', 10],
+    [2500, 'Downloading road, mountains and cars… (first time ~92 MB, then cached)', 30],
+    [9000, 'Building the 24 km route…', 55],
+    [20000, 'Still loading — TV is working, please wait…', 75],
+    [45000, 'Very slow load — check TV Wi-Fi. Game will start when ready.', 88],
+  ];
+  clearInterval(loadStageTimer);
+  loadStageTimer = setInterval(() => {
+    if (S.gameReady || !S.gameOpen) { clearInterval(loadStageTimer); return; }
+    const el = performance.now() - t0;
+    const st = [...stages].reverse().find(([t]) => el >= t) || stages[0];
+    if (!$('gameLoadMsg').dataset.fromGame) $('gameLoadMsg').textContent = st[1];
+    $('loadBar').style.width = Math.max(parseFloat($('loadBar').style.width) || 0, st[2]) + '%';
+    $('loadElapsed').textContent = Math.round(el / 1000) + 's';
+  }, 500);
+  $('gameLoadMsg').textContent = stages[0][1];
+  delete $('gameLoadMsg').dataset.fromGame;
+  $('loadBar').style.width = '10%';
+  seedTvPreset();
+  reportCacheProgress();
   const f = $('gameFrame');
   f.src = `${basePath}games/strada/index.html`;
   $('gameOverlay')
@@ -463,6 +511,17 @@ function launchGame() {
       $('gameLoadMsg').textContent =
         'Still loading — first load downloads the road, mountains and cars…';
   }, 20000);
+}
+async function reportCacheProgress() {
+  try {
+    const list = await (await fetch(basePath + 'assets/strada-precache.json')).json();
+    const cache = await caches.open('gamox-v2');
+    let hit = 0;
+    for (const u of list.files) if (await cache.match(basePath + u)) hit++;
+    S.cacheHit = hit; S.cacheTotal = list.files.length;
+    if (hit < list.files.length)
+      $('loadElapsed').textContent = `Caching route for smooth drive: ${hit}/${list.files.length} files…`;
+  } catch {}
 }
 function closeGame() {
   if (!S.gameOpen) return;
@@ -497,7 +556,8 @@ function updateDebug() {
     (st
       ? ` · phone RTT p50 ${st.p50.toFixed(1)}ms p95 ${st.p95.toFixed(1)}ms (n=${st.n})`
       : ' · latency measuring…') +
-    ` · input age ${S.lastInputAt ? Math.round(performance.now() - S.lastInputAt) : '-'}ms · menu ${S.menuOpen ? 'open' : 'closed'}`;
+    ` · input age ${S.lastInputAt ? Math.round(performance.now() - S.lastInputAt) : '-'}ms · menu ${S.menuOpen ? 'open' : 'closed'}` +
+    (S.perf ? ` · game ${S.perf.fps} FPS · render ${Math.round((S.perf.renderScale || 1) * 100)}% · throttle ${Math.round((S.perf.throttle || 0) * 100)}%` : '');
 }
 document.addEventListener('keydown', (e: any) => {
   if (e.key === 'd' || e.key === 'D') $('debugHud').classList.toggle('show');
@@ -512,18 +572,19 @@ addEventListener('message', (ev: any) => {
   const m = ev.data;
   if (!m || m.gamox !== 1) return;
   if (m.type === 'game-loading') {
-    $('gameLoadMsg').textContent = m.message || 'Loading…';
+    if (m.message) { $('gameLoadMsg').textContent = m.message; $('gameLoadMsg').dataset.fromGame = '1'; }
     if (m.pct) $('loadBar').style.width = Math.max(8, Math.min(100, m.pct)) + '%';
   }
   if (m.type === 'game-ready') {
     S.gameReady = true;
+    S.loadMs = performance.now() - S.launchedAt;
     S.lastInputAt = performance.now();
     $('loadBar').style.width = '100%';
     setTimeout(() => {
       $('gameLoading').hidden = true;
     }, 350);
   }
-  if (m.type === 'game-status') S.menuOpen = m.menuOpen;
+  if (m.type === 'game-status') { S.menuOpen = m.menuOpen; S.perf = m; updateDebug(); }
 });
 function setupPC() {
   pc = new RTCPeerConnection({ iceServers: [] });
@@ -543,6 +604,23 @@ function setupPC() {
     };
   };
 }
+// TV browsers often report 1280x720 CSS px for a 4K panel: scale the 1920
+// design to fit so it looks like the Netflix-style reference, not zoomed-in.
+function fitTV() {
+  const z = Math.max(0.45, Math.min(2.2, innerWidth / 1920));
+  (document.documentElement.style as any).zoom = String(z);
+}
+fitTV();
+addEventListener('resize', fitTV);
+// Preload Strada shell+bundle while browsing so Play launches faster.
+if ('requestIdleCallback' in window) (window as any).requestIdleCallback(() => {
+  for (const u of ['games/strada/index.html']) {
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = basePath + u; document.head.appendChild(l);
+  }
+}, { timeout: 4000 });
+// Cache game assets after first load -> repeat launches are fast (SW, same origin).
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
 setFocus(document.querySelector('#continueRow .card'), false);
 window.__gamoxHome = {
   openPairing,
