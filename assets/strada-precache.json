@@ -1,10 +1,9 @@
 {
  "files": [
-  "games/strada/LICENSE",
-  "games/strada/NOTICE.md",
-  "games/strada/QR-LICENSE.txt",
-  "games/strada/THREE-LICENSE.txt",
+  "games/strada/assets/index-CobbB2bV.js",
+  "games/strada/assets/index-K8qx86WQ.css",
   "games/strada/index.html",
+  "games/strada/LICENSE",
   "games/strada/models/0-lite.car",
   "games/strada/models/0.car",
   "games/strada/models/1-lite.car",
@@ -40,6 +39,7 @@
   "games/strada/models/stella.bin",
   "games/strada/models/tunnels.bin",
   "games/strada/models/villages.bin",
+  "games/strada/NOTICE.md",
   "games/strada/plates/1.webp",
   "games/strada/plates/2.webp",
   "games/strada/plates/3.webp",
@@ -49,6 +49,7 @@
   "games/strada/plates/7.webp",
   "games/strada/plates/8.webp",
   "games/strada/plates/9.webp",
+  "games/strada/QR-LICENSE.txt",
   "games/strada/sound/Afterglow.mp3",
   "games/strada/sound/Highline.mp3",
   "games/strada/surface/aretes.webp",
@@ -72,8 +73,6 @@
   "games/strada/surface/tunnels.webp",
   "games/strada/surface/villages.webp",
   "games/strada/surface/weather.png",
-  "games/strada/assets/index-CobbB2bV.js",
-  "games/strada/assets/index-K8qx86WQ.css"
- ],
- "bytes": 95865616
+  "games/strada/THREE-LICENSE.txt"
+ ]
 }

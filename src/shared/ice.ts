@@ -11,14 +11,12 @@
  * Media stays DTLS-SRTP encrypted; TURN only forwards ciphertext.
  */
 export const ICE_SERVERS: RTCIceServer[] = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-  { urls: 'stun:openrelay.metered.ca:80' },
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
   {
     urls: [
-      'turn:openrelay.metered.ca:80',
+      // Fewer TURN urls = faster ICE gathering; host candidates must win
+      // quickly on same Wi-Fi (500ms relay-fallback bug 2026-12-26).
       'turn:openrelay.metered.ca:443',
-      'turn:openrelay.metered.ca:80?transport=tcp',
       'turn:openrelay.metered.ca:443?transport=tcp',
       'turns:openrelay.metered.ca:443?transport=tcp',
     ],
@@ -29,7 +27,7 @@ export const ICE_SERVERS: RTCIceServer[] = [
 
 export const ICE_CONFIG: RTCConfiguration = {
   iceServers: ICE_SERVERS,
-  iceCandidatePoolSize: 4,
+  iceCandidatePoolSize: 2,
   iceTransportPolicy: 'all',
   bundlePolicy: 'max-bundle',
   rtcpMuxPolicy: 'require',

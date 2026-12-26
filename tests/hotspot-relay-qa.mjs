@@ -91,7 +91,7 @@ console.log('after', Date.now() - t0, 'ms', JSON.stringify(st));
 await phone.evaluate(() => window.__setInput(0.5, 1, 0));
 await phone.waitForTimeout(2500);
 const st2 = await tv.evaluate(() => ({ packets: window.__gamox.packets, state: window.__gamox.state, transport: window.__gamox.transport }));
-const phoneSt = await phone.evaluate(() => ({ connected: window.__gamoxCtrl.connected, transport: window.__gamoxCtrl.transport, sent: window.__gamoxCtrl.sent, lat: window.__gamoxCtrl.latencies.slice(-5) }));
+const phoneSt = await phone.evaluate(() => ({ connected: window.__gamoxCtrl.connected, transport: window.__gamoxCtrl.transport, sent: window.__gamoxCtrl.sent, lat: window.__gamoxCtrl.latencies.slice(-5), directRetries: window.__gamoxCtrl.directRetries || 0 }));
 console.log('tv input', JSON.stringify(st2));
 console.log('phone', JSON.stringify(phoneSt), 'relayMsgs', relayMsgs, 'errors', errors.slice(0, 5));
 fs.mkdirSync(path.resolve('../your_files/gamox-hotspot-shots'), { recursive: true });

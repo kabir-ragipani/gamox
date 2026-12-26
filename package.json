@@ -6,7 +6,7 @@
   "description": "GAMOX \u2014 Netflix-style TV games hub. Your TV is the console, your phone is the controller: QR code pairing, low-latency WebRTC phone controls, browser games on smart TV / Google TV / Android TV. No app install, no account.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/copy-static.mjs",
+    "build": "node scripts/gen-game-manifest.mjs && tsc --noEmit && vite build && node scripts/copy-static.mjs",
     "preview": "vite preview",
     "start": "node server/server.mjs",
     "typecheck": "tsc --noEmit",

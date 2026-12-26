@@ -30,6 +30,6 @@ describe('internet relay (hotspot fallback)', () => {
     const urls = ICE_SERVERS.flatMap((s) => [s.urls].flat());
     expect(urls.some((u) => u.includes('turn:') && u.includes(':443?transport=tcp'))).toBe(true);
     expect(urls.some((u) => u.startsWith('turns:'))).toBe(true);
-    expect(urls.filter((u) => u.startsWith('stun:')).length).toBeGreaterThanOrEqual(3);
+    expect(urls.filter((u) => u.startsWith('stun:')).length).toBeGreaterThanOrEqual(2);
   });
 });

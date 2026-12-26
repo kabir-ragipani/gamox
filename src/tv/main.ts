@@ -2,7 +2,7 @@ import { decodeState } from '../shared/protocol';
 import { ICE_CONFIG } from '../shared/ice';
 import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.14';
+const GAMOX_VERSION = '2026-12-26.15';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -433,6 +433,15 @@ function startPeerHost() {
     try { if (!peer.destroyed) peer.reconnect(); } catch {}
   });
   peer.on('connection', (conn: any) => {
+    if (conn.label === 'gamox-events') { // reliable events/ping channel
+      conn.on('data', (m: any) => {
+        if (m?.type === 'ping') conn.send({ type: 'pong', t: m.t });
+        else if (m?.type === 'event') applyEvent(m.event, 'webrtc-peerjs');
+        else if (m?.type === 'hello') { S.sessionMode = m.host ? 'host' : 'tv'; }
+      });
+      conn.on('error', () => {});
+      return;
+    }
     // Newest scan always wins. Rejecting it while a stale conn still looked
     // open trapped rescans in a Reconnecting loop. QR possession = pairing.
     const oldConn = peerConn;
@@ -664,6 +673,9 @@ function launchGame() {
 function startGameDownload() {
   // Kabir: download ONLY when Play is pressed. Service worker fetches the
   // game files then; progress shows on the loading screen only.
+  try { navigator.storage?.persist?.().then((g: any) => { (S as any).storagePersist = g; }); } catch {}
+  try { navigator.storage?.estimate?.().then((e: any) => { (S as any).storage = { usageMB: Math.round((e.usage||0)/1048576), quotaMB: Math.round((e.quota||0)/1048576) }; }); } catch {}
+  const rb = $('downloadRetry'); if (rb) rb.hidden = true;
   navigator.serviceWorker?.ready
     .then((reg) => (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: 'download-game' }))
     .catch(() => {});
@@ -879,12 +891,22 @@ const vs = $('versionStamp'); if (vs) vs.textContent = 'GAMOX ' + GAMOX_VERSION;
 navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
   if (e.data?.type === 'download-progress') {
     S.cacheHit = e.data.done; S.cacheTotal = e.data.total;
-    if (!S.gameOpen) tvStatus(`Downloading Speed GAMOX… ${Math.round((e.data.done/e.data.total)*100)}% — scan QR with your phone`);
-    if (S.gameOpen && !S.gameReady) {
-      const pct = Math.round((e.data.done / e.data.total) * 100);
-      $('loadBar').style.width = Math.max(parseFloat($('loadBar').style.width) || 0, Math.min(92, pct)) + '%';
-      if (!$('gameLoadMsg').dataset.fromGame)
-        $('gameLoadMsg').textContent = pct >= 100 ? 'Downloaded ✓ — starting Speed GAMOX…' : `Downloading Speed GAMOX… ${pct}%`;
+    (S as any).download = e.data;
+    const mb = e.data.totalBytes ? ` ${(e.data.doneBytes/1048576).toFixed(0)} / ${(e.data.totalBytes/1048576).toFixed(0)} MB` : '';
+    const pct = e.data.totalBytes ? Math.round((e.data.doneBytes / e.data.totalBytes) * 100) : Math.round((e.data.done / e.data.total) * 100);
+    const rb = $('downloadRetry');
+    if (e.data.failed > 0 && !e.data.complete && (e.data.attempted ?? 0) >= e.data.total) {
+      if (rb) rb.hidden = false;
+      tvStatus(`Download incomplete — ${e.data.failed} file(s) failed. Tap Retry download.`);
+      if (S.gameOpen && !S.gameReady) $('gameLoadMsg').textContent = `Download incomplete (${mb}) — check internet, then Retry download from pairing screen.`;
+    } else {
+      if (rb && e.data.complete) rb.hidden = true;
+      if (!S.gameOpen) tvStatus(e.data.complete ? 'Speed GAMOX ready ✓ — scan QR with your phone' : `Downloading Speed GAMOX… ${pct}%${mb} — scan QR with your phone`);
+      if (S.gameOpen && !S.gameReady) {
+        $('loadBar').style.width = Math.max(parseFloat($('loadBar').style.width) || 0, Math.min(92, pct)) + '%';
+        if (!$('gameLoadMsg').dataset.fromGame)
+          $('gameLoadMsg').textContent = e.data.complete ? 'Downloaded ✓ — starting Speed GAMOX…' : `Downloading Speed GAMOX… ${pct}%${mb}`;
+      }
     }
   }
 });
@@ -954,6 +976,7 @@ addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true 
   raf = requestAnimationFrame(frame);
   addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });
 })();
+$('downloadRetry').onclick = () => startGameDownload();
 $('streamRetry').onclick = () => {
   $('streamActions').hidden = true;
   setStreamStage(2, 'Reconnecting video…');

@@ -36,6 +36,7 @@ const S = (window.__gamoxCtrl = {
   stream: null as any,
   streamStats: null as any,
 });
+let eventPeerConn: any = null;
 let seq = 0,
   ws: any = null,
   pc: any = null,
@@ -89,6 +90,7 @@ function setHostStage(n: number, msg?: string) {
   relaySend({ k: 'stage', stage: n }, 1);
 }
 function markConnected(t: any) {
+  if (S.transport !== t) { S.latencies.length = 0; $('lat').textContent = '— ms'; }
   S.connected = true;
   S.transport = t;
   setStatus('Connected', 'on');
@@ -117,7 +119,7 @@ function relaySecret() {
 }
 function scheduleRelay() {
   if (relay || relayTimer || !relaySecret()) return;
-  relayTimer = setTimeout(startRelay, 6000);
+  relayTimer = setTimeout(startRelay, 10000); // direct grace: same-WiFi ICE must win
 }
 async function startRelay() {
   relayTimer = null;
@@ -161,7 +163,7 @@ function sendNow() {
     S.transport = 'websocket-fallback';
   } else if (relay?.open) {
     const now = performance.now();
-    if (now - lastRelayAt < 33) return; // 30 Hz latest-wins over internet
+    if (now - lastRelayAt < 16) return; // 60 Hz latest-wins over internet
     lastRelayAt = now;
     if (!relaySend({ k: 's', d: [seq & 0xffff, +cur.steer.toFixed(3), +cur.throttle.toFixed(3), +cur.brake.toFixed(3), cur.buttons] })) return;
     S.transport = 'internet-relay';
@@ -187,6 +189,7 @@ function sendEvent(action: any, down: any = true) {
   if (S.host && action !== 'exitGame') hostPost({ type: 'input-event', event: e });
   if (S.host && action === 'diagnostics' && down) hostPost({ type: 'toggle-diag' });
   if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify({ type: 'event', event: e }));
+  else if (eventPeerConn?.open) eventPeerConn.send({ type: 'event', event: e });
   else if (peerConn?.open) peerConn.send({ type: 'event', event: e });
   else if (fallback && ws?.readyState === 1)
     ws.send(JSON.stringify({ type: 'ws-event', event: e }));
@@ -196,14 +199,29 @@ function sendEvent(action: any, down: any = true) {
 setInterval(() => {
   const t = performance.now();
   if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify({ type: 'ping', t }));
+  else if (eventPeerConn?.open) eventPeerConn.send({ type: 'ping', t });
   else if (peerConn?.open) peerConn.send({ type: 'ping', t });
   else if (fallback && ws?.readyState === 1) ws.send(JSON.stringify({ type: 'echo', t }));
   else relaySend({ k: 'ping', t });
-}, 500);
+}, 250);
+setInterval(async () => {
+  const pcx = peerConn?.peerConnection;
+  if (!pcx?.getStats || S.transport === 'internet-relay') return;
+  try {
+    const stats = await pcx.getStats();
+    stats.forEach((r: any) => {
+      if (r.type === 'candidate-pair' && r.nominated && r.currentRoundTripTime != null) {
+        (S as any).iceRttMs = Math.round(r.currentRoundTripTime * 1000);
+        $('lat').textContent = `${(S as any).iceRttMs} ms`;
+      }
+    });
+  } catch {}
+}, 1000);
 function onPong(t: any) {
   const rtt = performance.now() - t;
+  if (!(rtt >= 0 && rtt < 2000)) return;
   S.latencies.push(rtt);
-  if (S.latencies.length > 240) S.latencies.shift();
+  if (S.latencies.length > 10) S.latencies.shift(); // recent only: no stale 500ms
   const a = [...S.latencies].sort((x, y) => x - y);
   const p50 = a[Math.floor(a.length / 2)],
     p95 = a[Math.floor(a.length * 0.95)];
@@ -304,15 +322,18 @@ function setupPC() {
 let peerRetry = 0, peerRetryTimer: any = null, peerObj: any = null, peerGen = 0;
 function schedulePeerRetry(why = '') {
   if (peerRetryTimer) return;
-  if (S.connected && S.transport === 'internet-relay' && !S.host) return;
-  const wait = Math.min(1 + peerRetry, 6);
+  // Relay-connected: keep trying direct silently and UPGRADE when it opens
+  // (previously retry was blocked forever -> 500ms MQTT steering on Wi-Fi).
+  const relayStandby = S.connected && S.transport === 'internet-relay';
+  if (relayStandby) (S as any).directRetries = ((S as any).directRetries || 0) + 1;
+  const wait = relayStandby ? 8 : Math.min(1 + peerRetry, 6);
   peerRetry++;
   let left = wait;
-  setStatus(`Reconnecting in ${left}s${why ? ' (' + why + ')' : ''}…`, 'off');
+  if (!relayStandby) setStatus(`Reconnecting in ${left}s${why ? ' (' + why + ')' : ''}…`, 'off');
   const tick = () => {
     left--;
-    if (left > 0) { setStatus(`Reconnecting in ${left}s…`, 'off'); peerRetryTimer = setTimeout(tick, 1000); }
-    else { peerRetryTimer = null; setStatus('Connecting…'); startPeer(); }
+    if (left > 0) { if (!relayStandby) setStatus(`Reconnecting in ${left}s…`, 'off'); peerRetryTimer = setTimeout(tick, 1000); }
+    else { peerRetryTimer = null; if (!relayStandby) setStatus('Connecting…'); startPeer(); }
   };
   peerRetryTimer = setTimeout(tick, 1000);
 }
@@ -323,31 +344,37 @@ function startPeer() {
     setStatus('Enter TV code', 'off');
     return;
   }
-  setStatus('Connecting…');
+  if (!(S.connected && S.transport === 'internet-relay')) setStatus('Connecting…');
   scheduleRelay();
   if (S.host && hostStage < 1) setHostStage(0);
   // Destroy the previous peer: leaked peers/conns from earlier attempts
   // shadowed retries and trapped the phone in Reconnecting loops.
   const gen = ++peerGen;
-  try { peerConn?.close(); } catch {}
+  try { peerConn?.close(); } catch {} try { eventPeerConn?.close(); } catch {} eventPeerConn = null;
   try { peerObj?.destroy(); } catch {}
   peerConn = null;
   const peer = new Peer(undefined, { debug: 0, config: ICE_CONFIG });
   peerObj = peer;
   const alive = () => gen === peerGen && !peer.destroyed;
   const openTimer = setTimeout(() => {
-    if (alive() && !S.connected) { try { peer.destroy(); } catch {} markDisconnected(); schedulePeerRetry('timeout'); }
+    if (alive() && !(S.connected && S.transport !== 'internet-relay')) { try { peer.destroy(); } catch {} if (!S.connected) markDisconnected(); schedulePeerRetry('timeout'); }
   }, 12000);
   peer.on('disconnected', () => { if (alive()) { try { peer.reconnect(); } catch {} } });
   peer.on('open', () => {
     if (!alive()) return;
     // reliable:false = unordered channel: analog state is latest-wins (TV drops
     // stale seq), so no head-of-line blocking behind a retransmit.
-    const conn = peer.connect(peerId, { reliable: false });
+    const conn = peer.connect(peerId, { reliable: false, label: 'gamox-state' });
     peerConn = conn;
+    // Separate reliable channel for events/ping: no head-of-line with state.
+    try {
+      eventPeerConn = peer.connect(peerId, { reliable: true, label: 'gamox-events' });
+      eventPeerConn.on('data', (m: any) => { if (m?.type === 'pong') onPong(m.t); });
+      eventPeerConn.on('error', () => {});
+    } catch {}
     const connTimer = setTimeout(() => {
       // ICE can hang with no close/error event — never wait forever.
-      if (alive() && !conn.open) { try { peer.destroy(); } catch {} markDisconnected(); schedulePeerRetry('no-answer'); }
+      if (alive() && !conn.open) { try { peer.destroy(); } catch {} if (!S.connected) markDisconnected(); schedulePeerRetry('no-answer'); }
     }, 9000);
     conn.on('open', () => {
       clearTimeout(openTimer); clearTimeout(connTimer);
@@ -930,8 +957,11 @@ function startHostGame() {
   hostGameStarted = true;
   setStatus('Connected — loading Speed GAMOX…', 'on');
   seedPhonePreset();
+  // Smooth: game caches on PHONE only (TV never downloads in Smooth mode).
+  try { navigator.storage?.persist?.(); } catch {}
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
-    navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
+    navigator.serviceWorker.register(basePath + 'sw.js?v=2026-12-26.15', { scope: basePath, updateViaCache: 'none' })
+      .then((reg) => (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: 'download-game' })).catch(() => {});
   fitHostFrame();
   $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;
   setTimeout(startHostStream, 4000);
@@ -952,6 +982,15 @@ if (q.get('host') === '1') {
 }
 (window as any).__preferH264 = preferH264;
 (window as any).__phase3 = { fitHostFrame, handleStreamStats, applyCodecPrefs, startLevel };
+navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
+  if (e.data?.type === 'download-progress' && S.host) {
+    (S as any).download = e.data;
+    if (hostStage < 3 && e.data.totalBytes)
+      setHostStage(Math.max(hostStage, 1), e.data.complete ? 'Game ready on your phone ✓ — starting video…' :
+        e.data.failed > 0 && (e.data.attempted ?? 0) >= e.data.total ? `Download incomplete — ${e.data.failed} file(s) failed. Check internet; retrying automatically…` :
+        `Downloading Speed GAMOX on your phone… ${(e.data.doneBytes/1048576).toFixed(0)} / ${(e.data.totalBytes/1048576).toFixed(0)} MB`);
+  }
+});
 window.__setInput = (steer, thr, brk) => {
   setSteer(steer);
   setThrottle(thr);
