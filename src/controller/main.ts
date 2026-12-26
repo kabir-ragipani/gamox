@@ -17,7 +17,7 @@
  * @typedef {{steer:number,throttle:number,brake:number,look:number,buttons:number}} InputState
  */
 import { encodeState, BUTTONS } from '../shared/protocol';
-import { STREAM_LADDER, STREAM_START_LEVEL, nextStreamLevel, preferH264 } from '../shared/stream';
+import { STREAM_LADDER, STREAM_START_LEVEL, nextStreamLevel, preferH264, preferVP8, orderCodecs, isSoftwareDecode } from '../shared/stream';
 import { ICE_CONFIG } from '../shared/ice';
 import { WHEEL_FULL_LOCK_DEG, steerFromWheelDeg } from '../shared/steering';
 import { Relay, relayTopic } from '../shared/relay';
@@ -129,7 +129,7 @@ async function startRelay() {
     if (m.k === 'ack') { if (!S.connected) markConnected('internet-relay'); }
     else if (m.k === 'pong') onPong(m.t);
     else if (m.k === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
-    else if (m.k === 'stream-stats') tvStreamFps = m.tvFps;
+    else if (m.k === 'stream-stats') handleStreamStats(m);
     else if (m.k === 'stream-received') { streamAcked = true; setHostStage(3); }
   }, () => {
     (S as any).relayBroker = relay?.broker;
@@ -281,16 +281,22 @@ function setupPC() {
   eventCh.onmessage = (ev: any) => {
     const m = JSON.parse(ev.data);
     if (m.type === 'pong') onPong(m.t);
-    if (m.type === 'stream-stats') tvStreamFps = m.tvFps;
+    if (m.type === 'stream-stats') handleStreamStats(m);
     if (m.type === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
     if (m.type === 'stream-received') { streamAcked = true; setHostStage(3); }
   };
   pc.onconnectionstatechange = () => { (S as any).pcState = pc.connectionState + '/' + pc.iceConnectionState;
     if (['disconnected', 'failed'].includes(pc.connectionState) && S.connected) fallback = true;
   };
-  if (S.host && S.stream) S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
+  if (S.host && S.stream) {
+    S.stream.getTracks().forEach((t: any) => {
+      try { pc.addTransceiver(t, { streams: [S.stream], direction: 'sendonly' }); }
+      catch { pc.addTrack(t, S.stream); }
+    });
+    applyCodecPrefs(pc);
+  }
   pc.createOffer().then(async (o: any) => {
-    o.sdp = preferH264(o.sdp);
+    o.sdp = sdpTransform(o.sdp);
     await pc.setLocalDescription(o);
     ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
   });
@@ -353,7 +359,7 @@ function startPeer() {
     conn.on('data', (m: any) => {
       if (m?.type === 'pong') onPong(m.t);
       if (m?.type === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
-      if (m?.type === 'stream-stats') tvStreamFps = m.tvFps;
+      if (m?.type === 'stream-stats') handleStreamStats(m);
       if (m?.type === 'stream-received') { streamAcked = true; setHostStage(3); }
     });
     conn.on('close', () => { clearTimeout(connTimer); if (alive()) { markDisconnected(); schedulePeerRetry(); } });
@@ -638,6 +644,39 @@ addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true 
    input posted locally to bridge (zero network), canvas.captureStream(30)
    -> PeerJS call (hosted) or RTCPeerConnection track (local signalling). */
 const basePath = location.pathname.replace(/apps\/controller\/?(index\.html)?$/, '');
+// Phase 3 codec escape: H264 first; if TV proves software decode, VP8 once
+// (remembered), then 360p cap (remembered). See handleStreamStats.
+const codecPrefVp8 = () => { try { return localStorage.getItem('gamox:codecPref') === 'vp8'; } catch { return false; } };
+const sdpTransform = (sdp: string) => (codecPrefVp8() ? preferVP8(sdp) : preferH264(sdp));
+const streamCap = () => { try { const c = localStorage.getItem('gamox:streamCap'); return c === null ? 2 : Math.min(2, Math.max(0, +c)); } catch { return 2; } };
+const startLevel = () => Math.min(STREAM_START_LEVEL, streamCap());
+function applyCodecPrefs(conn: any) {
+  // Raw-PC path: proper setCodecPreferences (PeerJS uses SDP fallback).
+  try {
+    const caps = (window as any).RTCRtpReceiver?.getCapabilities?.('video')?.codecs;
+    if (!caps?.length) return false;
+    const ordered = orderCodecs([...caps], codecPrefVp8());
+    let ok = false;
+    for (const tr of conn.getTransceivers?.() || []) {
+      if (tr.receiver?.track?.kind === 'video' || tr.sender?.track?.kind === 'video') {
+        tr.setCodecPreferences?.(ordered); ok = true;
+      }
+    }
+    (S as any).codecPrefsApplied = ok;
+    return ok;
+  } catch { return false; }
+}
+// Fixed 854x480 16:9 host iframe, on-screen behind controller, scaled to
+// fit phone viewport (live on resize/rotation). Fixed internal size =
+// predictable capture/encode; phone GPU not rendering full phone res.
+function fitHostFrame() {
+  const f = $('hostFrame'); if (!f) return;
+  const scale = Math.min(innerWidth / 854, innerHeight / 480);
+  f.style.transform = `translate(-50%,-50%) scale(${scale})`;
+  (S as any).hostFrameScale = +scale.toFixed(3);
+}
+addEventListener('resize', fitHostFrame);
+addEventListener('orientationchange', () => setTimeout(fitHostFrame, 300));
 function hostPost(m: any) {
   $('hostFrame').contentWindow?.postMessage({ gamox: 1, ...m }, '*');
 }
@@ -654,7 +693,31 @@ let streamStarted = false;
 let streamAcked = false;
 let hostStreamStarting = false;
 let tvStreamFps = 0;
-let streamLevel = STREAM_START_LEVEL, streamGood = 0, activeCall: any = null, adaptTimer: any = null;
+let streamLevel = STREAM_START_LEVEL, streamGood = 0, streamBad = 0, activeCall: any = null, adaptTimer: any = null;
+let swDecodeStreak = 0, vp8Tried = false;
+function handleStreamStats(m: any) {
+  tvStreamFps = m.tvFps;
+  (S as any).tvDecodeMs = m.decodeMs; (S as any).tvDropped = m.dropped;
+  if (!S.host || performance.now() - streamStartedAt < 8000) return; // grace
+  if (!isSoftwareDecode(m.decodeMs, m.droppedDelta)) { swDecodeStreak = 0; return; }
+  if (++swDecodeStreak < 3) return;
+  swDecodeStreak = 0;
+  const codec = String((S as any).streamCodec || '');
+  if (!vp8Tried && !codecPrefVp8() && /h264/i.test(codec || 'h264')) {
+    // Escape 1: VP8 once (some TVs HW-decode VP8 better / SW H264 badly).
+    vp8Tried = true;
+    try { localStorage.setItem('gamox:codecPref', 'vp8'); } catch {}
+    console.info('[gamox-stream] software decode -> VP8 once');
+    try { activeCall?.close(); } catch {}
+    activeCall = null; streamAcked = false;
+    setTimeout(maybeStartStream, 300);
+  } else if (streamLevel > 0 || streamCap() > 0) {
+    // Escape 2: 360p and remember the cap for future sessions.
+    try { localStorage.setItem('gamox:streamCap', '0'); } catch {}
+    streamLevel = 0; applyStreamLevel();
+    console.info('[gamox-stream] software decode persists -> 360p cap remembered');
+  }
+}
 let captureW = 0, captureH = 0, streamStartedAt = 0, callGen = 0, keepaliveTimer: any = null, heartbeatTimer: any = null;
 function applyStreamLevel(): boolean {
   const lvl = STREAM_LADDER[streamLevel];
@@ -722,9 +785,11 @@ function startAdaptLoop() {
       const lossRatio = dSent + dLost > 20 ? dLost / (dSent + dLost) : 0;
       const grace = performance.now() - streamStartedAt < 8000 || !!(S as any).hostMenuOpen;
       const next = nextStreamLevel(streamLevel, streamGood,
-        { fps, lossRatio, tvFps: tvStreamFps, qualityLimitation: qlr, grace });
-      if (next.level !== streamLevel) { streamLevel = next.level; applyStreamLevel(); }
-      streamGood = next.goodStreak;
+        { fps, lossRatio, tvFps: tvStreamFps, qualityLimitation: qlr, grace }, streamBad);
+      const capped = Math.min(next.level, streamCap());
+      if (capped !== streamLevel) { streamLevel = capped; applyStreamLevel(); }
+      streamGood = next.goodStreak; streamBad = next.badStreak;
+      fitHostFrame(); // live scale recheck (rotation / chrome UI changes)
     } catch {}
   }, 2000);
 }
@@ -791,7 +856,7 @@ function maybeStartStream() {
     const gen = ++callGen;
     try { activeCall?.close(); } catch {}
     streamAcked = false;
-    const call = peerObj.call(peerId, S.stream, { sdpTransform: preferH264 });
+    const call = peerObj.call(peerId, S.stream, { sdpTransform });
     activeCall = call;
     (S as any).callGen = gen;
     const dead = () => { if (gen === callGen && activeCall === call) activeCall = null; };
@@ -811,7 +876,7 @@ function maybeStartStream() {
         maybeStartStream();
       }
     }, 9000);
-    streamLevel = STREAM_START_LEVEL; streamGood = 0;
+    streamLevel = startLevel(); streamGood = 0; streamBad = 0;
     applyStreamLevelSoon();
     startAdaptLoop();
   }
@@ -820,13 +885,17 @@ function maybeStartStream() {
     const has = pc.getSenders?.().some((x: any) => x.track?.kind === 'video');
     if (!has) {
       setHostStage(2);
-      S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
-      streamLevel = STREAM_START_LEVEL; streamGood = 0;
+      S.stream.getTracks().forEach((t: any) => {
+        try { pc.addTransceiver(t, { streams: [S.stream], direction: 'sendonly' }); }
+        catch { pc.addTrack(t, S.stream); }
+      });
+      applyCodecPrefs(pc);
+      streamLevel = startLevel(); streamGood = 0; streamBad = 0;
       applyStreamLevelSoon();
       startAdaptLoop();
       if (pc.localDescription && ws?.readyState === 1) {
         pc.createOffer().then(async (o: any) => {
-          o.sdp = preferH264(o.sdp);
+          o.sdp = sdpTransform(o.sdp);
           await pc.setLocalDescription(o);
           ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
         }).catch(() => {});
@@ -846,7 +915,7 @@ function stopHost() {
   S.stream?.getTracks?.().forEach((t: any) => t.stop());
   S.stream = null; streamStarted = false; streamAcked = false;
   hostGameStarted = false; S.hostReady = false;
-  streamLevel = STREAM_START_LEVEL; streamGood = 0; tvStreamFps = 0;
+  streamLevel = startLevel(); streamGood = 0; streamBad = 0; tvStreamFps = 0;
   captureW = 0; captureH = 0; streamStartedAt = 0;
   (maybeStartStream as any)._tracked = false;
   (S as any).streamCapsVerified = false;
@@ -863,6 +932,7 @@ function startHostGame() {
   seedPhonePreset();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
     navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
+  fitHostFrame();
   $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;
   setTimeout(startHostStream, 4000);
 }
@@ -881,6 +951,7 @@ if (q.get('host') === '1') {
   setInterval(() => { if (!hostGameStarted) return; if (!streamStarted) startHostStream(); else if (!streamAcked) maybeStartStream(); }, 4000);
 }
 (window as any).__preferH264 = preferH264;
+(window as any).__phase3 = { fitHostFrame, handleStreamStats, applyCodecPrefs, startLevel };
 window.__setInput = (steer, thr, brk) => {
   setSteer(steer);
   setThrottle(thr);

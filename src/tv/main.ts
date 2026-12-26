@@ -2,7 +2,7 @@ import { decodeState } from '../shared/protocol';
 import { ICE_CONFIG } from '../shared/ice';
 import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.13';
+const GAMOX_VERSION = '2026-12-26.14';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -472,7 +472,15 @@ function startPeerHost() {
   });
   peer.on('call', (call: any) => {
     setStreamStage(2);
+    (window as any).__streamPC = call.peerConnection;
     call.answer();
+    // Phase 3: zero jitter buffer = lowest latency (raise only if stutter).
+    setTimeout(() => { try {
+      call.peerConnection?.getReceivers?.().forEach((r: any) => {
+        try { r.jitterBufferTarget = 0; } catch {}
+        try { r.playoutDelayHint = 0; } catch {}
+      });
+    } catch {} }, 500);
     call.on('stream', (stream: any) => showStream(stream));
     call.on('error', () => { try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1); });
     call.on('close', () => { if (S.mode === 'host' && !S.gameOpen) setStreamStage(2, 'Video ended — restarting it…'); });
@@ -693,13 +701,35 @@ function showStream(stream: any) {
   S.gameOpen = true; S.gameReady = true; S.lastInputAt = performance.now();
   clearInterval(streamStatsTimer);
   let lastT = 0, lastDecoded = 0, frozenSince = 0, renegotiated = false;
-  streamStatsTimer = setInterval(() => {
+  let prevDecodeTime = 0, prevFramesDecoded = 0, prevDropped = 0;
+  streamStatsTimer = setInterval(async () => {
     const q = v.getVideoPlaybackQuality?.() || {};
     const decoded = q.totalVideoFrames || 0;
     const tvFps = Math.max(0, decoded - lastDecoded); // per 1s tick
+    // Phase 3 software-decode detection: inbound-rtp decode ms/frame.
+    let decodeMs: number | undefined;
+    try {
+      const spc = (window as any).__streamPC;
+      if (spc?.getStats) {
+        const stats = await spc.getStats();
+        stats.forEach((r: any) => {
+          if (r.type === 'inbound-rtp' && r.kind === 'video' && r.framesDecoded !== undefined) {
+            const dF = r.framesDecoded - prevFramesDecoded;
+            const dT = (r.totalDecodeTime || 0) - prevDecodeTime;
+            if (dF > 0) decodeMs = Math.round((dT * 1000) / dF * 10) / 10;
+            prevDecodeTime = r.totalDecodeTime || 0; prevFramesDecoded = r.framesDecoded;
+          }
+        });
+      }
+    } catch {}
+    const dropped = q.droppedVideoFrames || 0;
+    const droppedDelta = Math.max(0, dropped - prevDropped); prevDropped = dropped;
     S.streamStats = { w: v.videoWidth, h: v.videoHeight, t: v.currentTime,
-      decoded, dropped: q.droppedVideoFrames || 0, tvFps };
-    try { peerConn?.send({ type: 'stream-stats', tvFps }); } catch {} relaySend({ k: 'stream-stats', tvFps });
+      decoded, dropped, tvFps, decodeMs, droppedDelta };
+    const statMsg = { tvFps, decodeMs, dropped, droppedDelta };
+    try { peerConn?.send({ type: 'stream-stats', ...statMsg }); } catch {}
+    relaySend({ k: 'stream-stats', ...statMsg });
+    try { (window as any).__tvEventCh?.send(JSON.stringify({ type: 'stream-stats', ...statMsg })); } catch {}
     const advancing = v.currentTime > lastT + 0.05 && decoded > lastDecoded;
     // Still-scene aware (Claude Phase 1): menu/grid/paused legitimately
     // produces few frames. Phone heartbeat + still flag = alive, not frozen.
@@ -806,7 +836,10 @@ function setupPC() {
   pc = new RTCPeerConnection(ICE_CONFIG);
   pc.onicecandidate = (e: any) =>
     e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
-  pc.ontrack = (e: any) => { setStreamStage(2); if (e.streams?.[0]) showStream(e.streams[0]); };
+  pc.ontrack = (e: any) => { setStreamStage(2); (window as any).__streamPC = pc;
+    try { e.receiver.jitterBufferTarget = 0; } catch {}
+    try { e.receiver.playoutDelayHint = 0; } catch {}
+    if (e.streams?.[0]) showStream(e.streams[0]); };
   pc.ondatachannel = (e: any) => {
     const ch = e.channel;
     ch.binaryType = 'arraybuffer';
