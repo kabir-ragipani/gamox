@@ -156,12 +156,12 @@ main {
   min-height: 0;
 }
 #wheel {
-  width: min(57dvh, 42vw);
-  height: min(57dvh, 42vw);
+  width: min(50dvh, 36vw);
+  height: min(50dvh, 36vw);
   border-radius: 50%;
   position: relative;
   flex: none;
-  border: calc(min(57dvh, 42vw) * 0.052) solid #26224a;
+  border: calc(min(50dvh, 36vw) * 0.052) solid #26224a;
   outline: 2px solid rgba(46, 230, 214, 0.3);
   background: radial-gradient(circle at 50% 40%, #1d1940, #0c0b1e 72%);
   box-shadow:
@@ -198,7 +198,7 @@ main {
   color: #fff;
   font-weight: 900;
   font-style: italic;
-  font-size: calc(min(57dvh, 42vw) * 0.11);
+  font-size: calc(min(50dvh, 36vw) * 0.11);
   box-shadow: 0 0 28px rgba(172, 49, 253, 0.55);
 }
 #wheel .mark {
@@ -214,17 +214,15 @@ main {
 }
 #steerHint {
   margin-top: 8px;
-  transform: translateX(58px);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
   color: var(--muted);
 }
 #tiltChip {
-  position: absolute;
-  left: 2px;
-  bottom: 0;
-  height: 44px;
+  margin-top: 8px;
+  height: 40px;
+  flex: none;
   padding: 0 18px;
   border-radius: 999px;
   font: inherit;
@@ -619,11 +617,12 @@ main {
   .dpad{grid-template-rows:repeat(3,34px);grid-template-columns:repeat(3,48px)}
   #panel{top:calc(50px + env(safe-area-inset-top));max-height:calc(100dvh - 56px)}
 }
-#hostFrame{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#000;z-index:0}
+/* Phone Host: game runs in the iframe BEHIND the controller; phone shows
+   ONLY the clean controller, game only on TV (Kabir). Surface is 99.5% opaque
+   (visually clean dark) rather than 100% so Chrome never occlusion-throttles
+   the game iframe's rendering/captureStream. */
+#hostFrame{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#000;z-index:0;pointer-events:none}
 body.host #hostFrame{display:block}
-body.host #app{position:relative;z-index:2;background:transparent}
-body.host main{background:transparent}
-body.host header{background:linear-gradient(180deg,rgba(5,8,16,.72),transparent)}
-body.host .pedal,body.host #handbrake{background:rgba(8,12,24,.55);backdrop-filter:blur(2px)}
-body.host #wheel{opacity:.92}
-#hostBadge{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:5;background:rgba(5,20,14,.85);color:#2FE08A;border:1px solid #2FE08A;font:700 13px system-ui;padding:5px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+body.host #app{position:relative;z-index:2;background:
+  radial-gradient(90% 120% at 18% 0%,rgba(172,49,253,.16),transparent 55%),
+  radial-gradient(80% 110% at 88% 100%,rgba(33,175,251,.12),transparent 55%),rgba(10,10,20,.995)}

@@ -74,20 +74,16 @@ handbrake · camera · pause · recover · cruise · photo · sound/music ·
 gear −/+ (Paddles mode) · look left/right/rear · menu D-pad + OK + Back ·
 Exit to GAMOX. Every button is a real Strada control — no dead buttons.
 
-## Performance (Bravia frame-by-frame fix, 2026-12-26)
-- GAMOX forces TV Ultra-Low on launch: Low graphics + adaptive resolution +
-  30 FPS + traffic off. If you change graphics heavier in-game, GAMOX
-  re-applies TV-safe settings next launch (set localStorage
-  `gamox:allowHeavy=1` to keep heavier settings).
-- Render governor: canvas render size auto-steps 75%→30% until FPS ≥ ~24,
-  steps back up with headroom. Diagnostics overlay (FPS / render % / canvas /
-  throttle %) is ON by default; toggle from phone Controls → Diagnostics FPS
-  or TV key D. Please keep it ON when recording test videos.
-- All 74 Strada files (91.4 MiB) precache in background from the homepage;
-  loading screen shows cache count. First visit: wait on homepage ~1-2 min
-  on Wi-Fi for full cache, then Play.
+## Performance + clean UI (2026-12-26)
+- **Play Strada** (recommended): the phone powers the game and streams it to
+  the TV; the phone screen shows ONLY the clean controller — the game is
+  only on the TV. **Play on TV**: the Bravia renders the game itself.
+- Nothing downloads when you open GAMOX. The game downloads only after you
+  press Play (first time only, with a loading progress bar), then it is
+  cached on the device for instant launches.
+- No technical text on screen. Diagnostics (FPS etc.) are OFF by default;
+  turn them on only from phone Controls → Diagnostics FPS if needed.
+- TV mode forces TV-safe settings: Low graphics + adaptive resolution +
+  30 FPS + dry weather + traffic off, with a clarity floor (render never
+  below 50%).
 - Pedals: press anywhere = 85-100% throttle/brake (slide to top for 100%).
-- Retest: TV browser → kabir-ragipani.github.io/gamox → wait 1 min on home
-  (caching) → Play Strada → scan → drive. No site-data clear needed.
-  If still <20 FPS at render 30% in diagnostics, Bravia GPU is the limit:
-  options are phone runs game + cast to TV, or lighter games first.

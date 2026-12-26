@@ -263,12 +263,10 @@ function showQR(url: any, code: any) {
 function openPairing(mode: any = 'tv') {
   S.mode = mode;
   $('pairSub').textContent = mode === 'host'
-    ? 'SMOOTH Phone Host: scan with your phone — Strada runs on your phone (stronger GPU) and streams video to this TV. Same Wi-Fi, no app.'
-    : 'TV Host: scan with your phone — Strada runs on this Bravia, phone is the steering console. Same Wi-Fi, no app.';
-  updateCacheBadge();
+    ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi, no app.'
+    : 'Scan with your phone — it becomes your steering console. Same Wi-Fi, no app.';
+  startGameDownload(); // download starts on Play, never on homepage visit
   openOverlay('pairOverlay');
-  $('honestBox').hidden = true;
-  $('inputReadout').textContent = '';
   $('pairStatus').textContent = 'Creating room…';
   localStorage.setItem('gamox:lastPlayed', 'strada');
   if (S.connected && S.gameOpen) return;
@@ -396,10 +394,7 @@ function markConnected(t: any) {
   const was = S.connected;
   S.transport = t;
   setPhoneStatus(true);
-  $('pairStatus').innerHTML =
-    `<span class="ok">CONNECTED via ${t.startsWith('webrtc') ? 'WebRTC direct' : 'WebSocket fallback'}</span>`;
-  $('honestBox').hidden = false;
-  $('honestBox').innerHTML = S.mode === 'host' ? '<b>Phone connected.</b> Strada runs on your phone, streaming to this TV…' : '<b>Phone connected.</b> Launching Strada on this TV…';
+  $('pairStatus').innerHTML = '<span class="ok">Phone connected ✓</span>';
   $('disconnectBanner').classList.remove('show');
   if (pausedByFailsafe) {
     pausedByFailsafe = false;
@@ -408,7 +403,7 @@ function markConnected(t: any) {
   if (S.mode === 'host') {
     document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
     $('streamOverlay').classList.add('open');
-    $('streamMsg').textContent = 'Phone connected ✓ — Strada is starting on your phone, video will appear here…';
+    $('streamMsg').textContent = 'Phone connected ✓ — starting Strada…';
     $('streamOverlay').requestFullscreen?.().catch(() => {});
   } else if (!S.gameOpen && !was) {
     clearTimeout(launchTimer);
@@ -452,9 +447,6 @@ function applyState(s: any, t: any) {
         buttons: s.buttons,
       },
     });
-  if (S.packets % 20 === 0)
-    $('inputReadout').textContent =
-      `Controller live · steer ${s.steer.toFixed(2)} · throttle ${s.throttle.toFixed(2)} · brake ${s.brake.toFixed(2)} · packets ${S.packets}`;
   updateDebug();
 }
 function applyEvent(e: any, t: any) {
@@ -467,8 +459,6 @@ function applyEvent(e: any, t: any) {
   }
   if (e.action === 'diagnostics' && e.down) { toGame({ type: 'toggle-diag' }); $('debugHud').classList.toggle('show'); return; }
   if (S.gameOpen) toGame({ type: 'input-event', event: e });
-  $('inputReadout').textContent =
-    `Controller live · last button: ${e.action} ${e.down ? 'pressed' : 'released'} · events ${S.events.length}`;
 }
 function seedTvPreset() {
   // v3 CPU preset (Kabir round 3: 14 FPS at 397x224 = CPU-bound, clarity
@@ -478,17 +468,17 @@ function seedTvPreset() {
   try {
     const key = 'strada-passo-sera-1';
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
-    const v3 = localStorage.getItem('gamox:stradaTvPreset') === 'cpu-v3';
+    const v3 = localStorage.getItem('gamox:stradaTvPreset') === 'cpu-v4';
     const heavy = (prefs.quality ?? 0) !== 1 || (prefs.frameLimit ?? 0) !== 1 ||
       prefs.traffic !== false || prefs.weather !== 3;
     if (!v3 || (heavy && localStorage.getItem('gamox:allowHeavy') !== '1')) {
       Object.assign(prefs, {
         quality: 1, dynamic: true, frameLimit: 1, traffic: false,
-        cinematic: false, fps: true, weather: 3, sky: 1, motion: false,
+        cinematic: false, fps: false, weather: 3, sky: 1, motion: false,
         layout: 1, hands: false, rival: 2, vibration: false,
       });
       localStorage.setItem(key, JSON.stringify(prefs));
-      localStorage.setItem('gamox:stradaTvPreset', 'cpu-v3');
+      localStorage.setItem('gamox:stradaTvPreset', 'cpu-v4');
     }
   } catch {}
 }
@@ -504,7 +494,7 @@ function launchGame() {
   const t0 = performance.now();
   const stages: [number, string, number][] = [
     [0, 'Phone connected ✓ — starting Strada…', 10],
-    [2500, 'Downloading road, mountains and cars… (first time ~92 MB, then cached)', 30],
+    [2500, 'Downloading the road, mountains and cars…', 30],
     [9000, 'Building the 24 km route…', 55],
     [20000, 'Still loading — TV is working, please wait…', 75],
     [45000, 'Very slow load — check TV Wi-Fi. Game will start when ready.', 88],
@@ -522,7 +512,6 @@ function launchGame() {
   delete $('gameLoadMsg').dataset.fromGame;
   $('loadBar').style.width = '10%';
   seedTvPreset();
-  reportCacheProgress();
   const f = $('gameFrame');
   f.src = `${basePath}games/strada/index.html`;
   $('gameOverlay')
@@ -531,35 +520,15 @@ function launchGame() {
   setTimeout(() => {
     if (S.gameOpen && !S.gameReady)
       $('gameLoadMsg').textContent =
-        'Still loading — first load downloads the road, mountains and cars…';
+        'Still loading — first play downloads the game, next time it is instant…';
   }, 20000);
 }
-async function reportCacheProgress() {
-  try {
-    const list = await (await fetch(basePath + 'assets/strada-precache.json')).json();
-    const cache = await caches.open('gamox-v2');
-    let hit = 0;
-    for (const u of list.files) if (await cache.match(basePath + u)) hit++;
-    S.cacheHit = hit; S.cacheTotal = list.files.length;
-    if (hit < list.files.length)
-      $('loadElapsed').textContent = `Caching route for smooth drive: ${hit}/${list.files.length} files…`;
-  } catch {}
-}
-async function updateCacheBadge() {
-  try {
-    const list = await (await fetch(basePath + 'assets/strada-precache.json')).json();
-    const cache = await caches.open('gamox-v2');
-    let hit = 0;
-    for (const u of list.files) if (await cache.match(basePath + u)) hit++;
-    S.cacheHit = hit; S.cacheTotal = list.files.length;
-    const done = hit >= list.files.length;
-    const txt = done
-      ? `✓ Game downloaded on this device — ${hit}/${list.files.length} files cached · no fetching while playing`
-      : `⬇ Downloading game to this device… ${hit}/${list.files.length} files`;
-    $('cacheBadge').textContent = txt;
-    $('pairCache').textContent = txt;
-    if (!done) setTimeout(updateCacheBadge, 4000);
-  } catch { $('cacheBadge').textContent = 'Game is included in GAMOX (74 files) — cache check unavailable in this browser'; }
+function startGameDownload() {
+  // Kabir: download ONLY when Play is pressed. Service worker fetches the
+  // game files then; progress shows on the loading screen only.
+  navigator.serviceWorker?.ready
+    .then((reg) => (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: 'download-game' }))
+    .catch(() => {});
 }
 let streamStatsTimer: any = null;
 function showStream(stream: any) {
@@ -573,9 +542,7 @@ function showStream(stream: any) {
   streamStatsTimer = setInterval(async () => {
     const track = stream.getVideoTracks?.()[0];
     const st = track?.getSettings?.() || {};
-    $('streamStats').textContent =
-      `Phone Host stream · ${st.width || '?'}x${st.height || '?'} · ${st.frameRate ? Math.round(st.frameRate) : '?'} FPS target · input age ${S.lastInputAt ? Math.round(performance.now() - S.lastInputAt) : '-'}ms`;
-    S.streamStats = st;
+    S.streamStats = st; // internal only — no tech text on the TV
   }, 1000);
 }
 function closeStream() {
@@ -680,23 +647,24 @@ function fitTV() {
 }
 fitTV();
 addEventListener('resize', fitTV);
-// Preload Strada shell+bundle while browsing so Play launches faster.
-if ('requestIdleCallback' in window) (window as any).requestIdleCallback(() => {
-  for (const u of ['games/strada/index.html']) {
-    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = basePath + u; document.head.appendChild(l);
-  }
-}, { timeout: 4000 });
-// Cache game assets after first load -> repeat launches are fast (SW, same origin).
+// Service worker: registered so the old background-precache worker is
+// replaced; it downloads nothing until Play sends 'download-game'.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
   navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
 navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
-  if (e.data?.type === 'precache') updateCacheBadge();
+  if (e.data?.type === 'download-progress') {
+    S.cacheHit = e.data.done; S.cacheTotal = e.data.total;
+    if (S.gameOpen && !S.gameReady) {
+      const pct = Math.round((e.data.done / e.data.total) * 100);
+      $('loadBar').style.width = Math.max(parseFloat($('loadBar').style.width) || 0, Math.min(92, pct)) + '%';
+      if (!$('gameLoadMsg').dataset.fromGame)
+        $('gameLoadMsg').textContent = pct >= 100 ? 'Downloaded ✓ — starting Strada…' : `Downloading Strada… ${pct}%`;
+    }
+  }
 });
-setTimeout(updateCacheBadge, 1500);
 setFocus(document.querySelector('#continueRow .card'), false);
 window.__gamoxHome = {
   openPairing,
-  updateCacheBadge,
   move,
   launchGame,
   closeGame,

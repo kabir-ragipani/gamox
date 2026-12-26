@@ -119,12 +119,12 @@
   // not pixels. Governor must never destroy clarity again: min 50% render
   // (>=640x360 on a 1280x720 TV browser). CPU load is attacked via prefs.
   var LEVELS = [1, 0.85, 0.72, 0.62, 0.5];
-  var level = 1, fps = 0, diagOn = true;
+  var level = 1, fps = 0, diagOn = false; // OFF by default (Kabir: no tech text on screen)
   var hostMode = /[?&]gamoxHost=1/.test(location.search); // phone renders: no governor
   try {
     var saved = parseInt(localStorage.getItem('gamox:renderLevel') || '', 10);
     if (saved >= 0 && saved < LEVELS.length) level = Math.min(saved, 2); // old 30% level forgotten
-    diagOn = localStorage.getItem('gamox:diag') !== 'off';
+    diagOn = localStorage.getItem('gamox:diag') === 'on'; // only via Controls > Diagnostics
   } catch (e) {}
   var perfStyle = document.createElement('style'); perfStyle.id = 'gamox-perf';
   function applyLevel() {

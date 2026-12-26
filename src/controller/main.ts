@@ -527,7 +527,7 @@ function seedPhonePreset() {
     const key = 'strada-passo-sera-1';
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
     Object.assign(prefs, { quality: 0, dynamic: true, frameLimit: 1, traffic: false,
-      cinematic: false, fps: true, weather: 3, sky: 1, motion: false, rival: 2 });
+      cinematic: false, fps: false, weather: 3, sky: 1, motion: false, rival: 2 });
     localStorage.setItem(key, JSON.stringify(prefs));
   } catch {}
 }
@@ -543,14 +543,14 @@ async function startHostStream() {
         const track = stream.getVideoTracks()[0];
         try { await track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }); } catch {}
         S.stream = stream; streamStarted = true;
-        $('hostBadge').textContent = `📱 Phone Host · streaming ${canvas.width}x${canvas.height} @30 to TV`;
+        if (S.connected) setStatus('Connected', 'on');
         maybeStartStream();
         return;
-      } catch (e) { $('hostBadge').textContent = 'Phone Host: captureStream failed — play on phone screen'; return; }
+      } catch (e) { toast('Could not send video to TV — try Play on TV'); return; }
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  $('hostBadge').textContent = 'Phone Host: game canvas not ready — check TV connection';
+  toast('Strada is taking long to start — check Wi-Fi');
 }
 function maybeStartStream() {
   if (!S.host || !S.stream) return;
@@ -589,20 +589,19 @@ function stopHost() {
   streamStarted = false; (maybeStartStream as any)._called = false;
   $('hostFrame').src = 'about:blank';
   document.body.classList.remove('host');
-  $('hostBadge').hidden = true;
   toast('Exited — scan the TV QR again to play');
 }
 if (q.get('host') === '1') {
   S.host = true;
   document.body.classList.add('host');
-  $('hostBadge').hidden = false;
+  setStatus('Loading Strada…');
   seedPhonePreset();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
     navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
   $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;
   addEventListener('message', (ev: any) => {
     const m = ev.data; if (!m || m.gamox !== 1) return;
-    if (m.type === 'game-ready') { S.hostReady = true; startHostStream(); }
+    if (m.type === 'game-ready') { S.hostReady = true; if (S.connected) setStatus('Connected', 'on'); startHostStream(); }
     if (m.type === 'game-status') S.streamStats = m;
   });
   setTimeout(startHostStream, 4000); // fallback if ready msg missed
