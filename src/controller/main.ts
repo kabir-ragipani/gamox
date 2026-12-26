@@ -997,7 +997,7 @@ function startHostGame() {
   // Smooth: game caches on PHONE only (TV never downloads in Smooth mode).
   try { navigator.storage?.persist?.(); } catch {}
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
-    navigator.serviceWorker.register(basePath + 'sw.js?v=2026-12-26.17', { scope: basePath, updateViaCache: 'none' })
+    navigator.serviceWorker.register(basePath + 'sw.js?v=2026-12-26.18', { scope: basePath, updateViaCache: 'none' })
       .then((reg) => (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: 'download-game' })).catch(() => {});
   fitHostFrame();
   $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;

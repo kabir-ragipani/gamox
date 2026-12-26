@@ -2340,3 +2340,66 @@ body.hide-demo .demo-dock {
 body.playing .hero-media img,body.playing .hero-sweep,body.playing .btn-shine{animation-play-state:paused!important}
 .focusable.focused{outline:none}
 .settings-view.open{opacity:1;transform:none;pointer-events:auto}
+
+/* ==========================================================================
+   RESOLUTION FIX (.18) — fluid laptop + TV scaling
+   Root size grows smoothly on laptops (was stuck at 13px up to 1536px),
+   is capped by viewport height (short/zoomed windows), and scales
+   proportionally on 1440p/4K TVs. Hero is height-aware so hero + first
+   row fit laptop windows; cards/nav/buttons stay proportionate.
+   ========================================================================== */
+html.bg-ink{font-size:min(clamp(12px,calc(8px + .42vw),17px),2.4vh)}
+@media (min-width:2200px){html.bg-ink{font-size:min(clamp(18px,.8333vw,32px),2.96vh)}}
+.topbar{height:4.9rem;gap:1.6rem}
+.nav{flex:0 1 auto;justify-content:flex-start}
+.top-meta{margin-left:auto;gap:1rem}
+.phone-state{display:inline-flex;align-items:center;gap:.5rem;height:2.6rem;padding:0 1.05rem;border-radius:var(--radius-pill);border:1px solid var(--line-2);background:rgba(255,255,255,.06);font-size:.85rem;font-weight:800;white-space:nowrap}
+.phone-state[data-connected="false"] .phone-label{display:inline}
+.phone-state:focus{outline:.16rem solid var(--porcelain);outline-offset:.22rem;background:rgba(255,255,255,.12);box-shadow:0 0 0 .42rem rgba(172,49,253,.3)}
+.hero{height:clamp(21rem,58vh,45rem)}
+.hero-copy{padding-top:4.6rem;padding-bottom:1.6rem;max-width:min(58rem,72vw)}
+.hero-title-top{font-size:clamp(3.4rem,min(7.2vw,14.5vh),10.4rem)}
+.hero-title-bottom{font-size:clamp(3.2rem,min(6.8vw,13.5vh),9.8rem)}
+.hero-tagline{margin-top:.8rem;font-size:clamp(.98rem,1.15vw,1.45rem)}
+.hero-meta{margin-top:.65rem}
+.hero-actions{margin-top:1.1rem}
+.btn{height:3.4rem}
+.row{margin-top:1.5rem}
+.row-track{padding:.85rem var(--tv-gutter) 1.35rem}
+.card{width:clamp(13.5rem,18.5vw,21.5rem)}
+.row-track--wide .card{width:clamp(14.5rem,20vw,23.5rem)}
+.pair-card{width:min(60rem,94vw);max-height:92dvh;overflow-y:auto}
+.overlay{padding:1.2rem var(--tv-gutter)}
+.settings-view{padding-top:3.6rem}
+@media (max-width:1240px){
+  .topbar{gap:.9rem}
+  .nav-pill{padding:0 .75rem;font-size:.8rem}
+  .nav-pill .ic{display:none}
+  .clock{display:none}
+  .hero-copy{max-width:80vw}
+}
+@media (max-width:900px){
+  .nav-pill[data-nav="continue"]{display:none}
+  .brand-word{font-size:1.45rem}
+  .phone-state{padding:0 .8rem;font-size:.78rem}
+  .hero-actions .btn{height:3.1rem;padding:0 1.1rem;font-size:.92rem}
+  .step-grid{grid-template-columns:1fr}
+  .settings-grid{grid-template-columns:1fr}
+  .pair-card{grid-template-columns:1fr;width:min(34rem,94vw);padding:1.6rem;gap:1.4rem}
+}
+@media (max-height:720px){
+  .hero{height:clamp(18.5rem,55vh,45rem)}
+  .hero-copy{padding-top:3.9rem}
+  .hero-kicker{font-size:.72rem}
+  .row{margin-top:1.1rem}
+  .row-head h2{font-size:1.45rem}
+}
+@media (max-height:560px){
+  .topbar{height:4.1rem}
+  .hero{height:clamp(16.5rem,52vh,45rem)}
+  .hero-copy{padding-top:3.2rem;padding-bottom:1rem}
+  .hero-meta{display:none}
+  .hero-tagline{margin-top:.55rem}
+  .hero-actions{margin-top:.8rem}
+  .btn{height:3rem}
+}

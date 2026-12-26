@@ -1988,3 +1988,14 @@ body.host #controllerView{position:relative;z-index:2;background:rgba(5,5,11,.99
 .sheet.open .sheet-scrim{opacity:1;pointer-events:auto}.sheet.open .sheet-card{transform:none;opacity:1;pointer-events:auto}
 .modal:not([hidden]) .modal-scrim{opacity:1;pointer-events:auto}.modal:not([hidden]) .modal-card{transform:none;opacity:1;pointer-events:auto}
 .modal[hidden]{display:none!important}.sheet-body{gap:8px}.chip{min-height:42px}
+
+/* RESOLUTION FIX (.18): short/small phones — modal + remote fit, no cut-off */
+.modal-card,.pair-modal,.sheet{max-height:94dvh;overflow-y:auto}
+@media (max-height:700px) and (orientation:portrait){
+  .phone{gap:10px;padding-top:calc(var(--safe-top) + 8px);padding-bottom:calc(var(--safe-bottom) + 10px)}
+  .now-card{padding:10px 14px}
+  .r-main{gap:10px}
+}
+@media (max-height:380px) and (orientation:landscape){
+  .modal-card{padding:14px 18px}
+}

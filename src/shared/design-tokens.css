@@ -104,7 +104,7 @@
   --dur-slow: 420ms;
 
   /* ---- Layout ---- */
-  --tv-gutter: clamp(28px, 4.8vw, 92px);
+  --tv-gutter: clamp(22px, 4.8vw, 184px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

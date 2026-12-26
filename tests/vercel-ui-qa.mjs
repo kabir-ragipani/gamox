@@ -43,6 +43,6 @@ await ph.setViewportSize({width:430,height:932}); await ph.waitForTimeout(500); 
 // Settings
 await tv.evaluate(()=>window.scrollTo(0,0)); await tv.click('[data-nav="settings"]'); await tv.waitForTimeout(600); await tv.screenshot({path:out+'/settings.png'});
 console.log(JSON.stringify({home,afterRight,focusBefore,focusAfter,phoneFocus,drive,panelOpen,afterExit,errors},null,1));
-const pass=home.version==='2026-12-26.17'&&home.gameReqs===0&&focusBefore!==focusAfter&&drive.gameOpen&&drive.packets>3&&panelOpen&&!afterExit.gameOpen&&afterExit.connected&&!errors.filter(e=>!e.includes('mqtt')).length;
+const pass=home.version==='2026-12-26.18'&&home.gameReqs===0&&focusBefore!==focusAfter&&drive.gameOpen&&drive.packets>3&&panelOpen&&!afterExit.gameOpen&&afterExit.connected&&!errors.filter(e=>!e.includes('mqtt')).length;
 console.log(pass?'VERCEL UI QA: PASS':'VERCEL UI QA: FAIL');
 await browser.close(); process.exit(pass?0:1);
