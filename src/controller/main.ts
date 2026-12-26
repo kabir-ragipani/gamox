@@ -350,7 +350,6 @@ $('tiltChip').onclick = async () => {
     $('tiltChip').classList.remove('on');
     $('tiltChip').setAttribute('aria-pressed', 'false');
     setSteer(0);
-    $('steerHint').textContent = 'DRAG WHEEL TO STEER';
     return;
   }
   if (
@@ -368,7 +367,6 @@ $('tiltChip').onclick = async () => {
   tiltCenter = null;
   $('tiltChip').classList.add('on');
   $('tiltChip').setAttribute('aria-pressed', 'true');
-  $('steerHint').textContent = 'TILT PHONE TO STEER';
   toast('Tilt steering on — hold phone like a wheel');
   fullscreenOnce();
 };
