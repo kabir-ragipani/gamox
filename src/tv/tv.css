@@ -769,3 +769,73 @@ img {
 .meta{margin-bottom:13px}
 .play{padding:12px 30px;font-size:25px;min-width:300px}
 .play .playtag{font-size:13.5px}
+
+/* ================= GAMOX v3 cinematic landing (2026-12-26.3) ================= */
+:root{--bg:#0a0a14;--panel:#11101f;--cyan:#21affb;--cyan2:#21affb;--violet:#ac31fd;--magenta:#ad1cfb;--spring:cubic-bezier(.22,1.36,.36,1);--ease:cubic-bezier(.22,.9,.28,1)}
+body{background:var(--bg)}
+#ambient{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.95}
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(90% 70% at 78% -10%,rgba(172,49,253,.34),transparent 60%),radial-gradient(70% 60% at 8% 110%,rgba(33,175,251,.22),transparent 60%),linear-gradient(180deg,#0d0b1e,#0a0a14 55%)}
+.aurora i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+.aurora i:nth-child(1){width:56vw;height:56vw;left:-14vw;top:-24vw;background:radial-gradient(circle,rgba(172,49,253,.75),transparent 65%);animation:drift 17s var(--ease) infinite alternate}
+.aurora i:nth-child(2){width:46vw;height:46vw;right:-12vw;top:6vh;background:radial-gradient(circle,rgba(33,175,251,.65),transparent 65%);animation:drift 21s var(--ease) infinite alternate-reverse}
+.aurora i:nth-child(3){width:38vw;height:38vw;left:38vw;bottom:-22vw;background:radial-gradient(circle,rgba(173,28,251,.55),transparent 65%);animation:drift 25s var(--ease) infinite alternate}
+body.ambient-gl .aurora{opacity:.35}
+@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(6vw,4vh,0) scale(1.14)}}
+#focusGlow{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;z-index:1;pointer-events:none;background:radial-gradient(circle,rgba(33,175,251,.20),rgba(172,49,253,.10) 42%,transparent 68%);transition:transform .55s var(--ease);will-change:transform}
+.topbar,main,.hero{position:relative;z-index:2}
+.topbar{background:linear-gradient(180deg,rgba(10,10,20,.88),rgba(10,10,20,.55) 72%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid rgba(172,49,253,.20)}
+.wordmark{background:linear-gradient(100deg,#fff 30%,#c9b8ff 48%,var(--cyan) 62%,#fff 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+.wordmark span{color:transparent;background:linear-gradient(100deg,var(--magenta),var(--cyan));-webkit-background-clip:text;background-clip:text}
+@keyframes shine{to{background-position:-220% 0}}
+.navitem{transition:transform .35s var(--spring),background .25s,border-color .25s,box-shadow .25s}
+.navitem:hover,.navitem.focused{transform:translateY(-2px) scale(1.04)}
+.hero{height:548px;margin-top:0;padding-top:72px;border-radius:0 0 34px 34px;box-shadow:0 34px 90px rgba(0,0,0,.55)}
+.hero-art{animation:kenburns 26s var(--ease) infinite alternate;will-change:transform;transform-origin:68% 42%}
+@keyframes kenburns{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.14) translate3d(-1.6%,-2.2%,0)}}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.13) 50%,transparent 58%);transform:translateX(-130%);animation:sweep 8.5s var(--ease) infinite}
+@keyframes sweep{0%,55%{transform:translateX(-130%)}88%,100%{transform:translateX(130%)}}
+.hero-scrim{background:linear-gradient(90deg,rgba(6,5,16,.92),rgba(6,5,16,.68) 30%,rgba(6,5,16,.34) 52%,transparent 72%),linear-gradient(0deg,var(--bg),transparent 26%),linear-gradient(180deg,rgba(10,10,20,.5),transparent 30%)}
+.hero-copy{top:86px}
+body.ready .hero-copy>*{animation:rise .85s var(--ease) both}
+body.ready .hero-copy>*:nth-child(2){animation-delay:.08s}body.ready .hero-copy>*:nth-child(3){animation-delay:.16s}
+body.ready .hero-copy>*:nth-child(4){animation-delay:.24s}body.ready .hero-copy>*:nth-child(5){animation-delay:.32s}
+body.ready .hero-copy>*:nth-child(6){animation-delay:.42s}body.ready .hero-copy>*:nth-child(7){animation-delay:.52s}
+@keyframes rise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:translateY(0)}}
+.game-title{background:linear-gradient(180deg,#fff 55%,#b9c9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.play{position:relative;overflow:hidden;background:linear-gradient(100deg,var(--cyan),#5fd2ff 45%,var(--violet));color:#06121f;border-color:rgba(255,255,255,.65);box-shadow:0 0 0 rgba(33,175,251,0),0 16px 38px rgba(0,0,0,.5);transition:transform .38s var(--spring),box-shadow .3s;animation:playPulse 3.2s ease-in-out infinite}
+.play::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-140%);animation:sweep 4.6s var(--ease) infinite}
+@keyframes playPulse{0%,100%{box-shadow:0 0 22px rgba(33,175,251,.35),0 16px 38px rgba(0,0,0,.5)}50%{box-shadow:0 0 48px rgba(172,49,253,.55),0 16px 38px rgba(0,0,0,.5)}}
+.play.alt{background:rgba(14,12,30,.62);backdrop-filter:blur(10px);color:#fff;animation:none}
+main{padding-top:6px}
+section{margin-top:26px}
+h2{letter-spacing:.01em}
+h2::after{content:"";display:block;width:64px;height:4px;margin-top:8px;border-radius:4px;background:linear-gradient(90deg,var(--violet),var(--cyan))}
+.row{gap:20px;perspective:1200px}
+.card{border:2px solid rgba(255,255,255,.13);border-radius:20px;background:linear-gradient(110deg,#17142c 30%,#241d47 48%,#17142c 66%);background-size:220% 100%;animation:shimmer 1.6s linear infinite;transition:transform .42s var(--spring),box-shadow .32s,border-color .25s;will-change:transform}
+@keyframes shimmer{to{background-position:-220% 0}}
+.card .art{transition:transform .7s var(--ease),opacity .4s}
+.card:hover .art,.card.focused .art{transform:scale(1.09)}
+.card .shade{transition:opacity .3s}
+.focused{border-color:var(--cyan)!important;transform:translateY(-8px) scale(1.055)!important;box-shadow:0 0 0 2px rgba(33,175,251,.8),0 0 44px rgba(172,49,253,.55),0 26px 54px rgba(0,0,0,.6)!important;z-index:6}
+.play.focused{transform:translateY(-4px) scale(1.06)!important}
+.navitem.focused{transform:translateY(-2px) scale(1.05)!important}
+body.ready .row .card{animation:cardIn .75s var(--ease) both,shimmer 1.6s linear infinite}
+body.ready .row .card:nth-child(2){animation-delay:.07s,0s}body.ready .row .card:nth-child(3){animation-delay:.14s,0s}
+body.ready .row .card:nth-child(4){animation-delay:.21s,0s}body.ready .row .card:nth-child(5){animation-delay:.28s,0s}
+@keyframes cardIn{from{opacity:0;transform:translateY(42px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.steps{background:linear-gradient(120deg,rgba(172,49,253,.14),rgba(33,175,251,.08));border:1px solid rgba(172,49,253,.28);border-radius:24px;padding:26px 30px;backdrop-filter:blur(8px)}
+.step .num{border-color:var(--cyan);color:#fff;background:radial-gradient(circle at 35% 30%,var(--violet),#171233);animation:numPulse 3s ease-in-out infinite}
+.step:nth-of-type(3) .num{animation-delay:.5s}.step:nth-of-type(4) .num{animation-delay:1s}
+@keyframes numPulse{0%,100%{box-shadow:0 0 10px rgba(33,175,251,.35)}50%{box-shadow:0 0 28px rgba(172,49,253,.75)}}
+.overlay{opacity:0;transition:opacity .32s var(--ease)}
+.overlay.open{opacity:1}
+.overlay .panel{transform:translateY(36px) scale(.96);opacity:0;transition:transform .45s var(--spring),opacity .3s}
+.overlay.open .panel{transform:none;opacity:1}
+.panel{background:linear-gradient(155deg,rgba(29,22,58,.96),rgba(10,10,20,.97));border:1px solid rgba(172,49,253,.45);box-shadow:0 0 70px rgba(172,49,253,.30),0 34px 90px #000}
+#qr{animation:qrPop .55s var(--spring) both}
+@keyframes qrPop{from{transform:scale(.86);opacity:0}to{transform:scale(1);opacity:1}}
+.toast{transition:transform .45s var(--spring),opacity .3s}
+.dot{animation:numPulse 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
+body.ambient-css .aurora i{filter:blur(36px)}
+body.ambient-css .topbar,body.ambient-css .steps,body.ambient-css .play.alt{backdrop-filter:none}

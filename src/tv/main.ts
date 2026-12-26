@@ -1,6 +1,6 @@
 import { decodeState } from '../shared/protocol';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.2';
+const GAMOX_VERSION = '2026-12-26.3';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -123,6 +123,10 @@ function setFocus(el: any, scroll: any = true) {
   focused?.classList.remove('focused');
   focused = el;
   el.classList.add('focused');
+  requestAnimationFrame(() => {
+    const g = $('focusGlow'), r = el.getBoundingClientRect();
+    if (g) g.style.transform = `translate(${r.left + r.width / 2}px,${r.top + r.height / 2}px)`;
+  });
   if (scroll) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
 }
 function move(dir: any) {
@@ -714,3 +718,54 @@ window.__gamoxHome = {
 addEventListener('contextmenu', (e: any) => e.preventDefault(), { capture: true });
 addEventListener('dragstart', (e: any) => e.preventDefault(), { capture: true });
 addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true });
+
+// ---- GAMOX v3 ambient backdrop: tiny WebGL aurora shader, TV-safe ----
+// Low internal resolution, transform/opacity UI motion, pauses in game.
+// Weak TV / reduced-motion / no WebGL -> CSS aurora fallback only.
+(function ambient() {
+  const cv = $('ambient') as HTMLCanvasElement | null;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const nav: any = navigator;
+  const lowPower = reduced || (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 2 ||
+    /BRAVIA|Android TV|Google TV|SmartTV|Tizen|webOS/i.test(nav.userAgent || '');
+  document.body.classList.add(lowPower ? 'ambient-css' : 'ambient-gl');
+  if (!cv || lowPower) { cv?.remove(); return; }
+  const gl = cv.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }) as WebGLRenderingContext | null;
+  if (!gl) { cv.remove(); document.body.classList.replace('ambient-gl', 'ambient-css'); return; }
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs = `precision mediump float;uniform vec2 r;uniform float t;uniform vec2 f;
+  float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+  void main(){vec2 u=gl_FragCoord.xy/r;vec3 c=vec3(.039,.039,.078);
+  float a=sin(u.x*3.1+t*.16+sin(u.y*4.+t*.11)*1.4)*.5+.5;
+  float b=sin((u.x+u.y)*2.2-t*.13+sin(u.x*5.-t*.09))*.5+.5;
+  c+=vec3(.675,.192,.992)*pow(a,3.)*.20*(1.-u.y);
+  c+=vec3(.678,.110,.984)*pow(b,4.)*.13;
+  c+=vec3(.129,.686,.984)*pow(1.-abs(u.x-.78),6.)*.16*u.y;
+  float d=distance(u,f);c+=vec3(.13,.69,.98)*exp(-d*d*9.)*.14;
+  vec2 g=floor(gl_FragCoord.xy/3.);float s=step(.9985,h(g));
+  c+=s*(.35+.65*abs(sin(t*1.4+h(g)*40.)))*vec3(.75,.9,1.);
+  gl_FragColor=vec4(c,.92);}`;
+  const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const pr = gl.createProgram()!;
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const uR = gl.getUniformLocation(pr, 'r'), uT = gl.getUniformLocation(pr, 't'), uF = gl.getUniformLocation(pr, 'f');
+  const size = () => { cv.width = Math.max(320, innerWidth >> 2); cv.height = Math.max(180, innerHeight >> 2); gl.viewport(0, 0, cv.width, cv.height); };
+  size(); addEventListener('resize', size);
+  let raf = 0; const t0 = performance.now();
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    if (document.hidden || S.gameOpen) return;
+    const r = focused?.getBoundingClientRect();
+    gl.uniform2f(uR, cv.width, cv.height);
+    gl.uniform1f(uT, (now - t0) / 1000);
+    gl.uniform2f(uF, r ? (r.left + r.width / 2) / innerWidth : .5, r ? 1 - (r.top + r.height / 2) / innerHeight : .5);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  raf = requestAnimationFrame(frame);
+  addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });
+})();
+document.body.classList.add('ready');
