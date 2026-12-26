@@ -61,6 +61,29 @@ function setStatus(text: any, cls: any = '') {
   $('statusText').textContent = text;
   $('dot').className = cls || '';
 }
+let hostStage = -1;
+function setHostStage(n: number, msg?: string) {
+  if (!S.host) return;
+  hostStage = n;
+  (S as any).hostStage = n;
+  const box = $('hostLoading');
+  if (box) {
+    box.hidden = false;
+    box.classList.toggle('hide', n >= 3);
+    if (n >= 3) setTimeout(() => { box.hidden = true; }, 650);
+    document.querySelectorAll('#hostStages span').forEach((el: any) => {
+      const i = Number(el.dataset.s);
+      el.classList.toggle('done', i < n);
+      el.classList.toggle('on', i === n);
+    });
+    const bar = $('hostBar'); if (bar) bar.style.width = [14, 46, 78, 100][n] + '%';
+    $('hostMsg').textContent = msg || ['Connecting to your TV…','Connected ✓ — loading Speed GAMOX on your phone…','Starting video on your TV…','Ready — game is on your TV!'][n];
+  }
+  const m = { type: 'host-stage', stage: n };
+  try { if (peerConn?.open) peerConn.send(m); } catch {}
+  try { if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify(m)); } catch {}
+  try { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); } catch {}
+}
 function markConnected(t: any) {
   S.connected = true;
   S.transport = t;
@@ -70,11 +93,12 @@ function markConnected(t: any) {
   markDirty();
   // CONNECT FIRST, load game after (live evidence 2026-12-26: loading the
   // 92 MB game first starved PeerJS/ICE, pairing never completed).
-  if (S.host) startHostGame();
+  if (S.host) { setHostStage(1); startHostGame(); }
 }
 function markDisconnected() {
   S.connected = false;
   setStatus('Reconnecting…', 'off');
+  if (S.host && hostStage < 3) setHostStage(0, 'Reconnecting to your TV… keep this page open');
 }
 /* ---- input send: rAF-batched, latest-wins, 50 ms heartbeat ---- */
 function sendNow() {
@@ -179,16 +203,20 @@ function connectWS(joinMsg: any) {
       setStatus('Not connected', 'off');
     }
     if (m.type === 'echo') onPong(m.t);
-    if (m.type === 'sdp' && pc) await pc.setRemoteDescription(m.sdp);
+    if (m.type === 'sdp' && pc) {
+      await pc.setRemoteDescription(m.sdp);
+      for (const c of pendingIce.splice(0)) { try { await pc.addIceCandidate(c); } catch {} }
+    }
     if (m.type === 'ice' && pc && m.candidate) {
-      try {
-        await pc.addIceCandidate(m.candidate);
-      } catch {}
+      if (pc.remoteDescription) { try { await pc.addIceCandidate(m.candidate); } catch {} }
+      else pendingIce.push(m.candidate);
     }
     if (m.type === 'peer-disconnected') markDisconnected();
   };
 }
+let pendingIce: any[] = [];
 function setupPC() {
+  pendingIce = [];
   pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   pc.onicecandidate = (e: any) =>
     e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
@@ -201,6 +229,7 @@ function setupPC() {
     if (m.type === 'pong') onPong(m.t);
     if (m.type === 'stream-stats') tvStreamFps = m.tvFps;
     if (m.type === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
+    if (m.type === 'stream-received') { streamAcked = true; setHostStage(3); }
   };
   pc.onconnectionstatechange = () => { (S as any).pcState = pc.connectionState + '/' + pc.iceConnectionState;
     if (['disconnected', 'failed'].includes(pc.connectionState) && S.connected) fallback = true;
@@ -212,10 +241,10 @@ function setupPC() {
     ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
   });
 }
-let peerRetry = 0, peerRetryTimer: any = null, peerObj: any = null;
+let peerRetry = 0, peerRetryTimer: any = null, peerObj: any = null, peerGen = 0;
 function schedulePeerRetry(why = '') {
   if (peerRetryTimer) return;
-  const wait = Math.min(2 + peerRetry * 2, 10);
+  const wait = Math.min(1 + peerRetry, 6);
   peerRetry++;
   let left = wait;
   setStatus(`Reconnecting in ${left}s${why ? ' (' + why + ')' : ''}…`, 'off');
@@ -234,23 +263,51 @@ function startPeer() {
     return;
   }
   setStatus('Connecting…');
+  if (S.host && hostStage < 1) setHostStage(0);
+  // Destroy the previous peer: leaked peers/conns from earlier attempts
+  // shadowed retries and trapped the phone in Reconnecting loops.
+  const gen = ++peerGen;
+  try { peerConn?.close(); } catch {}
+  try { peerObj?.destroy(); } catch {}
+  peerConn = null;
   const peer = new Peer(undefined, { debug: 0 });
   peerObj = peer;
+  const alive = () => gen === peerGen && !peer.destroyed;
+  const openTimer = setTimeout(() => {
+    if (alive() && !S.connected) { try { peer.destroy(); } catch {} markDisconnected(); schedulePeerRetry('timeout'); }
+  }, 12000);
+  peer.on('disconnected', () => { if (alive()) { try { peer.reconnect(); } catch {} } });
   peer.on('open', () => {
+    if (!alive()) return;
     // reliable:false = unordered channel: analog state is latest-wins (TV drops
     // stale seq), so no head-of-line blocking behind a retransmit.
-    peerConn = peer.connect(peerId, { reliable: false });
-    peerConn.on('open', () => { peerRetry = 0; markConnected('webrtc-peerjs'); maybeStartStream(); });
-    peerConn.on('data', (m: any) => {
+    const conn = peer.connect(peerId, { reliable: false });
+    peerConn = conn;
+    const connTimer = setTimeout(() => {
+      // ICE can hang with no close/error event — never wait forever.
+      if (alive() && !conn.open) { try { peer.destroy(); } catch {} markDisconnected(); schedulePeerRetry('no-answer'); }
+    }, 9000);
+    conn.on('open', () => {
+      clearTimeout(openTimer); clearTimeout(connTimer);
+      if (!alive()) return;
+      peerRetry = 0;
+      try { conn.send({ type: 'hello', host: S.host }); } catch {}
+      markConnected('webrtc-peerjs'); maybeStartStream();
+    });
+    conn.on('data', (m: any) => {
       if (m?.type === 'pong') onPong(m.t);
       if (m?.type === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
       if (m?.type === 'stream-stats') tvStreamFps = m.tvFps;
+      if (m?.type === 'stream-received') { streamAcked = true; setHostStage(3); }
     });
-    peerConn.on('close', () => { markDisconnected(); schedulePeerRetry(); });
-    peerConn.on('error', () => { markDisconnected(); schedulePeerRetry(); });
+    conn.on('close', () => { clearTimeout(connTimer); if (alive()) { markDisconnected(); schedulePeerRetry(); } });
+    conn.on('error', () => { clearTimeout(connTimer); if (alive()) { markDisconnected(); schedulePeerRetry(); } });
   });
   peer.on('error', (e: any) => {
-    // transient (peer-unavailable while TV page reloads etc.): retry, don't dead-end
+    if (!alive()) return;
+    clearTimeout(openTimer);
+    // peer-unavailable (TV peer id stale/signalling dropped), network, etc.:
+    // destroy + fresh peer, retry — never dead-end.
     try { peer.destroy(); } catch {}
     markDisconnected();
     schedulePeerRetry(e.type);
@@ -539,6 +596,8 @@ function seedPhonePreset() {
   } catch {}
 }
 let streamStarted = false;
+let streamAcked = false;
+let hostStreamStarting = false;
 let tvStreamFps = 0;
 let streamLevel = 0, streamGood = 0, activeCall: any = null, adaptTimer: any = null;
 let captureCanvas: any = null, captureCtx: any = null, drawTimer: any = null;
@@ -588,6 +647,11 @@ function startAdaptLoop() {
   }, 2000);
 }
 async function startHostStream() {
+  if (streamStarted || hostStreamStarting || !hostGameStarted) return;
+  hostStreamStarting = true;
+  try { await startHostStreamInner(); } finally { hostStreamStarting = false; }
+}
+async function startHostStreamInner() {
   if (streamStarted) return;
   const frame = $('hostFrame');
   for (let i = 0; i < 120; i++) {
@@ -611,6 +675,7 @@ async function startHostStream() {
         const track = stream.getVideoTracks()[0];
         try { track.contentHint = 'motion'; } catch {}
         S.stream = stream; streamStarted = true;
+        setHostStage(2);
         (S as any).captureSize = [CAPTURE_W, CAPTURE_H];
         if (S.connected) setStatus('Connected', 'on');
         maybeStartStream();
@@ -626,10 +691,19 @@ function maybeStartStream() {
   const peerId = q.get('peer');
   if (peerId && peerObj && peerConn?.open && !(maybeStartStream as any)._called) {
     (maybeStartStream as any)._called = true;
+    streamAcked = false;
     const call = peerObj.call(peerId, S.stream, { sdpTransform: preferH264 });
     activeCall = call;
     call?.on?.('error', () => { (maybeStartStream as any)._called = false; });
     call?.on?.('close', () => { (maybeStartStream as any)._called = false; });
+    setTimeout(() => {
+      // No TV ack = call never landed (SDP/ICE): close and let retry re-call.
+      if (!streamAcked && activeCall === call) {
+        try { call.close(); } catch {}
+        (maybeStartStream as any)._called = false;
+        maybeStartStream();
+      }
+    }, 9000);
     // Start at ladder 0 (540p, maintain-framerate) — never 720p/6Mbps first.
     streamLevel = 0; streamGood = 0;
     [300, 1200, 3000].forEach((t) => setTimeout(applyStreamLevel, t));
@@ -639,6 +713,7 @@ function maybeStartStream() {
     (maybeStartStream as any)._tracked = true;
     const has = pc.getSenders?.().some((x: any) => x.track?.kind === 'video');
     if (!has) {
+      setHostStage(2);
       S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
       streamLevel = 0; streamGood = 0;
       [300, 1200].forEach((t) => setTimeout(applyStreamLevel, t));
@@ -660,6 +735,7 @@ function stopHost() {
   streamStarted = false; (maybeStartStream as any)._called = false;
   $('hostFrame').src = 'about:blank';
   document.body.classList.remove('host');
+  const hb = $('hostLoading'); if (hb) hb.hidden = true; hostStage = -1; streamAcked = false;
   toast('Exited — scan the TV QR again to play');
 }
 let hostGameStarted = false;
@@ -677,14 +753,15 @@ if (q.get('host') === '1') {
   S.host = true;
   document.body.classList.add('host');
   setStatus('Connecting to TV…');
+  setHostStage(0);
   // game iframe stays blank until markConnected() -> startHostGame()
   addEventListener('message', (ev: any) => {
     const m = ev.data; if (!m || m.gamox !== 1) return;
-    if (m.type === 'game-ready') { S.hostReady = true; if (S.connected) setStatus('Connected', 'on'); startHostStream(); }
+    if (m.type === 'game-ready') { S.hostReady = true; if (S.connected) setStatus('Connected', 'on'); setHostStage(2); startHostStream(); }
     if (m.type === 'game-status') S.streamStats = m;
   });
   // retry stream call until TV receives it (call can race conn/game load)
-  setInterval(() => { if (!streamStarted) startHostStream(); else maybeStartStream(); }, 4000);
+  setInterval(() => { if (!hostGameStarted) return; if (!streamStarted) startHostStream(); else if (!streamAcked) maybeStartStream(); }, 4000);
 }
 window.__setInput = (steer, thr, brk) => {
   setSteer(steer);

@@ -1,11 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0A0A14">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="../../assets/controller.webmanifest">
-<title>GAMOX Console — Speed GAMOX</title>
-<link rel="icon" href="../../assets/logo/gamox-logo.png">
+<title>GAMOX | Scan. Connect. Play</title>
+<meta name="description" content="GAMOX turns your TV into the console and your phone into the controller. Scan. Connect. Play — no app, no account.">
+<meta name="theme-color" content="#0A0A14">
+<meta property="og:title" content="GAMOX | Scan. Connect. Play">
+<meta property="og:description" content="GAMOX turns your TV into the console and your phone into the controller. Scan. Connect. Play — no app, no account.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="../../assets/logo/favicon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../../assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/logo/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../../assets/logo/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/logo/favicon-180.png">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../../src/controller/controller.css"></head><body>
 <iframe id="hostFrame" title="Speed GAMOX running on phone" allow="fullscreen; autoplay; gamepad"></iframe>
@@ -112,6 +121,7 @@
 <button id="codeJoin">Connect to TV</button>
 <p id="joinErr" style="color:var(--red);margin-top:12px;font-weight:700"></p>
 </div></div>
+<div id="hostLoading" hidden><div class="loadCard"><img src="../../assets/logo/gamox-logo.png" alt="GAMOX"><div class="loadRing" aria-hidden="true"></div><h2>SPEED GAMOX</h2><p id="hostMsg">Connecting to your TV…</p><div class="loadStages" id="hostStages"><span data-s="0"><i></i>Connecting phone</span><span data-s="1"><i></i>Loading game on phone</span><span data-s="2"><i></i>Starting video</span><span data-s="3"><i></i>Ready</span></div><div class="loadBarWrap2"><div id="hostBar"></div></div><p class="loadHint">Keep this page open · game shows on your TV</p></div></div>
 <div id="toast"></div>
 <script src="../../assets/vendor/peerjs.min.js"></script>
 <script type="module" src="../../src/controller/main.ts"></script></body></html>

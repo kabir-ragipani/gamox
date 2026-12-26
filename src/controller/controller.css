@@ -699,3 +699,34 @@ main{z-index:2;grid-template-columns:1.02fr 1.12fr;padding:60px 26px 16px;gap:10
 .brakeIcon:before,.brakeIcon:after{content:'';position:absolute;top:6px;width:14px;height:32px;border:3px solid #ff4d6e;border-radius:50%}
 .brakeIcon:before{left:-13px;border-right:0;border-top:0;border-bottom:0}
 .brakeIcon:after{right:-13px;border-left:0;border-top:0;border-bottom:0}
+
+/* ===== Animated GAMOX loading (Smooth mode stages) ===== */
+.loadCard{position:relative;display:grid;justify-items:center;gap:14px;padding:44px 54px;border-radius:30px;background:linear-gradient(160deg,rgba(29,22,58,.92),rgba(10,10,20,.96));border:1px solid rgba(172,49,253,.45);box-shadow:0 0 80px rgba(172,49,253,.35),0 34px 90px #000;animation:loadIn .5s cubic-bezier(.22,1.36,.36,1) both;max-width:min(760px,92vw)}
+@keyframes loadIn{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
+.loadCard img{width:190px;border-radius:16px;animation:loadFloat 3.2s ease-in-out infinite}
+@keyframes loadFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.loadRing{width:64px;height:64px;border-radius:50%;background:conic-gradient(from 0deg,#21affb,#ac31fd,#ad1cfb,transparent 78%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));animation:loadSpin .9s linear infinite;filter:drop-shadow(0 0 14px rgba(172,49,253,.8))}
+@keyframes loadSpin{to{transform:rotate(360deg)}}
+.loadStages{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.loadStages span{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.45);font-weight:700;font-size:16px;transition:all .4s}
+.loadStages span i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.25);flex:none}
+.loadStages span.on{color:#fff;border-color:#21affb;box-shadow:0 0 20px rgba(33,175,251,.45)}
+.loadStages span.on i{background:#21affb;animation:numPulse 1s ease-in-out infinite}
+.loadStages span.done{color:#b9ffd9;border-color:rgba(46,230,160,.6)}
+.loadStages span.done i{background:#2ee6a0;animation:none}
+.loadBarWrap2{width:min(560px,80vw);height:10px;border-radius:6px;background:#1c1a33;overflow:hidden}
+.loadBarWrap2>div{height:100%;width:8%;border-radius:6px;background:linear-gradient(90deg,#ac31fd,#21affb,#2ee6a0);background-size:200% 100%;animation:loadShimmer 1.4s linear infinite;transition:width .7s cubic-bezier(.22,.9,.28,1)}
+@keyframes loadShimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.loadRing,.loadCard img,.loadBarWrap2>div{animation:none}}
+
+#hostLoading{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:radial-gradient(110% 130% at 50% 0%,rgba(26,20,64,.97),rgba(10,10,20,.98) 62%);color:#fff;text-align:center;padding:18px;transition:opacity .45s}
+#hostLoading[hidden]{display:none}
+#hostLoading.hide{opacity:0;pointer-events:none}
+#hostLoading .loadCard{padding:26px 34px;gap:10px}
+#hostLoading .loadCard img{width:130px}
+#hostLoading h2{font-size:30px;margin:0;letter-spacing:.04em}
+#hostMsg{font-size:19px;color:#e8ecff;margin:0;min-height:26px}
+.loadHint{color:rgba(255,255,255,.55);font-size:14px;margin:0}
+.loadStages span{font-size:13.5px;padding:7px 12px}
+.loadRing{width:48px;height:48px}
+@media (max-height:480px){#hostLoading .loadCard{padding:16px 24px;gap:7px}#hostLoading .loadCard img{width:92px}#hostLoading h2{font-size:23px}.loadRing{width:38px;height:38px}}

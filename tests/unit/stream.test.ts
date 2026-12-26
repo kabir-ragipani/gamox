@@ -12,10 +12,16 @@ describe('stream ladder', () => {
     expect(r.level).toBe(1);
   });
   it('prefers H264, drops VP9/AV1', () => {
-    const sdp = ['m=video 9 UDP/TLS/RTP/SAVPF 96 97 98 99 100',
-      'a=rtpmap:96 VP8/90000', 'a=rtpmap:97 rtx/90000', 'a=rtpmap:98 VP9/90000',
-      'a=rtpmap:99 H264/90000', 'a=rtpmap:100 AV1/90000'].join('\r\n');
+    const sdp = ['m=video 9 UDP/TLS/RTP/SAVPF 96 97 98 99 100 101 102',
+      'a=rtpmap:96 VP8/90000', 'a=rtpmap:97 rtx/90000', 'a=fmtp:97 apt=96',
+      'a=rtpmap:98 VP9/90000', 'a=rtcp-fb:98 nack pli',
+      'a=rtpmap:99 H264/90000', 'a=fmtp:99 profile-level-id=42001f',
+      'a=rtpmap:100 AV1/90000', 'a=rtpmap:101 rtx/90000', 'a=fmtp:101 apt=98',
+      'a=rtpmap:102 rtx/90000', 'a=fmtp:102 apt=99'].join('\r\n');
     const out = preferH264(sdp);
-    expect(out).toContain('m=video 9 UDP/TLS/RTP/SAVPF 99 96 97');
+    expect(out).toContain('m=video 9 UDP/TLS/RTP/SAVPF 99 102 96 97');
+    // no orphan lines for dropped VP9/AV1 or their rtx
+    expect(out).not.toContain('VP9'); expect(out).not.toContain('AV1');
+    expect(out).not.toContain('apt=98'); expect(out).not.toContain('rtcp-fb:98');
   });
 });

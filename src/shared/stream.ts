@@ -38,27 +38,40 @@ export function nextStreamLevel(
   return { level, goodStreak: streak };
 }
 // Reorder m=video payloads: H264 first (TV hardware decode), then VP8,
-// drop VP9/AV1 (software decode on weak TVs = stuck stream).
+// drop VP9/AV1 (software decode on weak TVs = stuck stream). Dropped codecs'
+// rtpmap/fmtp/rtcp-fb lines AND their rtx (apt=) must go too — orphan lines
+// make some browsers reject the whole SDP (call never connects).
 export function preferH264(sdp: string): string {
   const lines = sdp.split(/\r\n|\n/);
   const codecOf = new Map<string, string>();
+  const aptOf = new Map<string, string>();
   for (const l of lines) {
     const m = l.match(/^a=rtpmap:(\d+) ([A-Za-z0-9-]+)\//);
     if (m) codecOf.set(m[1], m[2].toUpperCase());
+    const f = l.match(/^a=fmtp:(\d+) .*apt=(\d+)/);
+    if (f) aptOf.set(f[1], f[2]);
   }
+  const dropped = new Set<string>();
+  for (const [pt, c] of codecOf) if (c === 'VP9' || c === 'AV1') dropped.add(pt);
+  for (const [pt, apt] of aptOf) if (dropped.has(apt)) dropped.add(pt);
+  if (![...codecOf.values()].some((c) => c === 'H264')) return sdp;
+  const rank = (pt: string) => {
+    const c = codecOf.get(pt) || '';
+    if (c === 'H264') return 0;
+    if (c === 'RTX' && codecOf.get(aptOf.get(pt) || '') === 'H264') return 1;
+    if (c === 'VP8') return 2;
+    if (c === 'RTX') return 3;
+    return 4; // red/ulpfec etc. keep last
+  };
   return lines
+    .filter((l) => {
+      const m = l.match(/^a=(?:rtpmap|fmtp|rtcp-fb):(\d+)\b/);
+      return !(m && dropped.has(m[1]));
+    })
     .map((l) => {
       const m = l.match(/^m=video (\d+) (\S+) (.+)$/);
       if (!m) return l;
-      const pts = m[3].trim().split(/\s+/);
-      const rank = (pt: string) => {
-        const c = codecOf.get(pt) || '';
-        if (c === 'H264') return 0;
-        if (c === 'VP8') return 1;
-        if (c === 'VP9' || c === 'AV1') return 9;
-        return 2; // rtx/red/ulpfec keep after primaries
-      };
-      const kept = pts.filter((pt) => rank(pt) < 9);
+      const kept = m[3].trim().split(/\s+/).filter((pt) => !dropped.has(pt));
       kept.sort((a, b) => rank(a) - rank(b));
       return kept.length ? `m=video ${m[1]} ${m[2]} ${kept.join(' ')}` : l;
     })

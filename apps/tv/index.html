@@ -1,9 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="../../assets/logo/gamox-logo.png">
-<title>GAMOX — Speed GAMOX · Scan • Connect • Play</title>
-<meta name="description" content="GAMOX TV games hub — play Speed GAMOX on your TV, phone is the steering console. Scan, connect, play. No app, no account.">
+<title>GAMOX | Scan. Connect. Play</title>
+<meta name="description" content="GAMOX turns your TV into the console and your phone into the controller. Scan. Connect. Play — no app, no account.">
+<meta name="theme-color" content="#0A0A14">
+<meta property="og:title" content="GAMOX | Scan. Connect. Play">
+<meta property="og:description" content="GAMOX turns your TV into the console and your phone into the controller. Scan. Connect. Play — no app, no account.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="../../assets/logo/favicon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../../assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/logo/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../../assets/logo/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/logo/favicon-180.png">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <script src="../../assets/vendor/qrcode.js"></script><script src="../../assets/vendor/peerjs.min.js"></script>
 <link rel="stylesheet" href="../../src/tv/tv.css"></head><body><canvas id="ambient" aria-hidden="true"></canvas><div id="focusGlow" aria-hidden="true"></div><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -52,12 +61,11 @@
 <div id="gameLoading"><div><img src="../../assets/logo/gamox-logo.png" alt="GAMOX">
 <h2>SPEED GAMOX</h2><p id="gameLoadMsg">Loading the 24 km road…</p>
 <div id="loadBarWrap"><div id="loadBar"></div></div><p id="loadElapsed" style="color:var(--muted);font-size:15px;margin-top:8px"></p>
-<p style="margin-top:16px;font-size:16px">Phone is your steering console · Pause button opens the game menu</p></div></div>
+<p style="margin-top:16px;font-size:16px">Phone is your steering console · Pause button opens the game menu</p></div></div></div>
 <div id="streamOverlay"><video id="streamVideo" autoplay playsinline muted></video>
-<div id="streamWait"><img src="../../assets/logo/gamox-logo.png" alt="GAMOX"><h2>SPEED GAMOX</h2><p id="streamMsg">Starting Speed GAMOX…</p><div id="streamActions" hidden><button id="streamRetry" data-action="stream-retry">Retry video</button><button id="streamPlayTv" data-action="stream-play-tv">Play on TV instead</button></div></div>
+<div id="streamWait"><div class="loadCard"><img src="../../assets/logo/gamox-logo.png" alt="GAMOX"><div class="loadRing" aria-hidden="true"></div><h2>SPEED GAMOX</h2><p id="streamMsg">Starting Speed GAMOX…</p><div class="loadStages" id="streamStages"><span data-s="0"><i></i>Connecting phone</span><span data-s="1"><i></i>Loading game on phone</span><span data-s="2"><i></i>Starting video</span><span data-s="3"><i></i>Ready</span></div><div class="loadBarWrap2"><div id="streamBar"></div></div><div id="streamActions" hidden><button id="streamRetry" data-action="stream-retry">Retry video</button><button id="streamPlayTv" data-action="stream-play-tv">Play on TV instead</button></div></div></div>
 </div>
 <div id="disconnectBanner">Phone disconnected — game paused safely.<br><span style="color:var(--muted);font-size:17px">Reconnect from your phone to resume, or press Back for GAMOX home.</span></div>
 <div id="debugHud"></div>
-</div>
 <div class="toast" id="toast"></div>
 <script type="module" src="../../src/tv/main.ts"></script></body></html>

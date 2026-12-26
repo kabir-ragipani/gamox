@@ -1,6 +1,6 @@
 import { decodeState } from '../shared/protocol';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.8';
+const GAMOX_VERSION = '2026-12-26.9';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -236,6 +236,8 @@ const S = (window.__gamox = {
   cacheHit: 0,
   cacheTotal: 0,
   mode: 'tv' as string,
+  sessionMode: null as string | null,
+  streamStage: 0,
   peerId: null as string | null,
   streamStats: null as any,
   netDuringDrive: 0,
@@ -262,6 +264,18 @@ function setPhoneStatus(c: any) {
     : 'phone not connected';
 }
 function tvStatus(msg: any) { const el=$('pairStatus'); if(el) el.innerHTML=msg; }
+const STREAM_STAGE_MSG = ['Connecting your phone…','Phone connected ✓ — loading Speed GAMOX on your phone…','Starting video on your TV…','Ready — enjoy the drive!'];
+function setStreamStage(n: number, msg?: string) {
+  S.streamStage = Math.max(S.streamStage === 3 && n < 3 ? 0 : S.streamStage, n);
+  if (n === 0) S.streamStage = 0;
+  document.querySelectorAll('#streamStages span').forEach((el: any) => {
+    const i = Number(el.dataset.s);
+    el.classList.toggle('done', i < S.streamStage);
+    el.classList.toggle('on', i === S.streamStage);
+  });
+  const bar = $('streamBar'); if (bar) bar.style.width = [14, 46, 78, 100][S.streamStage] + '%';
+  $('streamMsg').textContent = msg || STREAM_STAGE_MSG[S.streamStage];
+}
 function showQR(url: any, code: any) {
   S.url = url;
   S.code = code;
@@ -280,11 +294,23 @@ function openPairing(mode: any = 'tv') {
   openOverlay('pairOverlay'); tvStatus(mode === 'host' ? 'Starting Speed GAMOX…' : 'Starting Speed GAMOX… creating room, downloading game…');
   if (mode !== 'host') startGameDownload(); // TV-host only; Smooth TV never loads the game
   localStorage.setItem('gamox:lastPlayed', 'strada');
-  // ROOT-CAUSE FIX (Kabir 2026-12-26 stuck homepage): phone already connected
-  // from a previous session must transition straight into the game — the old
-  // code re-showed a stale QR (possibly wrong mode flag) and never launched.
-  if (S.connected && !S.gameOpen) { markConnected(S.transport || 'webrtc-peerjs'); return; }
-  if (S.connected && S.gameOpen) return;
+  // Same-mode live session: go straight in. DIFFERENT mode (Play <-> Smooth)
+  // or dead session: tear it down and mint a FRESH peer/QR — reusing the old
+  // peer id/session was Kabir's Smooth stuck-Reconnecting loop (2026-12-26):
+  // the old phone/session rejected or shadowed the new scan forever.
+  if (S.connected && S.sessionMode === mode) {
+    if (!S.gameOpen) markConnected(S.transport || 'webrtc-peerjs');
+    return;
+  }
+  if (S.connected || peer || peerConn) {
+    try { peerConn?.close(); } catch {}
+    try { peer?.destroy(); } catch {}
+    peer = null; peerConn = null; S.peerId = null; S.code = null;
+    setPhoneStatus(false); S.sessionMode = null; S.gameOpen = false; S.gameReady = false;
+    $('streamOverlay').classList.remove('open');
+    if (ws && ws.readyState <= 1) { try { ws.close(); } catch {} ws = null; }
+  }
+  setStreamStage(0);
   openOverlay('pairOverlay');
   $('pairStatus').textContent = 'Creating room…';
   if (ws && ws.readyState === 1) {
@@ -327,6 +353,7 @@ function openPairing(mode: any = 'tv') {
     }
     if (m.type === 'sdp' && pc) {
       await pc.setRemoteDescription(m.sdp);
+      for (const c of pendingIce.splice(0)) { try { await pc.addIceCandidate(c); } catch {} }
       if (m.sdp.type === 'offer') {
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
@@ -334,15 +361,17 @@ function openPairing(mode: any = 'tv') {
       }
     }
     if (m.type === 'ice' && pc && m.candidate) {
-      try {
-        await pc.addIceCandidate(m.candidate);
-      } catch {}
+      // Candidates can arrive before the SDP is applied; dropping them
+      // (old behaviour) can kill ICE entirely. Queue until remote is set.
+      if (pc.remoteDescription) { try { await pc.addIceCandidate(m.candidate); } catch {} }
+      else pendingIce.push(m.candidate);
     }
     if (m.type === 'ws-input') {
       const bin = Uint8Array.from(atob(m.data), (c) => c.charCodeAt(0));
       applyState(decodeState(bin.buffer), 'websocket-fallback');
     }
     if (m.type === 'ws-event') applyEvent(m.event, 'websocket-fallback');
+    if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
     if (m.type === 'stats') {
       S.stats = m;
       updateDebug();
@@ -356,6 +385,7 @@ function startPeerHost() {
     $('pairStatus').innerHTML = '<span class="warn">Signalling unavailable in this browser.</span>';
     return;
   }
+  try { peer?.destroy(); } catch {}
   const code = Array.from(
     { length: 4 },
     () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)],
@@ -364,14 +394,19 @@ function startPeerHost() {
   peer = new Peer(id, { debug: 0 });
   S.peerId = id;
   peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, code));
+  peer.on('disconnected', () => {
+    // PeerJS signalling socket dropped (TV idle/browser sleep): without
+    // reconnect() the QR peer id is dead and the phone loops Reconnecting.
+    try { if (!peer.destroyed) peer.reconnect(); } catch {}
+  });
   peer.on('connection', (conn: any) => {
-    if (peerConn && peerConn.open && performance.now() - S.lastInputAt < 8000) {
-      conn.close();
-      return;
-    } // no hijack of a live session; stale/dead one is replaced
-    try { peerConn?.close(); } catch {}
-    peerConn = conn;
-    conn.on('open', () => markConnected('webrtc-peerjs'));
+    // Newest scan always wins. Rejecting it while a stale conn still looked
+    // open trapped rescans in a Reconnecting loop. QR possession = pairing.
+    const oldConn = peerConn;
+    peerConn = conn; // assign first: old conn's close must not read as disconnect
+    if (oldConn && oldConn !== conn) { try { oldConn.close(); } catch {} }
+    conn.on('open', () => { try { conn.send({ type: 'hello-ack', mode: S.mode }); } catch {} markConnected('webrtc-peerjs'); });
+    conn.on('error', () => { if (peerConn === conn) { peerConn = null; onPhoneGone(); } });
     conn.on('data', (m: any) => {
       if (!m) return;
       if (m instanceof ArrayBuffer || ArrayBuffer.isView(m))
@@ -385,6 +420,8 @@ function startPeerHost() {
         );
       else if (m.type === 'state')
         applyState(decodeState(new Uint8Array(m.data).buffer), 'webrtc-peerjs');
+      else if (m.type === 'hello') { S.sessionMode = m.host ? 'host' : 'tv'; try { conn.send({ type: 'hello-ack', mode: S.mode }); } catch {} }
+      else if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
       else if (m.type === 'event') applyEvent(m.event, 'webrtc-peerjs');
       else if (m.type === 'ping') conn.send({ type: 'pong', t: m.t });
       else if (m.type === 'stats') {
@@ -393,20 +430,26 @@ function startPeerHost() {
       }
     });
     conn.on('close', () => {
+      if (peerConn !== conn) return; // replaced by a newer scan: not a disconnect
       peerConn = null;
       onPhoneGone();
     });
   });
   peer.on('call', (call: any) => {
+    setStreamStage(2);
     call.answer();
     call.on('stream', (stream: any) => showStream(stream));
-    call.on('close', () => { if (S.mode === 'host') $('streamMsg').textContent = 'Phone stream ended — reconnect from phone.'; });
+    call.on('error', () => { try { peerConn?.send({ type: 'request-stream' }); } catch {} });
+    call.on('close', () => { if (S.mode === 'host' && !S.gameOpen) setStreamStage(2, 'Video ended — restarting it…'); });
   });
   peer.on('error', (e: any) => {
-    $('pairStatus').innerHTML =
-      '<span class="warn">Signalling error: ' +
-      e.type +
-      ' — check internet, then reopen Play.</span>';
+    console.warn('[gamox] peer error', e.type);
+    if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
+      try { if (!peer.destroyed) peer.reconnect(); } catch {}
+      $('pairStatus').innerHTML = '<span class="warn">Reconnecting… scan again in a few seconds.</span>';
+    } else if (e.type === 'unavailable-id' && !S.connected) {
+      startPeerHost(); // mint a fresh id + QR
+    }
   });
 }
 function markConnected(t: any) {
@@ -419,12 +462,20 @@ function markConnected(t: any) {
     pausedByFailsafe = false;
     toGame({ type: 'resume' });
   }
+  S.sessionMode = S.mode;
   if (S.mode === 'host' && !S.gameOpen) {
     document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
     $('streamOverlay').classList.add('open');
-    $('streamMsg').textContent = 'Phone connected ✓ — starting Speed GAMOX…';
+    $('streamWait').style.display = '';
+    $('streamActions').hidden = true;
+    setStreamStage(1);
     $('streamOverlay').requestFullscreen?.().catch(() => {});
     try { peerConn?.send({ type: 'request-stream' }); } catch {}
+    clearInterval((window as any).__reqStream);
+    (window as any).__reqStream = setInterval(() => {
+      if (S.gameOpen || S.mode !== 'host') { clearInterval((window as any).__reqStream); return; }
+      try { peerConn?.send({ type: 'request-stream' }); } catch {}
+    }, 5000);
     armStreamTimeout();
   } else if (S.mode !== 'host' && !S.gameOpen) {
     // launch even if phone was already connected (was=true stuck-homepage bug)
@@ -558,12 +609,13 @@ function startGameDownload() {
 let streamStatsTimer: any = null;
 let streamTimeout: any = null;
 function armStreamTimeout() {
-  // Never silently stick: 20s without video -> clean message + choice.
+  // Never silently stick: 45s without video/progress -> clean choice.
+  // (First Smooth load downloads the game on the phone; stage updates re-arm.)
   clearTimeout(streamTimeout);
   streamTimeout = setTimeout(() => {
     if (S.mode !== 'host' || S.gameOpen) return;
-    showStreamChoice('Phone video did not arrive. Check both are on the same Wi-Fi.');
-  }, 20000);
+    showStreamChoice('Phone video did not arrive. Check both are on the same Wi-Fi, then tap Retry.');
+  }, 45000);
 }
 function showStreamChoice(msg: string) {
   $('streamMsg').textContent = msg;
@@ -573,10 +625,14 @@ function showStreamChoice(msg: string) {
 }
 function showStream(stream: any) {
   clearTimeout(streamTimeout);
+  clearInterval((window as any).__reqStream);
   const v = $('streamVideo');
-  v.srcObject = stream;
+  if (v.srcObject !== stream) v.srcObject = stream;
   v.play?.().catch(() => {});
-  $('streamWait').style.display = 'none';
+  setStreamStage(3);
+  try { peerConn?.send({ type: 'stream-received' }); } catch {}
+  try { (window as any).__tvEventCh?.send(JSON.stringify({ type: 'stream-received' })); } catch {}
+  setTimeout(() => { if (S.gameOpen) $('streamWait').style.display = 'none'; }, 700);
   $('streamActions').hidden = true;
   $('streamOverlay').classList.add('open');
   S.gameOpen = true; S.gameReady = true; S.lastInputAt = performance.now();
@@ -590,7 +646,7 @@ function showStream(stream: any) {
       decoded, dropped: q.droppedVideoFrames || 0, tvFps };
     try { peerConn?.send({ type: 'stream-stats', tvFps }); } catch {}
     const advancing = v.currentTime > lastT + 0.05 && decoded > lastDecoded;
-    if (advancing) { frozenSince = 0; renegotiated = false; }
+    if (advancing) { frozenSince = 0; renegotiated = false; S.lastInputAt = performance.now(); if (!S.connected) setPhoneStatus(true); }
     else if (S.gameOpen && v.readyState >= 2) {
       if (!frozenSince) frozenSince = performance.now();
       const frozenMs = performance.now() - frozenSince;
@@ -611,6 +667,7 @@ function closeStream() {
   v.srcObject = null;
   $('streamOverlay').classList.remove('open');
   $('streamWait').style.display = '';
+  setStreamStage(0);
   clearInterval(streamStatsTimer);
   S.gameOpen = false; S.gameReady = false;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -630,6 +687,7 @@ function closeGame() {
 }
 // Failsafe watchdog: zero inputs after 300 ms silence, auto-pause after 3 s.
 setInterval(() => {
+  if (S.mode === 'host') return; // stream freeze watchdog owns Smooth mode
   if (!S.gameOpen || !S.gameReady || !S.lastInputAt) return;
   const age = performance.now() - S.lastInputAt;
   if (age > 300 && !zeroed) zeroInput();
@@ -680,20 +738,24 @@ addEventListener('message', (ev: any) => {
   }
   if (m.type === 'game-status') { S.menuOpen = m.menuOpen; S.perf = m; updateDebug(); }
 });
+let pendingIce: any[] = [];
 function setupPC() {
+  pendingIce = [];
   pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   pc.onicecandidate = (e: any) =>
     e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
-  pc.ontrack = (e: any) => { if (e.streams?.[0]) showStream(e.streams[0]); };
+  pc.ontrack = (e: any) => { setStreamStage(2); if (e.streams?.[0]) showStream(e.streams[0]); };
   pc.ondatachannel = (e: any) => {
     const ch = e.channel;
     ch.binaryType = 'arraybuffer';
+    if (ch.label === 'events') (window as any).__tvEventCh = ch;
     ch.onopen = () => markConnected('webrtc');
     ch.onmessage = (ev: any) => {
       if (ev.data instanceof ArrayBuffer) applyState(decodeState(ev.data), 'webrtc');
       else {
         const m = JSON.parse(ev.data);
         if (m.type === 'event') applyEvent(m.event, 'webrtc');
+        if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
         if (m.type === 'ping') ch.send(JSON.stringify({ type: 'pong', t: m.t }));
       }
     };
@@ -733,6 +795,8 @@ navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
 setFocus(document.querySelector('#continueRow .card'), false);
 window.__gamoxHome = {
   openPairing,
+  showStream,
+  setStreamStage,
   move,
   launchGame,
   closeGame,
@@ -794,7 +858,7 @@ addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true 
 })();
 $('streamRetry').onclick = () => {
   $('streamActions').hidden = true;
-  $('streamMsg').textContent = 'Reconnecting video…';
+  setStreamStage(2, 'Reconnecting video…');
   try { peerConn?.send({ type: 'request-stream' }); } catch {}
   armStreamTimeout();
 };
