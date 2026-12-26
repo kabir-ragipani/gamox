@@ -841,3 +841,8 @@ body.ambient-css .aurora i{filter:blur(36px)}
 body.ambient-css .topbar,body.ambient-css .steps,body.ambient-css .play.alt{backdrop-filter:none}
 
 .setrow{display:flex;gap:14px;flex-wrap:wrap;margin:18px 0}.setbtn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:16px 22px;font-size:19px;cursor:pointer}.setbtn.focused{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(33,175,251,.35),0 10px 30px rgba(0,0,0,.4);transform:translateY(-2px)}.game-title{line-height:.92}
+
+#streamActions{margin-top:22px;display:flex;gap:16px;justify-content:center}
+#streamActions[hidden]{display:none}
+#streamActions button{font:inherit;font-size:20px;font-weight:700;color:#fff;background:rgba(20,20,40,.85);border:2px solid rgba(150,140,255,.55);border-radius:999px;padding:14px 30px;cursor:pointer}
+#streamActions button.focused{border-color:#21affb;box-shadow:0 0 24px rgba(33,175,251,.55)}

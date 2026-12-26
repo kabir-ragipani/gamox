@@ -1,6 +1,6 @@
 import { decodeState } from '../shared/protocol';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.7';
+const GAMOX_VERSION = '2026-12-26.8';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -277,8 +277,8 @@ function openPairing(mode: any = 'tv') {
   $('pairSub').textContent = mode === 'host'
     ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi, no app.'
     : 'Scan with your phone — it becomes your steering console. Same Wi-Fi, no app.';
-  openOverlay('pairOverlay'); tvStatus('Starting Speed GAMOX… creating room, downloading game…');
-  startGameDownload(); // download starts on Play, never on homepage visit
+  openOverlay('pairOverlay'); tvStatus(mode === 'host' ? 'Starting Speed GAMOX…' : 'Starting Speed GAMOX… creating room, downloading game…');
+  if (mode !== 'host') startGameDownload(); // TV-host only; Smooth TV never loads the game
   localStorage.setItem('gamox:lastPlayed', 'strada');
   // ROOT-CAUSE FIX (Kabir 2026-12-26 stuck homepage): phone already connected
   // from a previous session must transition straight into the game — the old
@@ -558,19 +558,18 @@ function startGameDownload() {
 let streamStatsTimer: any = null;
 let streamTimeout: any = null;
 function armStreamTimeout() {
-  // TV must NEVER silently stick: if phone video doesn't arrive in 30s,
-  // say so and auto-fallback to TV-rendered mode with same controller.
+  // Never silently stick: 20s without video -> clean message + choice.
   clearTimeout(streamTimeout);
   streamTimeout = setTimeout(() => {
     if (S.mode !== 'host' || S.gameOpen) return;
-    $('streamMsg').textContent = 'Phone video did not arrive — starting on TV instead…';
-    setTimeout(() => {
-      if (S.mode !== 'host' || S.gameOpen) return;
-      S.mode = 'tv';
-      $('streamOverlay').classList.remove('open');
-      launchGame();
-    }, 1500);
+    showStreamChoice('Phone video did not arrive. Check both are on the same Wi-Fi.');
   }, 20000);
+}
+function showStreamChoice(msg: string) {
+  $('streamMsg').textContent = msg;
+  $('streamWait').style.display = '';
+  $('streamActions').hidden = false;
+  setFocus($('streamRetry'), false);
 }
 function showStream(stream: any) {
   clearTimeout(streamTimeout);
@@ -578,13 +577,32 @@ function showStream(stream: any) {
   v.srcObject = stream;
   v.play?.().catch(() => {});
   $('streamWait').style.display = 'none';
+  $('streamActions').hidden = true;
   $('streamOverlay').classList.add('open');
   S.gameOpen = true; S.gameReady = true; S.lastInputAt = performance.now();
   clearInterval(streamStatsTimer);
-  streamStatsTimer = setInterval(async () => {
-    const track = stream.getVideoTracks?.()[0];
-    const st = track?.getSettings?.() || {};
-    S.streamStats = st; // internal only — no tech text on the TV
+  let lastT = 0, lastDecoded = 0, frozenSince = 0, renegotiated = false;
+  streamStatsTimer = setInterval(() => {
+    const q = v.getVideoPlaybackQuality?.() || {};
+    const decoded = q.totalVideoFrames || 0;
+    const tvFps = Math.max(0, decoded - lastDecoded); // per 1s tick
+    S.streamStats = { w: v.videoWidth, h: v.videoHeight, t: v.currentTime,
+      decoded, dropped: q.droppedVideoFrames || 0, tvFps };
+    try { peerConn?.send({ type: 'stream-stats', tvFps }); } catch {}
+    const advancing = v.currentTime > lastT + 0.05 && decoded > lastDecoded;
+    if (advancing) { frozenSince = 0; renegotiated = false; }
+    else if (S.gameOpen && v.readyState >= 2) {
+      if (!frozenSince) frozenSince = performance.now();
+      const frozenMs = performance.now() - frozenSince;
+      if (frozenMs > 3000 && !renegotiated) {
+        renegotiated = true;
+        try { peerConn?.send({ type: 'request-stream' }); } catch {}
+      } else if (frozenMs > 10000) {
+        S.gameOpen = false;
+        showStreamChoice('Video froze. Tap Retry, or play on the TV instead.');
+      }
+    }
+    lastT = v.currentTime; lastDecoded = decoded;
   }, 1000);
 }
 function closeStream() {
@@ -764,7 +782,7 @@ addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true 
   let raf = 0; const t0 = performance.now();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    if (document.hidden || S.gameOpen) return;
+    if (document.hidden || S.gameOpen || $('streamOverlay').classList.contains('open')) return;
     const r = focused?.getBoundingClientRect();
     gl.uniform2f(uR, cv.width, cv.height);
     gl.uniform1f(uT, (now - t0) / 1000);
@@ -774,4 +792,16 @@ addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true 
   raf = requestAnimationFrame(frame);
   addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });
 })();
+$('streamRetry').onclick = () => {
+  $('streamActions').hidden = true;
+  $('streamMsg').textContent = 'Reconnecting video…';
+  try { peerConn?.send({ type: 'request-stream' }); } catch {}
+  armStreamTimeout();
+};
+$('streamPlayTv').onclick = () => {
+  clearTimeout(streamTimeout); clearInterval(streamStatsTimer);
+  $('streamOverlay').classList.remove('open');
+  $('streamActions').hidden = true;
+  S.mode = 'tv'; startGameDownload(); launchGame();
+};
 document.body.classList.add('ready');

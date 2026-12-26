@@ -17,6 +17,7 @@
  * @typedef {{steer:number,throttle:number,brake:number,look:number,buttons:number}} InputState
  */
 import { encodeState, BUTTONS } from '../shared/protocol';
+import { CAPTURE_H, CAPTURE_W, STREAM_LADDER, nextStreamLevel, preferH264 } from '../shared/stream';
 const $ = (id: string): any => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const S = (window.__gamoxCtrl = {
@@ -198,12 +199,15 @@ function setupPC() {
   eventCh.onmessage = (ev: any) => {
     const m = JSON.parse(ev.data);
     if (m.type === 'pong') onPong(m.t);
+    if (m.type === 'stream-stats') tvStreamFps = m.tvFps;
+    if (m.type === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
   };
   pc.onconnectionstatechange = () => { (S as any).pcState = pc.connectionState + '/' + pc.iceConnectionState;
     if (['disconnected', 'failed'].includes(pc.connectionState) && S.connected) fallback = true;
   };
   if (S.host && S.stream) S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
   pc.createOffer().then(async (o: any) => {
+    o.sdp = preferH264(o.sdp);
     await pc.setLocalDescription(o);
     ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
   });
@@ -240,6 +244,7 @@ function startPeer() {
     peerConn.on('data', (m: any) => {
       if (m?.type === 'pong') onPong(m.t);
       if (m?.type === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
+      if (m?.type === 'stream-stats') tvStreamFps = m.tvFps;
     });
     peerConn.on('close', () => { markDisconnected(); schedulePeerRetry(); });
     peerConn.on('error', () => { markDisconnected(); schedulePeerRetry(); });
@@ -528,12 +533,60 @@ function seedPhonePreset() {
   try {
     const key = 'strada-passo-sera-1';
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
-    Object.assign(prefs, { quality: 0, dynamic: true, frameLimit: 1, traffic: false,
+    Object.assign(prefs, { quality: 1, dynamic: true, frameLimit: 1, traffic: false,
       cinematic: false, fps: false, weather: 3, sky: 1, motion: false, rival: 2 });
     localStorage.setItem(key, JSON.stringify(prefs));
   } catch {}
 }
 let streamStarted = false;
+let tvStreamFps = 0;
+let streamLevel = 0, streamGood = 0, activeCall: any = null, adaptTimer: any = null;
+let captureCanvas: any = null, captureCtx: any = null, drawTimer: any = null;
+function applyStreamLevel() {
+  const lvl = STREAM_LADDER[streamLevel];
+  const pcs = [activeCall?.peerConnection, pc].filter(Boolean);
+  for (const conn of pcs) {
+    try {
+      const sender = conn.getSenders?.().find((x: any) => x.track?.kind === 'video');
+      if (!sender) continue;
+      const params = sender.getParameters();
+      params.encodings = [{ maxBitrate: lvl.bitrate, maxFramerate: 30, scaleResolutionDownBy: lvl.scaleDownBy }];
+      params.degradationPreference = 'maintain-framerate';
+      sender.setParameters(params).catch(() => {});
+    } catch {}
+  }
+  (S as any).streamLevel = streamLevel;
+  console.info('[gamox-stream] level', streamLevel, lvl.w + 'x' + lvl.h, lvl.bitrate);
+}
+function startAdaptLoop() {
+  clearInterval(adaptTimer);
+  let prevLost = 0, prevSent = 0;
+  adaptTimer = setInterval(async () => {
+    const conn = activeCall?.peerConnection || pc;
+    if (!conn || conn.connectionState === 'closed') return;
+    try {
+      const stats = await conn.getStats();
+      let fps: number | undefined, qlr: string | undefined, lost = 0, sent = 0, codec = '';
+      stats.forEach((r: any) => {
+        if (r.type === 'outbound-rtp' && r.kind === 'video') {
+          fps = r.framesPerSecond; qlr = r.qualityLimitationReason;
+          lost = r.packetsLost ?? lost; sent = r.packetsSent ?? sent;
+          (S as any).streamOut = { fps, w: r.frameWidth, h: r.frameHeight, qlr };
+        }
+        if (r.type === 'remote-inbound-rtp' && r.kind === 'video') lost = r.packetsLost ?? lost;
+        if (r.type === 'codec' && /video/i.test(r.mimeType || '')) codec = r.mimeType;
+      });
+      (S as any).streamCodec = codec;
+      const dLost = Math.max(0, lost - prevLost), dSent = Math.max(0, sent - prevSent);
+      prevLost = lost; prevSent = sent;
+      const lossRatio = dSent + dLost > 20 ? dLost / (dSent + dLost) : 0;
+      const next = nextStreamLevel(streamLevel, streamGood,
+        { fps, lossRatio, tvFps: tvStreamFps, qualityLimitation: qlr });
+      if (next.level !== streamLevel) { streamLevel = next.level; applyStreamLevel(); }
+      streamGood = next.goodStreak;
+    } catch {}
+  }, 2000);
+}
 async function startHostStream() {
   if (streamStarted) return;
   const frame = $('hostFrame');
@@ -541,10 +594,24 @@ async function startHostStream() {
     const canvas = frame.contentDocument?.getElementById('world') as any;
     if (canvas && canvas.width > 100 && S.hostReady) {
       try {
-        const stream = canvas.captureStream(30);
+        // Downscale once into a fixed 16:9 capture canvas. Capturing the raw
+        // phone canvas (2400px+) forced the encoder/TV to chew full res.
+        captureCanvas = document.createElement('canvas');
+        captureCanvas.width = CAPTURE_W; captureCanvas.height = CAPTURE_H;
+        captureCtx = captureCanvas.getContext('2d', { alpha: false, desynchronized: true });
+        const draw = () => {
+          const sw = canvas.width, sh = canvas.height;
+          const scale = Math.max(CAPTURE_W / sw, CAPTURE_H / sh);
+          const dw = sw * scale, dh = sh * scale;
+          captureCtx.drawImage(canvas, (CAPTURE_W - dw) / 2, (CAPTURE_H - dh) / 2, dw, dh);
+        };
+        draw();
+        drawTimer = setInterval(draw, 33);
+        const stream = captureCanvas.captureStream(30);
         const track = stream.getVideoTracks()[0];
-        try { await track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }); } catch {}
+        try { track.contentHint = 'motion'; } catch {}
         S.stream = stream; streamStarted = true;
+        (S as any).captureSize = [CAPTURE_W, CAPTURE_H];
         if (S.connected) setStatus('Connected', 'on');
         maybeStartStream();
         return;
@@ -559,27 +626,26 @@ function maybeStartStream() {
   const peerId = q.get('peer');
   if (peerId && peerObj && peerConn?.open && !(maybeStartStream as any)._called) {
     (maybeStartStream as any)._called = true;
-    const call = peerObj.call(peerId, S.stream);
+    const call = peerObj.call(peerId, S.stream, { sdpTransform: preferH264 });
+    activeCall = call;
     call?.on?.('error', () => { (maybeStartStream as any)._called = false; });
     call?.on?.('close', () => { (maybeStartStream as any)._called = false; });
-    // bitrate: clarity at 720p30 on home Wi-Fi
-    setTimeout(() => {
-      try {
-        const sender = call.peerConnection?.getSenders?.().find((x: any) => x.track?.kind === 'video');
-        const params = sender.getParameters();
-        params.encodings = [{ maxBitrate: 6_000_000, maxFramerate: 30 }];
-        params.degradationPreference = 'maintain-resolution';
-        sender.setParameters(params);
-      } catch {}
-    }, 800);
+    // Start at ladder 0 (540p, maintain-framerate) — never 720p/6Mbps first.
+    streamLevel = 0; streamGood = 0;
+    [300, 1200, 3000].forEach((t) => setTimeout(applyStreamLevel, t));
+    startAdaptLoop();
   }
   if (pc && pc.signalingState !== 'closed' && !(maybeStartStream as any)._tracked) {
     (maybeStartStream as any)._tracked = true;
     const has = pc.getSenders?.().some((x: any) => x.track?.kind === 'video');
     if (!has) {
       S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
+      streamLevel = 0; streamGood = 0;
+      [300, 1200].forEach((t) => setTimeout(applyStreamLevel, t));
+      startAdaptLoop();
       if (pc.localDescription && ws?.readyState === 1) {
         pc.createOffer().then(async (o: any) => {
+          o.sdp = preferH264(o.sdp);
           await pc.setLocalDescription(o);
           ws.send(JSON.stringify({ type: 'sdp', sdp: pc.localDescription }));
         }).catch(() => {});
@@ -588,6 +654,8 @@ function maybeStartStream() {
   }
 }
 function stopHost() {
+  clearInterval(adaptTimer); clearInterval(drawTimer);
+  try { activeCall?.close(); } catch {}
   S.stream?.getTracks?.().forEach((t: any) => t.stop());
   streamStarted = false; (maybeStartStream as any)._called = false;
   $('hostFrame').src = 'about:blank';
