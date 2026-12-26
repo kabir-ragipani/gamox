@@ -17,6 +17,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         tv: resolve(__dirname, 'apps/tv/index.html'),
         controller: resolve(__dirname, 'apps/controller/index.html'),
+        lab: resolve(__dirname, 'apps/tv/lab.html'),
       },
     },
   },

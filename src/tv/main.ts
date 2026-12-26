@@ -2,7 +2,7 @@ import { decodeState } from '../shared/protocol';
 import { ICE_CONFIG } from '../shared/ice';
 import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.12';
+const GAMOX_VERSION = '2026-12-26.13';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -254,6 +254,8 @@ let ws: any = null,
   zeroed = false,
   pausedByFailsafe = false;
 let relay: Relay | null = null;
+let sessionEpoch = 0, lastHeartbeatAt = 0, heartbeatStill = false;
+function resetSessionSeq() { lastSeq = -1; sessionEpoch++; (S as any).sessionEpoch = sessionEpoch; }
 function relaySend(m: any, qos: 0 | 1 = 0) { try { relay?.send(m, qos); } catch {} }
 async function startRelay(roomSecret: string) {
   try { relay?.close(); } catch {}
@@ -265,6 +267,7 @@ function onRelayMessage(m: any) {
   if (!m) return;
   // Internet relay fallback (hotspot/AP-isolation): phone could not ICE.
   if (m.k === 'hello') {
+    if (!S.connected) resetSessionSeq(); // rescan: phone seq restarts at 0
     S.sessionMode = m.host ? 'host' : 'tv';
     relaySend({ k: 'ack', mode: S.mode }, 1);
     if (!S.connected) { tvStatus('Phone connected via internet ✓'); markConnected('internet-relay'); }
@@ -274,6 +277,7 @@ function onRelayMessage(m: any) {
   } else if (m.k === 'event') applyEvent(m.event, 'internet-relay');
   else if (m.k === 'ping') relaySend({ k: 'pong', t: m.t });
   else if (m.k === 'stage') { setStreamStage(m.stage); armStreamTimeout(); }
+  else if (m.k === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
   else if (m.k === 'stats') { S.stats = m; updateDebug(); }
 }
 const basePath = location.pathname.replace(/apps\/tv\/?(index\.html)?$/, '');
@@ -371,7 +375,7 @@ function openPairing(mode: any = 'tv') {
       startRelay(m.code + ':' + m.token);
       showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, m.code);
     }
-    if (m.type === 'phone-joined') {
+    if (m.type === 'phone-joined') { resetSessionSeq();
       $('pairStatus').innerHTML = '<span class="ok">Phone joined — connecting…</span>';
       setupPC();
       setTimeout(() => {
@@ -399,6 +403,7 @@ function openPairing(mode: any = 'tv') {
     }
     if (m.type === 'ws-event') applyEvent(m.event, 'websocket-fallback');
     if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
+    if (m.type === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
     if (m.type === 'stats') {
       S.stats = m;
       updateDebug();
@@ -431,6 +436,7 @@ function startPeerHost() {
     // Newest scan always wins. Rejecting it while a stale conn still looked
     // open trapped rescans in a Reconnecting loop. QR possession = pairing.
     const oldConn = peerConn;
+    resetSessionSeq(); // newest scan = new epoch, seq restarts
     peerConn = conn; // assign first: old conn's close must not read as disconnect
     if (oldConn && oldConn !== conn) { try { oldConn.close(); } catch {} }
     conn.on('open', () => { try { conn.send({ type: 'hello-ack', mode: S.mode }); } catch {} markConnected('webrtc-peerjs'); });
@@ -450,6 +456,7 @@ function startPeerHost() {
         applyState(decodeState(new Uint8Array(m.data).buffer), 'webrtc-peerjs');
       else if (m.type === 'hello') { S.sessionMode = m.host ? 'host' : 'tv'; try { conn.send({ type: 'hello-ack', mode: S.mode }); } catch {} }
       else if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
+      else if (m.type === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
       else if (m.type === 'event') applyEvent(m.event, 'webrtc-peerjs');
       else if (m.type === 'ping') conn.send({ type: 'pong', t: m.t });
       else if (m.type === 'stats') {
@@ -562,7 +569,25 @@ function applyEvent(e: any, t: any) {
   if (e.action === 'diagnostics' && e.down) { toGame({ type: 'toggle-diag' }); $('debugHud').classList.toggle('show'); return; }
   if (S.gameOpen) toGame({ type: 'input-event', event: e });
 }
+function isTvDevice() {
+  const nav: any = navigator;
+  return /BRAVIA|Android TV|Google TV|SmartTV|Tizen|webOS|HbbTV/i.test(nav.userAgent || '') ||
+    (nav.deviceMemory !== undefined && nav.deviceMemory <= 2 && /Android/i.test(nav.userAgent || ''));
+}
 function seedTvPreset() {
+  if (!isTvDevice()) {
+    // Laptop/desktop (Claude Phase 2): do NOT force the weak-TV low preset.
+    // Only keep the steering-assist fix + sound defaults.
+    try {
+      const key = 'strada-passo-sera-1';
+      const prefs = JSON.parse(localStorage.getItem(key) || '{}');
+      prefs.assist = 1; prefs.muted = false;
+      if (prefs.sfx === undefined) prefs.sfx = 0.8;
+      if (prefs.music === undefined) prefs.music = true;
+      localStorage.setItem(key, JSON.stringify(prefs));
+    } catch {}
+    return;
+  }
   // v3 CPU preset (Kabir round 3: 14 FPS at 397x224 = CPU-bound, clarity
   // destroyed for nothing). Attack CPU: Dry weather (no rain/wet reflections),
   // Afternoon sky, traffic OFF, motion blur OFF, minimal instruments (no map
@@ -676,7 +701,12 @@ function showStream(stream: any) {
       decoded, dropped: q.droppedVideoFrames || 0, tvFps };
     try { peerConn?.send({ type: 'stream-stats', tvFps }); } catch {} relaySend({ k: 'stream-stats', tvFps });
     const advancing = v.currentTime > lastT + 0.05 && decoded > lastDecoded;
-    if (advancing) { frozenSince = 0; renegotiated = false; S.lastInputAt = performance.now(); if (!S.connected) setPhoneStatus(true); }
+    // Still-scene aware (Claude Phase 1): menu/grid/paused legitimately
+    // produces few frames. Phone heartbeat + still flag = alive, not frozen.
+    const heartbeatAlive = performance.now() - lastHeartbeatAt < 5000;
+    const stillAlive = heartbeatAlive && heartbeatStill && decoded > 0 && v.readyState >= 2;
+    (S.streamStats as any).stillAlive = stillAlive;
+    if (advancing || stillAlive) { frozenSince = 0; renegotiated = false; S.lastInputAt = performance.now(); if (!S.connected) setPhoneStatus(true); }
     else if (S.gameOpen && v.readyState >= 2) {
       if (!frozenSince) frozenSince = performance.now();
       const frozenMs = performance.now() - frozenSince;
@@ -781,13 +811,14 @@ function setupPC() {
     const ch = e.channel;
     ch.binaryType = 'arraybuffer';
     if (ch.label === 'events') (window as any).__tvEventCh = ch;
-    ch.onopen = () => markConnected('webrtc');
+    ch.onopen = () => { if (ch.label === 'events') resetSessionSeq(); markConnected('webrtc'); };
     ch.onmessage = (ev: any) => {
       if (ev.data instanceof ArrayBuffer) applyState(decodeState(ev.data), 'webrtc');
       else {
         const m = JSON.parse(ev.data);
         if (m.type === 'event') applyEvent(m.event, 'webrtc');
         if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
+        if (m.type === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
         if (m.type === 'ping') ch.send(JSON.stringify({ type: 'pong', t: m.t }));
       }
     };
@@ -832,6 +863,8 @@ window.__gamoxHome = {
   move,
   launchGame,
   closeGame,
+  applyState,
+  resetSessionSeq,
   focused: () => focused?.dataset.game || focused?.dataset.action || focused?.textContent?.trim(),
 };
 // Long-press must never open Chrome's context menu on the TV hub.

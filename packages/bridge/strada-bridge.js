@@ -29,8 +29,13 @@
       window.AudioContext = Wrapped; window.webkitAudioContext = Wrapped;
     }
   } catch (e) {}
+  var audioUnlocked = false;
   function unlockAudio() {
+    // Once only (Claude Phase 2): applyState runs ~60Hz; iterating contexts
+    // every packet is waste. Re-arm only if a context suspends again.
+    if (audioUnlocked && audioCtxs.every(function (c) { return c.state === 'running'; })) return;
     audioCtxs.forEach(function (c) { if (c.state === 'suspended') c.resume().catch(function () {}); });
+    audioUnlocked = audioCtxs.length > 0;
     document.querySelectorAll('audio').forEach(function (a) { if (a.paused && a.dataset.gamoxWanted) a.play().catch(function () {}); });
   }
   function audioState() { return audioCtxs.length ? audioCtxs.map(function (c) { return c.state; }).join(',') : 'none'; }
@@ -99,6 +104,13 @@
     else if (m.type === 'resume') { if (menuOpen()) pulse(1); }
     else if (m.type === 'toggle-diag') toggleDiag();
     else if (m.type === 'unlock-audio') unlockAudio();
+    else if (m.type === 'keepalive') {
+      // Still-scene keepalive (Claude Phase 1): menu/grid stops redrawing,
+      // so captureStream emits 0 frames and the TV looks blank/frozen.
+      // A resize nudge forces the game to redraw one frame; only when the
+      // scene is actually still (menu open) to avoid thrashing gameplay.
+      if (menuOpen()) window.dispatchEvent(new Event('resize'));
+    }
   });
 
   // GAMOX does not run Strada's private-drive server: hide that menu row

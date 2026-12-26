@@ -128,7 +128,7 @@ async function startRelay() {
   relay = new Relay(topic, 'phone', (m: any) => {
     if (m.k === 'ack') { if (!S.connected) markConnected('internet-relay'); }
     else if (m.k === 'pong') onPong(m.t);
-    else if (m.k === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
+    else if (m.k === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
     else if (m.k === 'stream-stats') tvStreamFps = m.tvFps;
     else if (m.k === 'stream-received') { streamAcked = true; setHostStage(3); }
   }, () => {
@@ -282,7 +282,7 @@ function setupPC() {
     const m = JSON.parse(ev.data);
     if (m.type === 'pong') onPong(m.t);
     if (m.type === 'stream-stats') tvStreamFps = m.tvFps;
-    if (m.type === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
+    if (m.type === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
     if (m.type === 'stream-received') { streamAcked = true; setHostStage(3); }
   };
   pc.onconnectionstatechange = () => { (S as any).pcState = pc.connectionState + '/' + pc.iceConnectionState;
@@ -352,7 +352,7 @@ function startPeer() {
     });
     conn.on('data', (m: any) => {
       if (m?.type === 'pong') onPong(m.t);
-      if (m?.type === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
+      if (m?.type === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
       if (m?.type === 'stream-stats') tvStreamFps = m.tvFps;
       if (m?.type === 'stream-received') { streamAcked = true; setHostStage(3); }
     });
@@ -655,9 +655,15 @@ let streamAcked = false;
 let hostStreamStarting = false;
 let tvStreamFps = 0;
 let streamLevel = STREAM_START_LEVEL, streamGood = 0, activeCall: any = null, adaptTimer: any = null;
-let captureW = 0;
-function applyStreamLevel() {
+let captureW = 0, captureH = 0, streamStartedAt = 0, callGen = 0, keepaliveTimer: any = null, heartbeatTimer: any = null;
+function applyStreamLevel(): boolean {
   const lvl = STREAM_LADDER[streamLevel];
+  // Recompute scale from canvas HEIGHT each time (Claude Phase 2): canvas
+  // size changes with phone rotation/preset; width-based scale went stale.
+  const frameCanvas = $('hostFrame').contentDocument?.getElementById('world') as any;
+  if (frameCanvas?.height > 100) { captureW = frameCanvas.width; captureH = frameCanvas.height; }
+  const scale = Math.max(1, (captureH || lvl.h) / lvl.h);
+  let applied = false;
   const pcs = [activeCall?.peerConnection, pc].filter(Boolean);
   for (const conn of pcs) {
     try {
@@ -665,13 +671,32 @@ function applyStreamLevel() {
       if (!sender) continue;
       const params = sender.getParameters();
       params.encodings = [{ maxBitrate: lvl.bitrate, maxFramerate: 30,
-        scaleResolutionDownBy: Math.max(1, (captureW || lvl.w) / lvl.w) }];
+        scaleResolutionDownBy: scale }];
       params.degradationPreference = 'maintain-framerate';
-      sender.setParameters(params).catch(() => {});
+      sender.setParameters(params).then(() => {
+        // Verify caps actually stuck (some browsers silently ignore until
+        // connected); record for QA, retry loop below re-applies if not.
+        const enc = sender.getParameters().encodings?.[0] || {};
+        (S as any).streamCaps = { maxBitrate: enc.maxBitrate, scale: enc.scaleResolutionDownBy };
+        (S as any).streamCapsVerified = enc.maxBitrate === lvl.bitrate;
+      }).catch(() => {});
+      applied = true;
     } catch {}
   }
   (S as any).streamLevel = streamLevel;
-  console.info('[gamox-stream] level', streamLevel, lvl.w + 'x' + lvl.h, lvl.bitrate);
+  console.info('[gamox-stream] level', streamLevel, lvl.w + 'x' + lvl.h, lvl.bitrate, 'scale', scale.toFixed(2));
+  return applied;
+}
+function applyStreamLevelSoon() {
+  // Sender may not exist / caps may not stick until ICE connected: retry
+  // with verification for ~6s instead of fire-and-forget timeouts.
+  let n = 0;
+  const tick = () => {
+    const ok = applyStreamLevel();
+    if ((ok && (S as any).streamCapsVerified) || ++n > 12) return;
+    setTimeout(tick, 500);
+  };
+  tick();
 }
 function startAdaptLoop() {
   clearInterval(adaptTimer);
@@ -695,8 +720,9 @@ function startAdaptLoop() {
       const dLost = Math.max(0, lost - prevLost), dSent = Math.max(0, sent - prevSent);
       prevLost = lost; prevSent = sent;
       const lossRatio = dSent + dLost > 20 ? dLost / (dSent + dLost) : 0;
+      const grace = performance.now() - streamStartedAt < 8000 || !!(S as any).hostMenuOpen;
       const next = nextStreamLevel(streamLevel, streamGood,
-        { fps, lossRatio, tvFps: tvStreamFps, qualityLimitation: qlr });
+        { fps, lossRatio, tvFps: tvStreamFps, qualityLimitation: qlr, grace });
       if (next.level !== streamLevel) { streamLevel = next.level; applyStreamLevel(); }
       streamGood = next.goodStreak;
     } catch {}
@@ -719,11 +745,12 @@ async function startHostStreamInner() {
         // (preserveDrawingBuffer=false) read back blank outside the render
         // frame -> TV showed a blank screen while sound played on phone.
         // Encoder scales down via scaleResolutionDownBy (applyStreamLevel).
-        captureW = canvas.width;
+        captureW = canvas.width; captureH = canvas.height;
         const stream = canvas.captureStream(30);
         const track = stream.getVideoTracks()[0];
         try { track.contentHint = 'motion'; } catch {}
-        S.stream = stream; streamStarted = true;
+        S.stream = stream; streamStarted = true; streamStartedAt = performance.now();
+        startKeepalive(track);
         setHostStage(2);
         (S as any).captureSize = [canvas.width, canvas.height];
         if (S.connected) setStatus('Connected', 'on');
@@ -735,27 +762,57 @@ async function startHostStreamInner() {
   }
   toast('Speed GAMOX is taking long to start — check Wi-Fi');
 }
+function startKeepalive(track: any) {
+  // Phase 1 no-blank: still scenes (menu/grid/paused) stop redrawing, so
+  // captureStream emits nothing and TV freezes/blanks. requestFrame forces
+  // capture of the current canvas; bridge resize nudge redraws menu scene.
+  // Heartbeat tells TV watchdog 'still but alive' vs real freeze.
+  clearInterval(keepaliveTimer); clearInterval(heartbeatTimer);
+  keepaliveTimer = setInterval(() => {
+    try { track.requestFrame?.(); } catch {}
+    if ((S as any).hostMenuOpen) hostPost({ type: 'keepalive' });
+  }, 400);
+  const beat = () => {
+    const m = { type: 'stream-heartbeat', still: !!(S as any).hostMenuOpen };
+    try { if (peerConn?.open) peerConn.send(m); } catch {}
+    try { if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify(m)); } catch {}
+    relaySend({ k: 'stream-heartbeat', still: m.still });
+  };
+  beat(); heartbeatTimer = setInterval(beat, 2000);
+}
 function maybeStartStream() {
   if (!S.host || !S.stream) return;
   const peerId = q.get('peer');
-  if (peerId && peerObj && (peerConn?.open || S.connected) && !(maybeStartStream as any)._called) {
-    (maybeStartStream as any)._called = true;
+  if (peerId && peerObj && (peerConn?.open || S.connected)) {
+    if (activeCall && !streamAcked) return; // one call in flight (Phase 2)
+    if (activeCall && streamAcked) return; // already streaming: never stack
+    // Generation guard: every (re)dial closes the previous call first and
+    // stale callbacks from older generations cannot clear the live call.
+    const gen = ++callGen;
+    try { activeCall?.close(); } catch {}
     streamAcked = false;
     const call = peerObj.call(peerId, S.stream, { sdpTransform: preferH264 });
     activeCall = call;
-    call?.on?.('error', () => { (maybeStartStream as any)._called = false; });
-    call?.on?.('close', () => { (maybeStartStream as any)._called = false; });
+    (S as any).callGen = gen;
+    const dead = () => { if (gen === callGen && activeCall === call) activeCall = null; };
+    call?.on?.('error', dead);
+    call?.on?.('close', dead);
+    try {
+      const conn = call?.peerConnection;
+      conn?.addEventListener?.('connectionstatechange', () => {
+        if (gen === callGen && conn.connectionState === 'connected') applyStreamLevelSoon();
+      });
+    } catch {}
     setTimeout(() => {
-      // No TV ack = call never landed (SDP/ICE): close and let retry re-call.
-      if (!streamAcked && activeCall === call) {
+      // No TV ack = call never landed (SDP/ICE): close and re-dial once.
+      if (gen === callGen && !streamAcked && activeCall === call) {
         try { call.close(); } catch {}
-        (maybeStartStream as any)._called = false;
+        activeCall = null;
         maybeStartStream();
       }
     }, 9000);
-    // Start at 480p maintain-framerate — smoothness over clarity.
     streamLevel = STREAM_START_LEVEL; streamGood = 0;
-    [300, 1200, 3000].forEach((t) => setTimeout(applyStreamLevel, t));
+    applyStreamLevelSoon();
     startAdaptLoop();
   }
   if (pc && pc.signalingState !== 'closed' && !(maybeStartStream as any)._tracked) {
@@ -765,7 +822,7 @@ function maybeStartStream() {
       setHostStage(2);
       S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
       streamLevel = STREAM_START_LEVEL; streamGood = 0;
-      [300, 1200].forEach((t) => setTimeout(applyStreamLevel, t));
+      applyStreamLevelSoon();
       startAdaptLoop();
       if (pc.localDescription && ws?.readyState === 1) {
         pc.createOffer().then(async (o: any) => {
@@ -778,13 +835,24 @@ function maybeStartStream() {
   }
 }
 function stopHost() {
-  clearInterval(adaptTimer);
+  // Full reset (Claude Phase 2): every timer/flag/call from this session
+  // dies here, so a rescan starts clean instead of inheriting stale state.
+  callGen++;
+  clearInterval(adaptTimer); adaptTimer = null;
+  clearInterval(keepaliveTimer); keepaliveTimer = null;
+  clearInterval(heartbeatTimer); heartbeatTimer = null;
   try { activeCall?.close(); } catch {}
+  activeCall = null;
   S.stream?.getTracks?.().forEach((t: any) => t.stop());
-  streamStarted = false; (maybeStartStream as any)._called = false;
+  S.stream = null; streamStarted = false; streamAcked = false;
+  hostGameStarted = false; S.hostReady = false;
+  streamLevel = STREAM_START_LEVEL; streamGood = 0; tvStreamFps = 0;
+  captureW = 0; captureH = 0; streamStartedAt = 0;
+  (maybeStartStream as any)._tracked = false;
+  (S as any).streamCapsVerified = false;
   $('hostFrame').src = 'about:blank';
   document.body.classList.remove('host');
-  const hb = $('hostLoading'); if (hb) hb.hidden = true; hostStage = -1; streamAcked = false;
+  const hb = $('hostLoading'); if (hb) hb.hidden = true; hostStage = -1;
   toast('Exited — scan the TV QR again to play');
 }
 let hostGameStarted = false;
@@ -807,7 +875,7 @@ if (q.get('host') === '1') {
   addEventListener('message', (ev: any) => {
     const m = ev.data; if (!m || m.gamox !== 1) return;
     if (m.type === 'game-ready') { S.hostReady = true; if (S.connected) setStatus('Connected', 'on'); setHostStage(2); startHostStream(); }
-    if (m.type === 'game-status') S.streamStats = m;
+    if (m.type === 'game-status') { S.streamStats = m; (S as any).hostMenuOpen = !!m.menuOpen; }
   });
   // retry stream call until TV receives it (call can race conn/game load)
   setInterval(() => { if (!hostGameStarted) return; if (!streamStarted) startHostStream(); else if (!streamAcked) maybeStartStream(); }, 4000);

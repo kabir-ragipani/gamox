@@ -17,16 +17,19 @@ export interface StreamSample {
   lossRatio?: number; // 0..1 packets lost in interval
   tvFps?: number; // TV decoded fps (0/undefined = unknown)
   qualityLimitation?: string; // 'cpu' | 'bandwidth' | 'none'
+  grace?: boolean; // first ~8s / still scene: ignore fps-based drops
 }
 export function nextStreamLevel(
   level: number,
   goodStreak: number,
   s: StreamSample,
 ): { level: number; goodStreak: number } {
+  // Grace (Claude Phase 2): still menu/grid scenes encode ~0 fps by design;
+  // dropping the ladder for that punishes the first seconds of every session.
   const bad =
     (s.lossRatio ?? 0) > 0.05 ||
-    (s.fps !== undefined && s.fps > 0 && s.fps < 20) ||
-    (s.tvFps !== undefined && s.tvFps > 0 && s.tvFps < 20) ||
+    (!s.grace && s.fps !== undefined && s.fps > 0 && s.fps < 20) ||
+    (!s.grace && s.tvFps !== undefined && s.tvFps > 0 && s.tvFps < 20) ||
     s.qualityLimitation === 'cpu' ||
     s.qualityLimitation === 'bandwidth';
   if (bad) return { level: Math.max(0, level - 1), goodStreak: 0 };

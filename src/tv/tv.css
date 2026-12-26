@@ -874,3 +874,5 @@ body.playing .aurora,body.playing .hero-art,body.playing .hero::after,body.playi
 body.playing .wordmark,body.playing .play,body.playing .play::after,body.playing .step .num,
 body.playing .dot{animation-play-state:paused!important}
 body.playing .aurora{display:none}
+/* Claude Phase 2: homepage fully out of the compositor while playing */
+body.playing main,body.playing .topbar,body.playing #ambient,body.playing #focusGlow{display:none!important}

@@ -12,6 +12,11 @@ describe('stream ladder', () => {
     for (let i = 0; i < 3; i++) r = nextStreamLevel(r.level, r.goodStreak, { fps: 30, lossRatio: 0, tvFps: 30 });
     expect(r.level).toBe(1);
   });
+  it('grace period ignores still-scene fps drops, not loss', () => {
+    expect(nextStreamLevel(1, 0, { fps: 2, tvFps: 2, grace: true }).level).toBe(1);
+    expect(nextStreamLevel(1, 0, { fps: 2, tvFps: 2 }).level).toBe(0);
+    expect(nextStreamLevel(1, 0, { lossRatio: 0.2, grace: true }).level).toBe(0);
+  });
   it('prefers H264, drops VP9/AV1', () => {
     const sdp = ['m=video 9 UDP/TLS/RTP/SAVPF 96 97 98 99 100 101 102',
       'a=rtpmap:96 VP8/90000', 'a=rtpmap:97 rtx/90000', 'a=fmtp:97 apt=96',
