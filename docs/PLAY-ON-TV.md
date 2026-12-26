@@ -1,4 +1,4 @@
-# Play GAMOX Strada on your TV — exact steps
+# Play GAMOX Speed GAMOX on your TV — exact steps
 
 You need: Sony Bravia 3 65-inch (Google TV) — any TV size works, homepage auto-scales to the TV browser resolution + phone, same home Wi-Fi. No app, no
 account, no laptop for hosted mode.
@@ -8,13 +8,13 @@ account, no laptop for hosted mode.
 1. On the TV, open the browser and go to the GAMOX hosted address given in
    the README (GitHub Pages).
 2. Browse with the TV remote (arrows + OK). Two ways to play:
-   - **Smooth — Phone Host (RECOMMENDED):** Strada runs on your phone
+   - **Smooth — Phone Host (RECOMMENDED):** Speed GAMOX runs on your phone
      (much stronger GPU than the Bravia) and streams video to the TV.
      Clear picture + smooth. Sound plays on the phone.
-   - **TV Host:** Strada runs on the Bravia itself, phone is only the
+   - **TV Host:** Speed GAMOX runs on the Bravia itself, phone is only the
      controller. On Bravia-class TVs this is ~10-14 FPS (CPU limit).
 3. Scan the QR code with your phone camera. The phone opens the GAMOX
-   Strada console in Chrome — rotate it to landscape, tap ⛶ fullscreen.
+   Speed GAMOX console in Chrome — rotate it to landscape, tap ⛶ fullscreen.
    In Phone Host the game appears behind the controls on the phone and
    full screen on the TV.
 4. The game is fully inside GAMOX (74 files) and downloads to the device
@@ -36,7 +36,7 @@ cd gamox && npm install && npm start
 
 The server prints the exact TV address, e.g.
 `http://192.168.1.20:8080/apps/tv/` — open that in the TV browser, press
-Play Strada, scan the QR. Local mode signals over your LAN only
+Play Speed GAMOX, scan the QR. Local mode signals over your LAN only
 (WebRTC DataChannel with WebSocket fallback).
 
 ## If something does not work on the Bravia
@@ -72,10 +72,10 @@ Play Strada, scan the QR. Local mode signals over your LAN only
 Steering wheel (drag) or tilt · accelerator + brake analog pedals ·
 handbrake · camera · pause · recover · cruise · photo · sound/music ·
 gear −/+ (Paddles mode) · look left/right/rear · menu D-pad + OK + Back ·
-Exit to GAMOX. Every button is a real Strada control — no dead buttons.
+Exit to GAMOX. Every button is a real Speed GAMOX control — no dead buttons.
 
 ## Performance + clean UI (2026-12-26)
-- **Play Strada** (recommended): the phone powers the game and streams it to
+- **Play Speed GAMOX** (recommended): the phone powers the game and streams it to
   the TV; the phone screen shows ONLY the clean controller — the game is
   only on the TV. **Play on TV**: the Bravia renders the game itself.
 - Nothing downloads when you open GAMOX. The game downloads only after you

@@ -554,7 +554,7 @@ async function startHostStream() {
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  toast('Strada is taking long to start — check Wi-Fi');
+  toast('Speed GAMOX is taking long to start — check Wi-Fi');
 }
 function maybeStartStream() {
   if (!S.host || !S.stream) return;
@@ -600,7 +600,7 @@ let hostGameStarted = false;
 function startHostGame() {
   if (hostGameStarted || !S.host) return;
   hostGameStarted = true;
-  setStatus('Connected — loading Strada…', 'on');
+  setStatus('Connected — loading Speed GAMOX…', 'on');
   seedPhonePreset();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
     navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});

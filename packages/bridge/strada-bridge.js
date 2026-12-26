@@ -16,6 +16,24 @@
     connected: true, mapping: 'standard', timestamp: performance.now(),
     axes: [0, 0, 0, 0], buttons: buttons, vibrationActuator: null,
   };
+  // Audio unlock (Kabir: no sound on laptop). Game runs in an iframe with no
+  // click inside it, so Chrome autoplay policy can leave its AudioContext
+  // suspended. Capture contexts the game creates and resume them on the
+  // first phone input / hub message (user already clicked Play on TV).
+  var audioCtxs = [];
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      var Wrapped = function () { var c = new AC(...arguments); audioCtxs.push(c); return c; };
+      Wrapped.prototype = AC.prototype;
+      window.AudioContext = Wrapped; window.webkitAudioContext = Wrapped;
+    }
+  } catch (e) {}
+  function unlockAudio() {
+    audioCtxs.forEach(function (c) { if (c.state === 'suspended') c.resume().catch(function () {}); });
+    document.querySelectorAll('audio').forEach(function (a) { if (a.paused && a.dataset.gamoxWanted) a.play().catch(function () {}); });
+  }
+  function audioState() { return audioCtxs.length ? audioCtxs.map(function (c) { return c.state; }).join(',') : 'none'; }
   var realGetGamepads = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : null;
   try {
     Object.defineProperty(navigator, 'getGamepads', {
@@ -29,6 +47,7 @@
   var lastInputAt = 0, packets = 0, events = [];
   function setBtn(i, v) { buttons[i].value = v; buttons[i].pressed = v > 0.52; buttons[i].touched = v > 0; }
   function applyState(s) {
+    unlockAudio();
     state = s; lastInputAt = performance.now(); packets++;
     pad.timestamp = performance.now();
     pad.axes[0] = s.steer; pad.axes[2] = s.look || ((s.buttons & B.lookRight) ? 1 : (s.buttons & B.lookLeft) ? -1 : 0);
@@ -53,6 +72,7 @@
     });
   }
   function applyEvent(e) {
+    unlockAudio();
     events.push(e);
     if (e.action === 'handbrake') { setBtn(0, e.down ? 1 : 0); return; }
     if (!e.down) return;
@@ -78,6 +98,7 @@
     else if (m.type === 'auto-pause') { zero(); if (!menuOpen()) { pulse(9); setTimeout(function(){ if(!menuOpen()) pulse(9); }, 600); } }
     else if (m.type === 'resume') { if (menuOpen()) pulse(1); }
     else if (m.type === 'toggle-diag') toggleDiag();
+    else if (m.type === 'unlock-audio') unlockAudio();
   });
 
   // GAMOX does not run Strada's private-drive server: hide that menu row
@@ -175,9 +196,9 @@
   window.__gamoxBridge = {
     pad: pad, applyState: applyState, applyEvent: applyEvent, zero: zero,
     menuOpen: menuOpen,
-    stats: function () { return { packets: packets, events: events.length, state: state, lastInputAt: lastInputAt, fps: fps, renderLevel: level, renderScale: LEVELS[level] }; },
+    stats: function () { return { packets: packets, events: events.length, state: state, lastInputAt: lastInputAt, fps: fps, audio: audioState(), renderLevel: level, renderScale: LEVELS[level] }; },
     setLevel: function (i) { level = Math.max(0, Math.min(LEVELS.length - 1, i)); applyLevel(); },
-    toggleDiag: toggleDiag,
+    toggleDiag: toggleDiag, unlockAudio: unlockAudio, audioState: audioState,
   };
   parent.postMessage({ gamox: 1, type: 'bridge-ready' }, '*');
 })();

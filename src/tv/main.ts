@@ -1,6 +1,6 @@
 import { decodeState } from '../shared/protocol';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.3';
+const GAMOX_VERSION = '2026-12-26.4';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -21,7 +21,7 @@ $('metaPhone').innerHTML = I.phone + 'Phone steering console';
 const GAMES = [
   {
     id: 'strada',
-    title: 'Strada',
+    title: 'Speed GAMOX',
     art: '../../assets/covers/strada.webp',
     genre: 'Driving',
     players: '1 player',
@@ -103,6 +103,7 @@ function tick() {
 }
 tick();
 setInterval(tick, 15000);
+try{$('setVersion').textContent='GAMOX '+GAMOX_VERSION;$('setMode').textContent=localStorage.getItem('gamox:mode')==='host'?'Smooth (phone powers)':'TV renders';$('setDiag').textContent=localStorage.getItem('gamox:diag')==='on'?'On':'Off';}catch{}
 let toastTimer: any;
 function toast(m: any) {
   const t = $('toast');
@@ -205,13 +206,16 @@ function activate(el: any) {
   else if (a === 'play-strada' || (a === 'game' && el.dataset.game === 'strada')) openPairing('tv');
   else if (a === 'game') {
     const g = GAMES.find((x) => x.id === el.dataset.game);
-    toast(`${g?.title} is coming soon to GAMOX — Strada is first.`);
+    toast(`${g?.title} is coming soon to GAMOX — Speed GAMOX is first.`);
   } else if (a === 'nav') {
     const t = el.dataset.target;
     if (t === 'settings') openOverlay('settingsOverlay');
     else document.querySelector(t)?.scrollIntoView({ behavior: 'smooth' });
-  } else if (a === 'see-all') toast('More games are coming to GAMOX. Strada is playable first.');
+  } else if (a === 'see-all') toast('More games are coming to GAMOX. Speed GAMOX is playable first.');
   else if (a === 'close-pair' || a === 'close-settings') closeOverlays();
+  else if (a === 'set-mode') { const m = localStorage.getItem('gamox:mode') === 'host' ? 'tv' : 'host'; localStorage.setItem('gamox:mode', m); $('setMode').textContent = m === 'host' ? 'Smooth (phone powers)' : 'TV renders'; toast(m === 'host' ? 'Smooth mode will be used next launch' : 'TV mode will be used next launch'); }
+  else if (a === 'set-diag') { const on = localStorage.getItem('gamox:diag') !== 'on'; localStorage.setItem('gamox:diag', on ? 'on' : 'off'); $('setDiag').textContent = on ? 'On' : 'Off'; }
+  else if (a === 'set-retry') { closeOverlays(); openPairing((localStorage.getItem('gamox:mode') as any) || 'tv'); }
 }
 const S = (window.__gamox = {
   connected: false,
@@ -250,7 +254,7 @@ const controllerBase = `${location.origin}${basePath}apps/controller/`;
 function setPhoneStatus(c: any) {
   S.connected = c;
   $('phoneTitle').textContent = c ? 'Phone connected' : 'Phone not connected';
-  $('phoneSub').textContent = c ? 'Strada steering console' : 'Scan on game to play';
+  $('phoneSub').textContent = c ? 'Speed GAMOX steering console' : 'Scan on game to play';
   $('phoneDot').style.background = c ? 'var(--green)' : '#FFD23D';
   $('phoneDot').style.boxShadow = c ? '0 0 12px var(--green)' : '0 0 12px #FFD23D';
   $('diagConn').textContent = c
@@ -273,7 +277,7 @@ function openPairing(mode: any = 'tv') {
   $('pairSub').textContent = mode === 'host'
     ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi, no app.'
     : 'Scan with your phone — it becomes your steering console. Same Wi-Fi, no app.';
-  openOverlay('pairOverlay'); tvStatus('Starting Strada… creating room, downloading game…');
+  openOverlay('pairOverlay'); tvStatus('Starting Speed GAMOX… creating room, downloading game…');
   startGameDownload(); // download starts on Play, never on homepage visit
   localStorage.setItem('gamox:lastPlayed', 'strada');
   // ROOT-CAUSE FIX (Kabir 2026-12-26 stuck homepage): phone already connected
@@ -418,7 +422,7 @@ function markConnected(t: any) {
   if (S.mode === 'host' && !S.gameOpen) {
     document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
     $('streamOverlay').classList.add('open');
-    $('streamMsg').textContent = 'Phone connected ✓ — starting Strada…';
+    $('streamMsg').textContent = 'Phone connected ✓ — starting Speed GAMOX…';
     $('streamOverlay').requestFullscreen?.().catch(() => {});
     try { peerConn?.send({ type: 'request-stream' }); } catch {}
     armStreamTimeout();
@@ -494,8 +498,9 @@ function seedTvPreset() {
       Object.assign(prefs, {
         quality: 1, dynamic: true, frameLimit: 1, traffic: false,
         cinematic: false, fps: false, weather: 3, sky: 1, motion: false,
-        layout: 1, hands: false, rival: 2, vibration: false,
+        layout: 1, hands: false, rival: 2, vibration: false, muted: false,
       });
+      if (prefs.sfx === undefined) prefs.sfx = 0.8; if (prefs.music === undefined) prefs.music = true;
       localStorage.setItem(key, JSON.stringify(prefs));
       localStorage.setItem('gamox:stradaTvPreset', 'cpu-v4');
     }
@@ -512,7 +517,7 @@ function launchGame() {
   $('gameLoading').hidden = false;
   const t0 = performance.now();
   const stages: [number, string, number][] = [
-    [0, 'Phone connected ✓ — starting Strada…', 10],
+    [0, 'Phone connected ✓ — starting Speed GAMOX…', 10],
     [2500, 'Downloading the road, mountains and cars…', 30],
     [9000, 'Building the 24 km route…', 55],
     [20000, 'Still loading — TV is working, please wait…', 75],
@@ -533,6 +538,7 @@ function launchGame() {
   seedTvPreset();
   const f = $('gameFrame');
   f.src = `${basePath}games/strada/index.html`;
+  f.addEventListener('load', () => toGame({ type: 'unlock-audio' }));
   $('gameOverlay')
     .requestFullscreen?.()
     .catch(() => {});
@@ -697,12 +703,12 @@ const vs = $('versionStamp'); if (vs) vs.textContent = 'GAMOX ' + GAMOX_VERSION;
 navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
   if (e.data?.type === 'download-progress') {
     S.cacheHit = e.data.done; S.cacheTotal = e.data.total;
-    if (!S.gameOpen) tvStatus(`Downloading Strada… ${Math.round((e.data.done/e.data.total)*100)}% — scan QR with your phone`);
+    if (!S.gameOpen) tvStatus(`Downloading Speed GAMOX… ${Math.round((e.data.done/e.data.total)*100)}% — scan QR with your phone`);
     if (S.gameOpen && !S.gameReady) {
       const pct = Math.round((e.data.done / e.data.total) * 100);
       $('loadBar').style.width = Math.max(parseFloat($('loadBar').style.width) || 0, Math.min(92, pct)) + '%';
       if (!$('gameLoadMsg').dataset.fromGame)
-        $('gameLoadMsg').textContent = pct >= 100 ? 'Downloaded ✓ — starting Strada…' : `Downloading Strada… ${pct}%`;
+        $('gameLoadMsg').textContent = pct >= 100 ? 'Downloaded ✓ — starting Speed GAMOX…' : `Downloading Speed GAMOX… ${pct}%`;
     }
   }
 });

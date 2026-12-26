@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="../../assets/logo/gamox-logo.png">
-<title>GAMOX — Scan • Connect • Play</title>
+<title>GAMOX — Speed GAMOX · Scan • Connect • Play</title>
+<meta name="description" content="GAMOX TV games hub — play Speed GAMOX on your TV, phone is the steering console. Scan, connect, play. No app, no account.">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <script src="../../assets/vendor/qrcode.js"></script><script src="../../assets/vendor/peerjs.min.js"></script>
 <link rel="stylesheet" href="../../src/tv/tv.css"></head><body><canvas id="ambient" aria-hidden="true"></canvas><div id="focusGlow" aria-hidden="true"></div><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -12,10 +13,10 @@
 <div class="road-sign">DALLE ALPI<br>AL MARE<br><span class="km">24 KM</span><i></i></div>
 <svg width="0" height="0" style="position:absolute"><filter id="distress"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter></svg>
 <div class="hero-copy"><svg class="mountain" viewBox="0 0 420 70" fill="#fff"><path d="M0 68 L38 42 L58 54 L96 20 L116 38 L138 26 L176 2 L198 24 L216 12 L244 36 L262 22 L300 48 L326 30 L420 68 L372 68 L330 44 L302 62 L268 38 L238 60 L204 34 L176 58 L140 40 L104 62 L66 46 L34 64 Z"/></svg>
-<div class="game-title">STRADA</div><div class="flag"></div>
+<div class="game-title">SPEED<br>GAMOX</div><div class="flag"></div>
 <div class="tagline">One road. 24 km. Alpine lake to Italian coast.</div>
 <div class="meta"><span id="metaDriving"></span><span class="sep"></span><span id="metaPlayer"></span><span class="sep"></span><span id="metaPhone"></span></div>
-<div class="playrow"><button class="play focusable" id="playBtn" data-action="play-strada"><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12z"/></svg>Play Strada</button>
+<div class="playrow"><button class="play focusable" id="playBtn" data-action="play-strada"><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12z"/></svg>Play Speed GAMOX</button>
 <button class="play alt focusable" id="playTvBtn" data-action="play-host">Smooth mode (beta)</button></div>
 <p class="playhint">Game plays on your TV, phone is the steering console. Smooth mode lets your phone power the game (beta).</p></div></section>
 <main>
@@ -29,27 +30,31 @@
 <section id="racing"><div class="rowhead"><h2>Racing</h2><button class="seeall focusable" data-action="see-all">See all&nbsp; ›</button></div><div class="row wide" id="racingRow"></div></section>
 <footer><span class="wordmark">GAMO<span>X</span></span><span>|</span><span>Play Anywhere</span><span id="versionStamp" style="margin-left:auto;opacity:.55;font-size:14px"></span></footer></main>
 <div class="overlay" id="pairOverlay" role="dialog" aria-label="Pair phone"><div class="panel">
-<div><img class="logo" src="../../assets/logo/gamox-logo.png" alt="GAMOX — Scan Connect Play"><h2>Play Strada</h2>
+<div><img class="logo" src="../../assets/logo/gamox-logo.png" alt="GAMOX — Scan Connect Play"><h2>Play Speed GAMOX</h2>
 <p class="sub" id="pairSub">Scan the QR code with your phone camera.</p>
 <div class="status" id="pairStatus">Creating room…</div>
 <button class="closebtn focusable" id="pairClose" data-action="close-pair">← Back</button></div>
 <div><div id="qr"></div><div class="code" id="pairCode">----</div><p class="sub" style="text-align:center">Pairing code · expires in 5 minutes</p></div>
 </div></div>
 <div class="overlay" id="settingsOverlay" role="dialog" aria-label="Settings"><div class="panel settings-panel"><div>
-<h2>Settings</h2><p class="sub">GAMOX TV hub + phone console. Strada plays on this TV, controlled from your phone.</p>
+<h2>Settings</h2><p class="sub">GAMOX TV hub + phone console. Speed GAMOX plays on this TV, controlled from your phone.</p>
+<div class="setrow"><button class="setbtn focusable" data-action="set-mode">Graphics mode: <b id="setMode">TV renders</b></button>
+<button class="setbtn focusable" data-action="set-diag">Diagnostics: <b id="setDiag">Off</b></button>
+<button class="setbtn focusable" data-action="set-retry">Reconnect phone</button></div>
 <ul><li><b>Connection:</b> <span id="diagConn">phone not connected</span></li>
+<li><b>Version:</b> <span id="setVersion"></span></li>
 <li><b>Transport:</b> WebRTC DataChannel direct on Wi-Fi, WebSocket fallback (proven on localhost; Bravia test pending)</li>
 <li><b>Credits:</b> GAMOX logo &amp; palette by Kabir · Homepage design by Linen AI, implemented locally · Snow Rush / Passo Drift / Nova Bounce art from Kabir's own games · Strada — Passo Sera by Leonxlnx and Strada contributors (MIT licence, games/strada/LICENSE) · Three.js (MIT) · QR Code Generator by Kazuhiko Arase (MIT) · PeerJS (MIT, hosted signalling only)</li>
 <li><b>Privacy:</b> no accounts, no analytics, no tracking. Pairing rooms live in server memory only.</li></ul>
 <button class="closebtn focusable" data-action="close-settings">← Back</button></div></div></div>
-<div id="gameOverlay" role="dialog" aria-label="Strada game">
-<iframe id="gameFrame" title="Strada — Passo Sera" allow="fullscreen; autoplay; gamepad"></iframe>
+<div id="gameOverlay" role="dialog" aria-label="Speed GAMOX game">
+<iframe id="gameFrame" title="Speed GAMOX" allow="fullscreen; autoplay; gamepad"></iframe>
 <div id="gameLoading"><div><img src="../../assets/logo/gamox-logo.png" alt="GAMOX">
-<h2>STRADA</h2><p id="gameLoadMsg">Loading the 24 km road…</p>
+<h2>SPEED GAMOX</h2><p id="gameLoadMsg">Loading the 24 km road…</p>
 <div id="loadBarWrap"><div id="loadBar"></div></div><p id="loadElapsed" style="color:var(--muted);font-size:15px;margin-top:8px"></p>
 <p style="margin-top:16px;font-size:16px">Phone is your steering console · Pause button opens the game menu</p></div></div>
 <div id="streamOverlay"><video id="streamVideo" autoplay playsinline muted></video>
-<div id="streamWait"><img src="../../assets/logo/gamox-logo.png" alt="GAMOX"><h2>STRADA</h2><p id="streamMsg">Starting Strada…</p></div>
+<div id="streamWait"><img src="../../assets/logo/gamox-logo.png" alt="GAMOX"><h2>SPEED GAMOX</h2><p id="streamMsg">Starting Speed GAMOX…</p></div>
 </div>
 <div id="disconnectBanner">Phone disconnected — game paused safely.<br><span style="color:var(--muted);font-size:17px">Reconnect from your phone to resume, or press Back for GAMOX home.</span></div>
 <div id="debugHud"></div>

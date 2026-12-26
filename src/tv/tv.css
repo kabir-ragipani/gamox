@@ -839,3 +839,5 @@ body.ready .row .card:nth-child(4){animation-delay:.21s,0s}body.ready .row .card
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 body.ambient-css .aurora i{filter:blur(36px)}
 body.ambient-css .topbar,body.ambient-css .steps,body.ambient-css .play.alt{backdrop-filter:none}
+
+.setrow{display:flex;gap:14px;flex-wrap:wrap;margin:18px 0}.setbtn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:16px 22px;font-size:19px;cursor:pointer}.setbtn.focused{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(33,175,251,.35),0 10px 30px rgba(0,0,0,.4);transform:translateY(-2px)}.game-title{line-height:.92}

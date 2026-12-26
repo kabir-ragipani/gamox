@@ -19,9 +19,9 @@
 
 **GAMOX is a Netflix-style TV games hub that turns a smart TV into a game console and your phone into the game controller.** Browse browser games on the big screen with the TV remote, press Play, scan the QR code with your phone, and your phone instantly becomes a per-game controller in the phone browser — no app install, no account, no extra hardware. The game runs on the TV (Google TV, Android TV or any TV with a modern browser); controls travel phone-to-TV over your home Wi-Fi using a low-latency WebRTC DataChannel with WebSocket fallback. Think local, instant, couch gaming — a lightweight alternative to cloud gaming where the TV browser is the console and the phone in your pocket is the gamepad.
 
-![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with Strada racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
+![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with Speed GAMOX racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
 
-> **Project status:** Strada is integrated and playable end to end — press **Play Strada** on the TV hub, scan the QR code, and drive on the TV with the phone steering console (analog steering/pedals, handbrake, camera, pause menu). Real-TV validation on a Sony Bravia 3 is the next gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md). **Play hosted:** https://kabir-ragipani.github.io/gamox/
+> **Project status:** Speed GAMOX is integrated and playable end to end — press **Play Speed GAMOX** on the TV hub, scan the QR code, and drive on the TV with the phone steering console (analog steering/pedals, handbrake, camera, pause menu). Real-TV validation on a Sony Bravia 3 is the next gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md). **Play hosted:** https://kabir-ragipani.github.io/gamox/
 
 ## Table of contents
 
@@ -69,13 +69,13 @@ TV and phone just need to be on the **same Wi-Fi network**. Works on any modern 
 
 ## 📱 Smooth Phone Host mode
 
-Bravia-class TV CPUs render Strada at ~10–14 FPS. **Play Strada** runs the game on your phone (stronger GPU) and streams the video to the TV over WebRTC (720p30 target, same Wi-Fi) — the phone shows only the clean controller, the game is only on the TV. **Play on TV** remains for TVs that can render it. Nothing downloads on page visit: the game (74 files, ~92 MB, inside this repo) downloads only when Play is pressed, then stays cached on the device.
+Bravia-class TV CPUs render Speed GAMOX at ~10–14 FPS. **Play Speed GAMOX** runs the game on your phone (stronger GPU) and streams the video to the TV over WebRTC (720p30 target, same Wi-Fi) — the phone shows only the clean controller, the game is only on the TV. **Play on TV** remains for TVs that can render it. Nothing downloads on page visit: the game (74 files, ~92 MB, inside this repo) downloads only when Play is pressed, then stays cached on the device.
 
 ## Games lineup
 
 | Game | Genre | Players | Phone controller | Status |
 | --- | --- | --- | --- | --- |
-| **Strada** | Driving — one continuous 24 km road, alpine lake to Italian coast | 1 | Phone steering console | ✅ Playable |
+| **Speed GAMOX** | Driving — one continuous 24 km road, alpine lake to Italian coast | 1 | Phone steering console | ✅ Playable |
 | **Snow Rush** | Ski racing | 1 | Phone tilt controller | 🔜 Coming soon |
 | **Passo Drift** | Drift racing | 1 | Phone steering console | 🔜 Coming soon |
 | **Fast Drive** | Car racing | 1–2 | Phone touch controls | 🔜 Coming soon |
@@ -132,7 +132,7 @@ npm start
 Then:
 
 1. On the **TV browser**, open the LAN address the server prints, e.g. `http://<your-computer-LAN-IP>:8080/apps/tv/`. Or open the hosted hub on the TV: https://kabir-ragipani.github.io/gamox/ — see [docs/PLAY-ON-TV.md](docs/PLAY-ON-TV.md).
-2. Browse with the TV remote (arrow keys + OK) and press **Play Strada**.
+2. Browse with the TV remote (arrow keys + OK) and press **Play Speed GAMOX**.
 3. **Scan the QR code** with your phone camera — the phone controller opens in the browser and connects.
 4. Strada launches full screen on the TV. Drive from the phone console; disconnect the phone to see inputs zero and the game auto-pause, reconnect to resume.
 

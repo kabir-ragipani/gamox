@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+const exe='/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome';
+const b=await chromium.launch({executablePath:exe,args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await b.newContext({viewport:{width:960,height:540}}); const p=await ctx.newPage();
+const errs=[]; p.on('pageerror',e=>errs.push(''+e));
+await p.goto('http://127.0.0.1:8091/games/strada/index.html');
+await p.waitForTimeout(12000);
+console.log('before input audio:',await p.evaluate(()=>window.__gamoxBridge?.audioState()));
+await p.evaluate(()=>{window.__gamoxBridge.applyState({steer:0,throttle:1,brake:0,look:0,buttons:0});window.__gamoxBridge.unlockAudio();});
+await p.waitForTimeout(3000);
+console.log('after input audio:',await p.evaluate(()=>window.__gamoxBridge?.audioState()));
+console.log('prefs:',await p.evaluate(()=>localStorage.getItem('strada-passo-sera-1')));
+console.log('errors:',errs.slice(0,3));
+await p.screenshot({path:'/home/hatch/workspace/your_files/gamox-qa-shots/game-audio.png'});
+await b.close();
