@@ -1,71 +1,368 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GAMOX | Scan. Connect. Play</title>
-<meta name="description" content="GAMOX turns your TV into the console and your phone into the controller. Scan. Connect. Play — no app, no account.">
-<meta name="theme-color" content="#0A0A14">
-<meta property="og:title" content="GAMOX | Scan. Connect. Play">
-<meta property="og:description" content="GAMOX turns your TV into the console and your phone into the controller. Scan. Connect. Play — no app, no account.">
-<meta property="og:type" content="website">
-<meta property="og:image" content="../../assets/logo/favicon-512.png">
-<meta name="twitter:card" content="summary">
-<link rel="icon" href="../../assets/logo/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="../../assets/logo/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="../../assets/logo/favicon-16.png" sizes="16x16" type="image/png">
-<link rel="apple-touch-icon" href="../../assets/logo/favicon-180.png">
-<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<!doctype html><html lang="en" class="bg-ink"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GAMOX | Scan. Connect. Play</title><meta name="description" content="GAMOX turns your TV into the console and your phone into the controller. Scan. Connect. Play — no app, no account.">
+<meta name="theme-color" content="#0A0A14"><meta property="og:title" content="GAMOX | Scan. Connect. Play"><meta property="og:description" content="Your TV is the console. Your phone is the controller."><meta property="og:type" content="website"><meta property="og:image" content="../../assets/art/hero-strada-1280.webp"><meta name="twitter:card" content="summary">
+<link rel="icon" href="../../assets/logo/favicon.svg" type="image/svg+xml"><link rel="icon" href="../../assets/logo/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="../../assets/logo/favicon-16.png" sizes="16x16" type="image/png"><link rel="apple-touch-icon" href="../../assets/logo/favicon-180.png">
+<link rel="preload" as="image" href="../../assets/art/hero-strada-1920.webp" imagesrcset="../../assets/art/hero-strada-1280.webp 1280w, ../../assets/art/hero-strada-1920.webp 1920w" imagesizes="100vw">
+<link rel="stylesheet" href="../../assets/fonts/fonts.css"><link rel="stylesheet" href="../../src/shared/design-tokens.css">
 <script src="../../assets/vendor/qrcode.js"></script><script src="../../assets/vendor/peerjs.min.js"></script>
-<link rel="stylesheet" href="../../src/tv/tv.css"></head><body><canvas id="ambient" aria-hidden="true"></canvas><div id="focusGlow" aria-hidden="true"></div><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-<header class="topbar"><div class="wordmark">GAMO<span>X</span></div><nav id="nav"></nav>
-<div class="topright"><div class="phone-status"><svg width="26" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18.5h4"/></svg><span class="dot" id="phoneDot"></span><div><b id="phoneTitle">Phone not connected</b><br><small id="phoneSub">Scan on game to play</small></div></div><div class="clock" id="clock">--:--</div></div></header>
-<section class="hero" id="home"><img class="hero-art" src="../../assets/covers/strada-hero.webp" alt="Alpine mountain road above the Italian coast"><div class="hero-scrim"></div>
-<div class="road-sign">DALLE ALPI<br>AL MARE<br><span class="km">24 KM</span><i></i></div>
-<svg width="0" height="0" style="position:absolute"><filter id="distress"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter></svg>
-<div class="hero-copy"><svg class="mountain" viewBox="0 0 420 70" fill="#fff"><path d="M0 68 L38 42 L58 54 L96 20 L116 38 L138 26 L176 2 L198 24 L216 12 L244 36 L262 22 L300 48 L326 30 L420 68 L372 68 L330 44 L302 62 L268 38 L238 60 L204 34 L176 58 L140 40 L104 62 L66 46 L34 64 Z"/></svg>
-<div class="game-title">SPEED<br>GAMOX</div><div class="flag"></div>
-<div class="tagline">One road. 24 km. Alpine lake to Italian coast.</div>
-<div class="meta"><span id="metaDriving"></span><span class="sep"></span><span id="metaPlayer"></span><span class="sep"></span><span id="metaPhone"></span></div>
-<div class="playrow"><button class="play focusable" id="playBtn" data-action="play-strada"><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4L20 12z"/></svg>Play Speed GAMOX</button>
-<button class="play alt focusable" id="playTvBtn" data-action="play-host">Smooth mode (beta)</button></div>
-<p class="playhint">Game plays on your TV, phone is the steering console. Smooth mode lets your phone power the game (beta).</p></div></section>
-<main>
-<section id="continue"><h2>Continue Playing</h2><div class="row" id="continueRow"></div></section>
-<section class="steps"><div><h3>Scan • Connect • Play</h3><p>Three steps. No app. No account. Just play.</p></div>
-<div class="step"><span class="num">1</span><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg><span>Select a game<br>on TV</span><span class="chev">›</span></div>
-<div class="step"><span class="num">2</span><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM17 20h3v-3"/></svg><span>Scan its QR code<br>with your phone</span><span class="chev">›</span></div>
-<div class="step"><span class="num">3</span><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18.5h4"/></svg><span>Use your phone<br>as the controller<br>while the game plays on TV</span></div>
-<div class="works">Works on any phone<br>No app. No account.</div></section>
-<section id="games"><h2>Your Games</h2><div class="row wide" id="gamesRow"></div></section>
-<section id="racing"><div class="rowhead"><h2>Racing</h2><button class="seeall focusable" data-action="see-all">See all&nbsp; ›</button></div><div class="row wide" id="racingRow"></div></section>
-<footer><span class="wordmark">GAMO<span>X</span></span><span>|</span><span>Play Anywhere</span><span id="versionStamp" style="margin-left:auto;opacity:.55;font-size:14px"></span></footer></main>
-<div class="overlay" id="pairOverlay" role="dialog" aria-label="Pair phone"><div class="panel">
-<div><img class="logo" src="../../assets/logo/gamox-logo.png" alt="GAMOX — Scan Connect Play"><h2>Play Speed GAMOX</h2>
-<p class="sub" id="pairSub">Scan the QR code with your phone camera.</p>
-<div class="status" id="pairStatus">Creating room…</div>
-<button class="closebtn focusable" id="downloadRetry" data-action="download-retry" hidden>Retry download</button><button class="closebtn focusable" id="pairClose" data-action="close-pair">← Back</button></div>
-<div><div id="qr"></div><div class="code" id="pairCode">----</div><p class="sub" style="text-align:center">Pairing code · expires in 5 minutes</p></div>
-</div></div>
-<div class="overlay" id="settingsOverlay" role="dialog" aria-label="Settings"><div class="panel settings-panel"><div>
-<h2>Settings</h2><p class="sub">GAMOX TV hub + phone console. Speed GAMOX plays on this TV, controlled from your phone.</p>
-<div class="setrow"><button class="setbtn focusable" data-action="set-mode">Graphics mode: <b id="setMode">TV renders</b></button>
-<button class="setbtn focusable" data-action="set-diag">Diagnostics: <b id="setDiag">Off</b></button>
-<button class="setbtn focusable" data-action="set-retry">Reconnect phone</button></div>
-<ul><li><b>Connection:</b> <span id="diagConn">phone not connected</span></li>
-<li><b>Version:</b> <span id="setVersion"></span></li>
-<li><b>Transport:</b> WebRTC DataChannel direct on Wi-Fi, WebSocket fallback (proven on localhost; Bravia test pending)</li>
-<li><b>Credits:</b> GAMOX logo &amp; palette by Kabir · Homepage design by Linen AI, implemented locally · Snow Rush / Passo Drift / Nova Bounce art from Kabir's own games · Strada — Passo Sera by Leonxlnx and Strada contributors (MIT licence, games/strada/LICENSE) · Three.js (MIT) · QR Code Generator by Kazuhiko Arase (MIT) · PeerJS (MIT, hosted signalling only)</li>
-<li><b>Privacy:</b> no accounts, no analytics, no tracking. Pairing rooms live in server memory only.</li></ul>
-<button class="closebtn focusable" data-action="close-settings">← Back</button></div></div></div>
-<div id="gameOverlay" role="dialog" aria-label="Speed GAMOX game">
-<iframe id="gameFrame" title="Speed GAMOX" allow="fullscreen; autoplay; gamepad"></iframe>
-<div id="gameLoading"><div><img src="../../assets/logo/gamox-logo.png" alt="GAMOX">
-<h2>SPEED GAMOX</h2><p id="gameLoadMsg">Loading the 24 km road…</p>
-<div id="loadBarWrap"><div id="loadBar"></div></div><p id="loadElapsed" style="color:var(--muted);font-size:15px;margin-top:8px"></p>
-<p style="margin-top:16px;font-size:16px">Phone is your steering console · Pause button opens the game menu</p></div></div></div>
-<div id="streamOverlay"><video id="streamVideo" autoplay playsinline muted></video>
-<div id="streamWait"><div class="loadCard"><img src="../../assets/logo/gamox-logo.png" alt="GAMOX"><div class="loadRing" aria-hidden="true"></div><h2>SPEED GAMOX</h2><p id="streamMsg">Starting Speed GAMOX…</p><div class="loadStages" id="streamStages"><span data-s="0"><i></i>Connecting phone</span><span data-s="1"><i></i>Loading game on phone</span><span data-s="2"><i></i>Starting video</span><span data-s="3"><i></i>Ready</span></div><div class="loadBarWrap2"><div id="streamBar"></div></div><div id="streamActions" hidden><button id="streamRetry" data-action="stream-retry">Retry video</button><button id="streamPlayTv" data-action="stream-play-tv">Play on TV instead</button></div></div></div>
-</div>
-<div id="disconnectBanner">Phone disconnected — game paused safely.<br><span style="color:var(--muted);font-size:17px">Reconnect from your phone to resume, or press Back for GAMOX home.</span></div>
-<div id="debugHud"></div>
-<div class="toast" id="toast"></div>
-<script type="module" src="../../src/tv/main.ts"></script></body></html>
+<link rel="stylesheet" href="../../src/tv/tv.css"></head><body class="tv-page">
+  <a class="skip-link" href="#playBtn">Skip to play</a>
+  <div class="tv-aura" id="focusAura" aria-hidden="true"></div>
+
+  <div class="tv-shell" id="tvShell" data-state="home">
+    <!-- ============================== TOP BAR ============================== -->
+    <header class="topbar" id="topbar">
+      <div class="brand" aria-label="GAMOX">
+        <span class="wordmark brand-word">GAMO<span>X</span></span>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-pill is-active focusable" type="button" data-focus data-group="nav" data-nav="home" data-action="nav" data-target="#home" aria-current="page">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.7 12 3.8l8.5 6.9v8.6a1.2 1.2 0 0 1-1.2 1.2H4.7a1.2 1.2 0 0 1-1.2-1.2v-8.6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9.3 20.5v-6.2h5.4v6.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          <span>Home</span>
+        </button>
+        <button class="nav-pill focusable" type="button" data-focus data-group="nav" data-nav="games" data-action="nav" data-target="#gamesRow">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="6.6" width="18.4" height="11" rx="4.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.2v3.8M6.1 12.1h3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="15.4" cy="10.8" r="1.1" fill="currentColor"/><circle cx="17.7" cy="13.1" r="1.1" fill="currentColor"/></svg>
+          <span>Games</span>
+        </button>
+        <button class="nav-pill focusable" type="button" data-focus data-group="nav" data-nav="continue" data-action="nav" data-target="#continueRow">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 12a7.8 7.8 0 1 0 2.5-5.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 4.8v4.4h4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m10.6 8.9 4.4 3.1-4.4 3.1V8.9Z" fill="currentColor"/></svg>
+          <span>Continue Playing</span>
+        </button>
+        <button class="nav-pill focusable" type="button" data-focus data-group="nav" data-nav="settings" data-action="nav" data-target="settings">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 3.3v2.1M12 18.6v2.1M3.3 12h2.1M18.6 12h2.1M5.9 5.9l1.5 1.5M16.6 16.6l1.5 1.5M18.1 5.9l-1.5 1.5M7.4 16.6l-1.5 1.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="top-meta">
+        <button class="phone-state focusable" id="phoneState" data-action="connect-remote" title="Connect phone remote" data-connected="false" role="status" aria-live="polite">
+          <span class="phone-dot" aria-hidden="true"></span>
+          <span class="phone-label" id="phoneTitle">Connect phone</span><span id="phoneSub" hidden></span><span class="phone-dot" id="phoneDot" hidden></span>
+        </button>
+        <time class="clock" id="clock" datetime="">9:41 PM</time>
+      </div>
+    </header>
+
+    <!-- ============================== HOME VIEW ============================== -->
+    <main class="home" id="homeView">
+      <!-- HERO -->
+      <section class="hero" id="home" aria-labelledby="heroTitle">
+        <div class="hero-media" aria-hidden="true">
+          <picture>
+            <source media="(min-width: 1600px)" srcset="../../assets/art/hero-strada-1920.webp">
+            <img src="../../assets/art/hero-strada-1280.webp" width="1920" height="1080" alt="">
+          </picture>
+        </div>
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-sweep" aria-hidden="true"></div>
+
+        <div class="hero-copy">
+          <p class="hero-kicker"><span class="kicker-mark" aria-hidden="true"></span>GAMOX Original <span class="kicker-dot">·</span> Racing</p>
+          <h1 class="hero-title" id="heroTitle">
+            <span class="hero-title-top">Speed</span>
+            <span class="hero-title-bottom">Gamo<span class="title-x">X</span></span>
+          </h1>
+          <p class="hero-tagline">One road. 24 km. Alpine lake to Italian coast.</p>
+          <ul class="hero-meta" aria-label="Game details">
+            <li>Racing</li>
+            <li>1 Player</li>
+            <li>Phone Controller</li>
+          </ul>
+          <div class="hero-actions">
+            <button class="btn btn-primary focusable" id="playBtn" data-action="play-strada" type="button" data-focus data-group="hero">
+              <span class="btn-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 5.2v13.6L19.2 12 8.5 5.2Z" fill="currentColor"/></svg></span>
+              <span>Play Speed GAMOX</span>
+              <span class="btn-shine" aria-hidden="true"></span>
+            </button>
+            <button class="btn btn-glass focusable" id="playTvBtn" data-action="play-host" type="button" data-focus data-group="hero">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2c2.6-2.2 5.2-2.2 7.8 0s5.2 2.2 7.8 0M4 12.8c2.6-2.2 5.2-2.2 7.8 0s5.2 2.2 7.8 0M4 17.4c2.6-2.2 5.2-2.2 7.8 0s5.2 2.2 7.8 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+              <span>Smooth mode</span>
+              <em class="beta">beta</em>
+            </button>
+          </div>
+        </div>
+
+        <div class="route" aria-hidden="true">
+          <span class="route-end">Alpine lake</span>
+          <span class="route-line"><i></i><b>24 km</b></span>
+          <span class="route-end">Italian coast</span>
+        </div>
+      </section>
+
+      <!-- ROW 1 · CONTINUE PLAYING -->
+      <section class="row" id="continueRow" aria-labelledby="continueTitle">
+        <div class="row-head">
+          <h2 id="continueTitle">Continue Playing</h2>
+          <span class="row-count" aria-hidden="true">01 — 05</span>
+        </div>
+        <div class="row-track" role="list">
+          <button class="card card--ready focusable" type="button" role="listitem" data-focus data-group="continue" data-action="game" data-game="strada" data-label="Speed GAMOX">
+            <img class="card-art" src="../../assets/art/cover-speed.webp" width="880" height="495" alt="Black supercar on a coastal alpine road at dusk" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy">
+              <span class="card-eyebrow">Playable now</span>
+              <span class="card-title">Speed Gamox</span>
+            </span>
+            <span class="card-orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.8 5.4v13.2L19 12 8.8 5.4Z" fill="currentColor"/></svg></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="continue" data-action="game" data-label="Snow Rush" data-game="snow-rush">
+            <img class="card-art" src="../../assets/art/cover-snow-rush.webp" width="880" height="584" alt="Skier carving down a sunlit alpine slope" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Snow Rush</span></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="continue" data-action="game" data-label="Passo Drift" data-game="passo-drift">
+            <img class="card-art" src="../../assets/art/cover-passo-drift.webp" width="880" height="584" alt="Sports car drifting through a mountain pass at dusk" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Passo Drift</span></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="continue" data-action="game" data-label="Fast Drive" data-game="fast-drive">
+            <img class="card-art" src="../../assets/art/cover-fast-drive.webp" width="880" height="584" alt="Red supercar on a neon-lit city street at night" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Fast Drive</span></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="continue" data-action="game" data-label="Nova Bounce" data-game="nova-bounce">
+            <img class="card-art" src="../../assets/art/cover-nova-bounce.webp" width="880" height="584" alt="Glowing violet and cyan orb floating in a star field" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Nova Bounce</span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ROW 2 · YOUR GAMES -->
+      <section class="row" id="gamesRow" aria-labelledby="gamesTitle">
+        <div class="row-head">
+          <h2 id="gamesTitle">Your Games</h2>
+          <span class="row-count" aria-hidden="true">Library</span>
+        </div>
+        <div class="row-track row-track--wide" role="list">
+          <button class="card card--ready focusable" type="button" role="listitem" data-focus data-group="games" data-action="game" data-game="strada" data-label="Speed GAMOX">
+            <img class="card-art" src="../../assets/art/cover-speed.webp" width="880" height="495" alt="Black supercar on a coastal alpine road at dusk" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Playable now</span><span class="card-title">Speed Gamox</span></span>
+            <span class="card-orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.8 5.4v13.2L19 12 8.8 5.4Z" fill="currentColor"/></svg></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="games" data-action="game" data-label="Snow Rush" data-game="snow-rush">
+            <img class="card-art" src="../../assets/art/cover-snow-rush.webp" width="880" height="584" alt="Skier carving down a sunlit alpine slope" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Snow Rush</span></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="games" data-action="game" data-label="Passo Drift" data-game="passo-drift">
+            <img class="card-art" src="../../assets/art/cover-passo-drift.webp" width="880" height="584" alt="Sports car drifting through a mountain pass at dusk" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Passo Drift</span></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="games" data-action="game" data-label="Fast Drive" data-game="fast-drive">
+            <img class="card-art" src="../../assets/art/cover-fast-drive.webp" width="880" height="584" alt="Red supercar on a neon-lit city street at night" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Fast Drive</span></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="games" data-action="game" data-label="Nova Bounce" data-game="nova-bounce">
+            <img class="card-art" src="../../assets/art/cover-nova-bounce.webp" width="880" height="584" alt="Glowing violet and cyan orb floating in a star field" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Nova Bounce</span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ROW 3 · RACING -->
+      <section class="row" id="racingRow" aria-labelledby="racingTitle">
+        <div class="row-head">
+          <h2 id="racingTitle">Racing</h2>
+          <span class="row-count" aria-hidden="true">3 titles</span>
+        </div>
+        <div class="row-track row-track--wide" role="list">
+          <button class="card card--ready focusable" type="button" role="listitem" data-focus data-group="racing" data-action="game" data-game="strada" data-label="Speed GAMOX">
+            <img class="card-art" src="../../assets/art/cover-speed.webp" width="880" height="495" alt="Black supercar on a coastal alpine road at dusk" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Playable now</span><span class="card-title">Speed Gamox</span></span>
+            <span class="card-orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.8 5.4v13.2L19 12 8.8 5.4Z" fill="currentColor"/></svg></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="racing" data-action="game" data-label="Passo Drift" data-game="passo-drift">
+            <img class="card-art" src="../../assets/art/cover-passo-drift.webp" width="880" height="584" alt="Sports car drifting through a mountain pass at dusk" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Passo Drift</span></span>
+          </button>
+          <button class="card focusable" type="button" role="listitem" data-focus data-group="racing" data-action="game" data-label="Fast Drive" data-game="fast-drive">
+            <img class="card-art" src="../../assets/art/cover-fast-drive.webp" width="880" height="584" alt="Red supercar on a neon-lit city street at night" loading="lazy" decoding="async">
+            <span class="card-shade" aria-hidden="true"></span>
+            <span class="card-copy"><span class="card-eyebrow">Coming soon</span><span class="card-title">Fast Drive</span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCAN · CONNECT · PLAY -->
+      <section class="steps" aria-labelledby="stepsTitle">
+        <div class="steps-head">
+          <p class="eyebrow">No app. No account.</p>
+          <h2 id="stepsTitle">Scan <span>•</span> Connect <span>•</span> Play</h2>
+        </div>
+        <ol class="step-grid">
+          <li class="step">
+            <span class="step-no" aria-hidden="true">01</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="14" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.6v2.6H14zM17.4 17.4H20V20h-2.6zM14 19.2h1.6M19.2 14v1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <div class="step-copy"><h3>Scan the code</h3><p>Point your phone camera at the TV.</p></div>
+            <span class="step-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </li>
+          <li class="step">
+            <span class="step-no" aria-hidden="true">02</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 18.2h3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.2 8.6a7.8 7.8 0 0 0 0 6.8M19.8 8.6a7.8 7.8 0 0 1 0 6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <div class="step-copy"><h3>Phone connects</h3><p>The controller opens in your browser.</p></div>
+            <span class="step-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </li>
+          <li class="step">
+            <span class="step-no" aria-hidden="true">03</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="2.8" y="4.5" width="18.4" height="12.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 20.2h7M12 16.7v3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10 8.2v4.8l4.3-2.4L10 8.2Z" fill="currentColor"/></svg>
+            </span>
+            <div class="step-copy"><h3>Play on TV</h3><p>Your phone becomes the controller.</p></div>
+          </li>
+        </ol>
+      </section>
+
+      <footer class="tv-footer">
+        <span class="footer-wordmark wordmark">GAMO<span>X</span></span>
+        <span class="footer-version"><span id="versionStamp">GAMOX 2026-12-26.17</span></span>
+      </footer>
+    </main>
+
+    <!-- ============================== SETTINGS VIEW ============================== -->
+    <section class="settings-view overlay" id="settingsOverlay" aria-labelledby="settingsTitle">
+      <div class="settings-inner">
+        <header class="settings-head">
+          <button class="back-btn focusable" type="button" data-focus data-group="settings" data-setting-action="back" data-action="close-settings">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Back</span>
+          </button>
+          <p class="eyebrow">System</p>
+          <h1 id="settingsTitle">Settings</h1>
+          <p class="settings-lead">Keep it simple. Change where the game runs, reconnect a phone, or check the version.</p>
+        </header>
+
+        <div class="settings-grid">
+          <section class="settings-panel" aria-labelledby="graphicsTitle">
+            <div class="panel-heading"><span class="panel-index" aria-hidden="true">01</span><div><h2 id="graphicsTitle">Graphics</h2><p>Choose what renders Speed GAMOX.</p></div></div>
+            <div class="segmented" role="group" aria-label="Graphics mode">
+              <button class="segment is-selected focusable" type="button" data-focus data-group="settings" data-setting="graphics" data-value="tv" data-action="set-mode-tv" aria-pressed="true">
+                <span class="segment-radio" aria-hidden="true"></span>
+                <span class="segment-copy"><b>TV renders</b><small>Direct. Best on fast TVs.</small></span>
+              </button>
+              <button class="segment focusable" type="button" data-focus data-group="settings" data-setting="graphics" data-value="phone" data-action="set-mode-host" aria-pressed="false">
+                <span class="segment-radio" aria-hidden="true"></span>
+                <span class="segment-copy"><b>Phone powers</b><small>Smooth mode. Streams to the TV.</small></span>
+              </button>
+            </div>
+          </section>
+
+          <section class="settings-panel" aria-labelledby="connectionTitle">
+            <div class="panel-heading"><span class="panel-index" aria-hidden="true">02</span><div><h2 id="connectionTitle">Connection</h2><p>Your phone is the controller.</p></div></div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>Phone</b><small id="settingsConnText">Not connected</small></div>
+              <button class="btn btn-glass btn-small focusable" type="button" data-focus data-group="settings" data-setting-action="reconnect" data-action="set-retry"><span>Reconnect phone</span></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>Diagnostics overlay</b><small>Latency and stream stats while playing.</small></div>
+              <button class="switch focusable" type="button" role="switch" aria-checked="false" aria-label="Diagnostics overlay" data-focus data-group="settings" data-setting-action="diagnostics" data-action="set-diag" id="diagSwitch"><span></span></button>
+            </div>
+          </section>
+
+          <section class="settings-panel settings-panel--about" aria-labelledby="aboutTitle">
+            <div class="panel-heading"><span class="panel-index" aria-hidden="true">03</span><div><h2 id="aboutTitle">About</h2><p>Version and credits.</p></div></div>
+            <dl class="about-list">
+              <div><dt>Version</dt><dd id="setVersion">2026-12-26.17</dd></div>
+              <div><dt>Status</dt><dd id="settingsStatus"><span class="status-dot" aria-hidden="true"></span><span>Ready</span></dd></div>
+            </dl>
+            <p class="credit">Speed GAMOX is built on <b>Strada</b> by Leonxlnx and contributors, MIT licence. GAMOX concept, UI and artwork by Kabir Ragipani.</p>
+          </section>
+        </div>
+        <p class="settings-hint"><kbd>↑</kbd><kbd>↓</kbd> move <span>·</span> <kbd>OK</kbd> select <span>·</span> <kbd>Back</kbd> return home</p>
+      </div>
+    <span id="setMode" hidden></span><span id="setDiag" hidden></span><span id="diagConn" hidden></span></section>
+
+    </div>
+
+  <!-- ============================== OVERLAYS ============================== -->
+  <div class="overlay" id="pairOverlay">
+    <div class="pair-card" role="dialog" aria-modal="true" aria-labelledby="pairTitle">
+      <div class="pair-copy">
+        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Phone pairing</p>
+        <h2 id="pairTitle">Scan with your phone</h2>
+        <p class="pair-lead" id="pairSub">Open your camera. The controller opens in your browser — no app, no account.</p>
+        <ol class="pair-stages" id="pairStages">
+          <li data-stage="waiting" class="is-active">
+            <span class="stage-dot" aria-hidden="true"></span>
+            <span class="stage-copy"><b>Waiting for phone</b><small>Point your camera at the code</small></span>
+          </li>
+          <li data-stage="connecting">
+            <span class="stage-dot" aria-hidden="true"></span>
+            <span class="stage-copy"><b>Connecting</b><small>Linking phone to TV</small></span>
+          </li>
+          <li data-stage="ready">
+            <span class="stage-dot" aria-hidden="true"></span>
+            <span class="stage-copy"><b>Ready</b><small>Controller in your hand</small></span>
+          </li>
+        </ol>
+        <div class="status" id="pairStatus">Creating room…</div><button class="btn btn-glass btn-small focusable" id="downloadRetry" data-action="download-retry" hidden>Retry download</button><button class="btn btn-glass btn-small focusable" id="pairCancel" type="button" data-focus data-group="pairing" data-overlay-action="cancel-pairing" data-action="close-pair">
+          <span>Cancel</span>
+        </button>
+      </div>
+      <div class="pair-code">
+        <div class="qr-shell" id="qrShell">
+          <div id="qr" aria-label="Pairing QR code"></div>
+          <span class="qr-corner qr-corner--tl" aria-hidden="true"></span>
+          <span class="qr-corner qr-corner--tr" aria-hidden="true"></span>
+          <span class="qr-corner qr-corner--bl" aria-hidden="true"></span>
+          <span class="qr-corner qr-corner--br" aria-hidden="true"></span>
+          <span class="qr-scanline" aria-hidden="true"></span>
+        </div>
+        <div class="pair-code-row"><span>Pairing code</span><b id="pairCode">----</b></div>
+        <p class="pair-expiry" id="pairExpiry">Pairing code · expires in 5 minutes</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay overlay--center" id="disconnectOverlay" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="disconnectTitle">
+      <span class="dialog-badge dialog-badge--red" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v6.2M12 16.8v.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10.3 3.9 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
+      <p class="eyebrow">Game paused</p>
+      <h2 id="disconnectTitle">Phone disconnected</h2>
+      <p class="dialog-lead">Reconnect to keep driving. Your session is waiting.</p>
+      <div class="countdown">
+        <span class="countdown-ring"><b id="reconnectCount">5</b></span>
+        <span class="countdown-copy"><b>Reconnecting automatically</b><small>Or reconnect your phone now</small></span>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-primary focusable" type="button" data-focus data-group="disconnect" data-overlay-action="reconnect" data-action="disconnect-reconnect"><span>Reconnect phone</span></button>
+        <button class="btn btn-glass focusable" type="button" data-focus data-group="disconnect" data-overlay-action="exit-home" data-action="disconnect-exit"><span>Exit to home</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay overlay--center" id="errorOverlay" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="errorTitle">
+      <span class="dialog-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v6.2M12 16.8v.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></span>
+      <p class="eyebrow">Something went wrong</p>
+      <h2 id="errorTitle">Couldn&apos;t start the game</h2>
+      <p class="dialog-lead">Check your connection, then try again.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-primary focusable" type="button" data-focus data-group="error" data-overlay-action="retry" data-action="error-retry"><span>Try again</span></button>
+        <button class="btn btn-glass focusable" type="button" data-focus data-group="error" data-overlay-action="exit-home" data-action="disconnect-exit"><span>Back to home</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameOverlay" role="dialog" aria-label="Speed GAMOX game"><iframe id="gameFrame" title="Speed GAMOX" allow="fullscreen; autoplay; gamepad"></iframe>
+<div id="gameLoading"><div class="loader"><div class="loader-brand"><img class="loader-mark" src="../../assets/logo/gamox-mark.svg" width="96" height="96" alt=""><span class="loader-word wordmark">GAMO<span>X</span></span></div>
+<div class="ring" id="loadRing"><div class="ring-inner"><span id="loadPct">0</span><small>%</small></div></div><h2 id="gameLoadTitle">SPEED GAMOX</h2><p id="gameLoadMsg" class="load-stage">Loading the 24 km road…</p><div class="load-bar"><i id="loadBar"></i></div><p id="loadElapsed" class="load-mb"></p></div></div></div>
+<div id="streamOverlay"><video id="streamVideo" autoplay playsinline muted></video><div id="streamWait"><div class="loader"><div class="loader-brand"><img class="loader-mark" src="../../assets/logo/gamox-mark.svg" width="96" height="96" alt=""><span class="loader-word wordmark">GAMO<span>X</span></span></div><div class="ring"><div class="ring-inner"><span>◐</span></div></div><h2>SPEED GAMOX</h2><p id="streamMsg" class="load-stage">Starting Speed GAMOX…</p><div class="loadStages" id="streamStages"><span data-s="0"><i></i>Connecting phone</span><span data-s="1"><i></i>Loading game on phone</span><span data-s="2"><i></i>Starting video</span><span data-s="3"><i></i>Ready</span></div><div class="load-bar"><i id="streamBar"></i></div><div id="streamActions" hidden><button class="btn btn-primary focusable" id="streamRetry">Retry video</button><button class="btn btn-glass focusable" id="streamPlayTv">Play on TV instead</button></div></div></div></div>
+<div id="disconnectBanner">Phone disconnected — game paused safely.<br><span>Reconnect from your phone to resume, or press Back for GAMOX home.</span></div>
+<div id="debugHud"></div><div id="focusGlow" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  
+
+  <script type="module" src="../../src/tv/main.ts"></script></body></html>

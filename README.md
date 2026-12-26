@@ -43,13 +43,14 @@
 - **Netflix-style TV homepage** — cinematic featured hero, Continue Playing / Your Games / Racing rows, designed at 1920×1080 and auto-scaled to any TV browser viewport (55"/65"/75", 720p–4K) viewed from the sofa
 - **TV-remote-first navigation** — D-pad spatial focus with a clear visible focus state, scroll-follow rows, Back/Escape handling; mouse hover and click work too
 - **Instant QR code pairing** — pressing Play shows a locally generated QR code plus a short pairing code (room + 128-bit token, 5-minute expiry); scan-to-controlling in seconds, no app, no account
+- **Phone homepage remote** — connect the phone before launching: D-pad/OK/Back/Home, touchpad, live "Now on TV" focus mirror, quick Play + Smooth; it becomes the game controller on launch and returns to remote on Exit
 - **Phone as game controller** — clean driving surface (steering wheel, analog pedals, one simple handbrake) with every secondary control behind a single top-middle **Controls** button; multi-touch, tilt steering, haptics, wake-lock, and long-press can never open the browser menu
 - **Low-latency WebRTC input** — direct phone-to-TV DataChannel over home Wi-Fi, WebSocket fallback; analog input is latest-wins so stale values never queue up
 - **Disconnect failsafe** — if the phone disconnects, inputs zero within 300 ms and the game auto-pauses within 3 s; reconnecting resumes the same session
 - **Live connection status** — the TV header shows phone connected/not-connected state and a live clock, like a real console dashboard
 - **Manifest-driven game catalogue** — new games plug in with one manifest entry (title, cover art, controller layout, entry URL) without rewriting the hub or pairing
 - **No database, no accounts, no analytics** — free, static-friendly, privacy-respecting by design
-- **Lightweight by necessity** — vanilla TypeScript + Vite, no frontend framework, because TV CPUs are weak; TV bundle ≈ 14 KB JS (5.7 KB gzip), controller ≈ 9 KB
+- **Lightweight by necessity** — vanilla TypeScript + Vite, no frontend framework, because TV CPUs are weak; TV/controller bundles stay framework-free; UI uses the Vercel v0 dark-cinema design system (tokens in `src/shared/design-tokens.css`)
 
 ## How it works — scan, connect, play
 

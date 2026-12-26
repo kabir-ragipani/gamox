@@ -37,6 +37,40 @@ const S = (window.__gamoxCtrl = {
   streamStats: null as any,
 });
 let eventPeerConn: any = null;
+let view: string = q.get('remote') === '1' ? 'remote' : 'controller';
+(S as any).view = view;
+function showView(v: string, mode?: string) {
+  view = v; (S as any).view = v;
+  document.body.classList.toggle('view-remote', v === 'remote');
+  document.body.classList.toggle('view-controller', v !== 'remote');
+  const h = $('handoff'); if (h) h.hidden = true;
+  if (v === 'remote') { try { screen.orientation?.unlock?.(); } catch {} }
+  else { fullscreenOnce(); }
+  if (mode === 'host' && v === 'controller') {
+    if (!S.host) { S.host = true; document.body.classList.add('host'); setHostStage(0); }
+    if (S.connected) { setHostStage(1); startHostGame(); maybeStartStream(); }
+  }
+  if (mode === 'tv' && v === 'controller' && S.host) { S.host = false; document.body.classList.remove('host'); }
+}
+function sendGamoxMsg(m: any) {
+  const msg = { type: 'gamox-msg', msg: m };
+  if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify(msg));
+  else if (eventPeerConn?.open) eventPeerConn.send(msg);
+  else if (peerConn?.open) peerConn.send(msg);
+  else if (fallback && ws?.readyState === 1) ws.send(JSON.stringify(msg));
+  else relaySend({ k: 'gamox-msg', msg: m }, 1);
+  (S as any).remoteSent = ((S as any).remoteSent || 0) + 1;
+}
+function handleGamoxMsg(m: any) {
+  if (!m) return;
+  if (m.type === 'focus') {
+    (S as any).tvFocus = m;
+    if ($('focusName')) $('focusName').textContent = m.title || 'Play Speed GAMOX';
+    if ($('focusPath')) $('focusPath').textContent = m.path || 'Home · Hero';
+    const dots = $('focusDots'); if (dots && m.count) dots.innerHTML = Array.from({length: Math.min(5,m.count)},(_,i)=>`<i class="${i===Math.min(4,m.index||0)?'on':''}"></i>`).join('');
+  } else if (m.type === 'view') showView(m.view, m.mode);
+}
+
 let seq = 0,
   ws: any = null,
   pc: any = null,
@@ -61,10 +95,7 @@ function toast(m: any) {
   clearTimeout((toast as any)._t);
   (toast as any)._t = setTimeout(() => t.classList.remove('show'), 3200);
 }
-function setStatus(text: any, cls: any = '') {
-  $('statusText').textContent = text;
-  $('dot').className = cls || '';
-}
+function setStatus(text: any, cls: any = '') { if($('statusText'))$('statusText').textContent=text; if($('remoteStatusText'))$('remoteStatusText').textContent=text; if($('dot'))$('dot').className='dot '+(cls||''); if($('remoteDot'))$('remoteDot').className='dot '+(cls||''); }
 let hostStage = -1;
 function setHostStage(n: number, msg?: string) {
   if (!S.host) return;
@@ -90,7 +121,7 @@ function setHostStage(n: number, msg?: string) {
   relaySend({ k: 'stage', stage: n }, 1);
 }
 function markConnected(t: any) {
-  if (S.transport !== t) { S.latencies.length = 0; $('lat').textContent = '— ms'; }
+  if (S.transport !== t) { S.latencies.length = 0; if($('lat'))$('lat').textContent='— ms'; if($('remoteLat'))$('remoteLat').textContent='— ms'; }
   S.connected = true;
   S.transport = t;
   setStatus('Connected', 'on');
@@ -133,14 +164,15 @@ async function startRelay() {
     else if (m.k === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
     else if (m.k === 'stream-stats') handleStreamStats(m);
     else if (m.k === 'stream-received') { streamAcked = true; setHostStage(3); }
+    else if (m.k === 'gamox-msg') handleGamoxMsg(m.msg);
   }, () => {
     (S as any).relayBroker = relay?.broker;
-    relay?.send({ k: 'hello', host: S.host }, 1);
+    relay?.send({ k: 'hello', host: S.host, remote: view==='remote' }, 1);
     // hello again until ack (TV relay may connect after us)
     let n = 0;
     const iv = setInterval(() => {
       if (S.connected || ++n > 20) { clearInterval(iv); return; }
-      relay?.send({ k: 'hello', host: S.host }, 1);
+      relay?.send({ k: 'hello', host: S.host, remote: view==='remote' }, 1);
     }, 1500);
   });
   relay.start();
@@ -148,6 +180,7 @@ async function startRelay() {
 function relaySend(m: any, qos: 0 | 1 = 0) { try { return relay?.send(m, qos); } catch { return false; } }
 /* ---- input send: rAF-batched, latest-wins, 50 ms heartbeat ---- */
 function sendNow() {
+  if (view === 'remote' && !S.host) return;
   if (S.host) hostPost({ type: 'input-state', state: { ...cur } });
   const buf = encodeState({ seq: ++seq, tSend: Date.now() >>> 0, ...cur });
   if (stateCh?.readyState === 'open') {
@@ -212,7 +245,7 @@ setInterval(async () => {
     stats.forEach((r: any) => {
       if (r.type === 'candidate-pair' && r.nominated && r.currentRoundTripTime != null) {
         (S as any).iceRttMs = Math.round(r.currentRoundTripTime * 1000);
-        $('lat').textContent = `${(S as any).iceRttMs} ms`;
+        $('lat').textContent = `${(S as any).iceRttMs} ms`; if($('remoteLat'))$('remoteLat').textContent=`${(S as any).iceRttMs} ms`;
       }
     });
   } catch {}
@@ -225,7 +258,7 @@ function onPong(t: any) {
   const a = [...S.latencies].sort((x, y) => x - y);
   const p50 = a[Math.floor(a.length / 2)],
     p95 = a[Math.floor(a.length * 0.95)];
-  $('lat').textContent = `${p50.toFixed(0)} ms`;
+  $('lat').textContent = `${p50.toFixed(0)} ms`; if($('remoteLat'))$('remoteLat').textContent=`${p50.toFixed(0)} ms`;
   if (S.latencies.length % 10 === 0) {
     const msg = { type: 'stats', p50, p95, n: a.length, transport: S.transport };
     if (peerConn?.open) peerConn.send(msg);
@@ -283,6 +316,7 @@ function connectWS(joinMsg: any) {
       if (pc.remoteDescription) { try { await pc.addIceCandidate(m.candidate); } catch {} }
       else pendingIce.push(m.candidate);
     }
+    if (m.type === 'gamox-msg') handleGamoxMsg(m.msg);
     if (m.type === 'peer-disconnected') markDisconnected();
   };
 }
@@ -302,6 +336,7 @@ function setupPC() {
     if (m.type === 'stream-stats') handleStreamStats(m);
     if (m.type === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
     if (m.type === 'stream-received') { streamAcked = true; setHostStage(3); }
+    if (m.type === 'gamox-msg') handleGamoxMsg(m.msg);
   };
   pc.onconnectionstatechange = () => { (S as any).pcState = pc.connectionState + '/' + pc.iceConnectionState;
     if (['disconnected', 'failed'].includes(pc.connectionState) && S.connected) fallback = true;
@@ -369,7 +404,7 @@ function startPeer() {
     // Separate reliable channel for events/ping: no head-of-line with state.
     try {
       eventPeerConn = peer.connect(peerId, { reliable: true, label: 'gamox-events' });
-      eventPeerConn.on('data', (m: any) => { if (m?.type === 'pong') onPong(m.t); });
+      eventPeerConn.on('data', (m: any) => { if (m?.type === 'pong') onPong(m.t); if (m?.type === 'gamox-msg') handleGamoxMsg(m.msg); });
       eventPeerConn.on('error', () => {});
     } catch {}
     const connTimer = setTimeout(() => {
@@ -380,7 +415,7 @@ function startPeer() {
       clearTimeout(openTimer); clearTimeout(connTimer);
       if (!alive()) return;
       peerRetry = 0;
-      try { conn.send({ type: 'hello', host: S.host }); } catch {}
+      try { conn.send({ type: 'hello', host: S.host, remote: view==='remote' }); } catch {}
       markConnected('webrtc-peerjs'); maybeStartStream();
     });
     conn.on('data', (m: any) => {
@@ -388,6 +423,7 @@ function startPeer() {
       if (m?.type === 'request-stream') { maybeStartStream(); } // in-flight call: guard ignores, ack timeout redials
       if (m?.type === 'stream-stats') handleStreamStats(m);
       if (m?.type === 'stream-received') { streamAcked = true; setHostStage(3); }
+      if (m?.type === 'gamox-msg') handleGamoxMsg(m.msg);
     });
     conn.on('close', () => { clearTimeout(connTimer); if (alive()) { markDisconnected(); schedulePeerRetry(); } });
     conn.on('error', () => { clearTimeout(connTimer); if (alive()) { markDisconnected(); schedulePeerRetry(); } });
@@ -498,7 +534,7 @@ $('tiltChip').onclick = async () => {
   if (tiltMode) {
     tiltMode = false;
     $('tiltChip').classList.remove('on');
-    $('tiltChip').setAttribute('aria-pressed', 'false');
+    $('tiltChip').setAttribute('aria-pressed', 'false'); $('tiltChip').setAttribute('aria-checked','false'); $('ctrl')?.setAttribute('data-tilt','off');
     setSteer(0);
     return;
   }
@@ -516,7 +552,7 @@ $('tiltChip').onclick = async () => {
   tiltMode = true;
   tiltCenter = null;
   $('tiltChip').classList.add('on');
-  $('tiltChip').setAttribute('aria-pressed', 'true');
+  $('tiltChip').setAttribute('aria-pressed', 'true'); $('tiltChip').setAttribute('aria-checked','true'); $('ctrl')?.setAttribute('data-tilt','on');
   toast('Tilt steering on — hold phone like a wheel');
   fullscreenOnce();
 };
@@ -594,7 +630,7 @@ document.querySelectorAll('[data-act]').forEach((b: any) => {
   let downAt: any = null;
   const fire = () => {
     sendEvent(b.dataset.act, true);
-    if (S.host && b.dataset.act === 'exitGame') stopHost();
+    if (b.dataset.act === 'exitGame') { sendGamoxMsg({type:'remote',key:'exit'}); if (S.host) stopHost(); S.host=false; document.body.classList.remove('host'); showView('remote'); }
     navigator.vibrate?.(10);
     if (b.hasAttribute('data-close')) setTimeout(closePanel, 140);
   };
@@ -633,7 +669,7 @@ $('panelClose').addEventListener('pointerdown', (e: any) => {
   e.preventDefault();
   closePanel();
 });
-$('panelCloseTop').addEventListener('pointerdown', (e: any) => {
+$('panelCloseTop')?.addEventListener('pointerdown', (e: any) => {
   e.preventDefault();
   closePanel();
 });
@@ -648,7 +684,8 @@ function toggleFullscreen() {
   else goFullscreen();
 }
 $('fsBtn').addEventListener('pointerdown', (e: any) => { e.preventDefault(); toggleFullscreen(); });
-$('panelFs').addEventListener('pointerdown', (e: any) => { e.preventDefault(); toggleFullscreen(); });
+$('panelFs')?.addEventListener('pointerdown', (e: any) => { e.preventDefault(); toggleFullscreen(); });
+$('remoteFsBtn')?.addEventListener('pointerdown',(e:any)=>{e.preventDefault();toggleFullscreen();});
 document.addEventListener('fullscreenchange', () => {
   $('fsBtn').textContent = document.fullscreenElement ? '⛶' : '⛶';
   $('fsBtn').style.opacity = document.fullscreenElement ? '.55' : '1';
@@ -949,7 +986,7 @@ function stopHost() {
   $('hostFrame').src = 'about:blank';
   document.body.classList.remove('host');
   const hb = $('hostLoading'); if (hb) hb.hidden = true; hostStage = -1;
-  toast('Exited — scan the TV QR again to play');
+  toast('Back to remote');
 }
 let hostGameStarted = false;
 function startHostGame() {
@@ -960,7 +997,7 @@ function startHostGame() {
   // Smooth: game caches on PHONE only (TV never downloads in Smooth mode).
   try { navigator.storage?.persist?.(); } catch {}
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
-    navigator.serviceWorker.register(basePath + 'sw.js?v=2026-12-26.16', { scope: basePath, updateViaCache: 'none' })
+    navigator.serviceWorker.register(basePath + 'sw.js?v=2026-12-26.17', { scope: basePath, updateViaCache: 'none' })
       .then((reg) => (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: 'download-game' })).catch(() => {});
   fitHostFrame();
   $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;
@@ -991,6 +1028,32 @@ navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
         `Downloading Speed GAMOX on your phone… ${(e.data.doneBytes/1048576).toFixed(0)} / ${(e.data.totalBytes/1048576).toFixed(0)} MB`);
   }
 });
+
+/* ---- Phone homepage remote (Vercel UI, real transport) ---- */
+function remoteKey(key: string, mode?: string) {
+  navigator.vibrate?.(8);
+  if (key === 'play' || key === 'smooth') {
+    const h = $('handoff'); if (h) { h.hidden = false; $('handoffStage').textContent = key==='smooth' ? 'Starting Smooth mode on your TV' : 'Starting the game on your TV'; }
+  }
+  sendGamoxMsg({ type: 'remote', key, mode });
+}
+document.querySelectorAll('[data-dir]').forEach((b:any)=>b.addEventListener('pointerdown',(e:any)=>{e.preventDefault();b.classList.add('held');remoteKey(b.dataset.dir);setTimeout(()=>b.classList.remove('held'),140);}));
+document.querySelectorAll('[data-key]').forEach((b:any)=>b.addEventListener('pointerdown',(e:any)=>{e.preventDefault();remoteKey(b.dataset.key==='play'?'play':b.dataset.key);}));
+$('quickPlay')?.addEventListener('pointerdown',(e:any)=>{e.preventDefault();remoteKey('play','tv');});
+$('quickSmooth')?.addEventListener('pointerdown',(e:any)=>{e.preventDefault();remoteKey('smooth','host');});
+$('handoffCancel')?.addEventListener('click',()=>{ $('handoff').hidden=true; });
+const seg=$('seg');
+function setSeg(mode:string){ if(!seg)return; seg.dataset.mode=mode; $('tabPad')?.classList.toggle('is-on',mode==='pad'); $('tabTouch')?.classList.toggle('is-on',mode==='touch'); $('pad').hidden=mode!=='pad'; $('touch').hidden=mode!=='touch'; }
+$('tabPad')?.addEventListener('click',()=>setSeg('pad')); $('tabTouch')?.addEventListener('click',()=>setSeg('touch'));
+let touchStart:any=null;
+$('touch')?.addEventListener('pointerdown',(e:any)=>{touchStart={x:e.clientX,y:e.clientY,t:performance.now()};});
+$('touch')?.addEventListener('pointermove',(e:any)=>{ if(!touchStart)return; const k=$('touchKnob'); if(k)k.style.transform=`translate(${Math.max(-46,Math.min(46,e.clientX-touchStart.x))}px,${Math.max(-46,Math.min(46,e.clientY-touchStart.y))}px)`; });
+$('touch')?.addEventListener('pointerup',(e:any)=>{ if(!touchStart)return; const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y; const k=$('touchKnob'); if(k)k.style.transform=''; touchStart=null; if(Math.hypot(dx,dy)<14)remoteKey('ok'); else remoteKey(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')); });
+$('panelExit')?.addEventListener('click',(e:any)=>{e.preventDefault();closePanel();$('exitModal').hidden=false;});
+$('keepBtn')?.addEventListener('click',()=>{$('exitModal').hidden=true;});
+document.querySelector('[data-exit-close]')?.addEventListener('click',()=>{$('exitModal').hidden=true;});
+showView(view);
+(window as any).__remote = { key: remoteKey, showView, view: () => view };
 window.__setInput = (steer, thr, brk) => {
   setSteer(steer);
   setThrottle(thr);

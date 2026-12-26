@@ -7,7 +7,7 @@
 // - Failed files are NOT counted complete: retried, reported, retry UI.
 // - In-flight dedupe: same URL fetched once even if game + downloader race.
 const LEGACY = 'gamox-v2';
-const SHELL = 'gamox-shell-v15';
+const SHELL = 'gamox-shell-v17';
 let manifest = null, downloading = null;
 const inflight = new Map();
 async function loadManifest() {

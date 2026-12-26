@@ -2,7 +2,7 @@ import { decodeState } from '../shared/protocol';
 import { ICE_CONFIG } from '../shared/ice';
 import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.16';
+const GAMOX_VERSION = '2026-12-26.17';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -17,9 +17,6 @@ const I = {
   phone:
     '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
 };
-$('metaDriving').innerHTML = I.wheel + 'Driving';
-$('metaPlayer').innerHTML = I.person + '1 player';
-$('metaPhone').innerHTML = I.phone + 'Phone steering console';
 const GAMES = [
   {
     id: 'strada',
@@ -63,39 +60,6 @@ const GAMES = [
     controller: 'Phone touch controls',
   },
 ];
-const NAV = [
-  ['home', 'Home', '#home'],
-  ['games', 'Games', '#games'],
-  ['clock', 'Continue Playing', '#continue'],
-  ['gear', 'Settings', 'settings'],
-];
-$('nav').innerHTML = NAV.map(
-  ([i, l, t], ix) =>
-    `<button class="navitem focusable${ix === 0 ? ' active' : ''}" data-action="nav" data-target="${t}">${(I as any)[i]}${l}</button>`,
-).join('');
-function card(g: any, wide: any) {
-  const badge = g.ready
-    ? wide
-      ? '<span class="badge" style="background:rgba(5,30,20,.85);border-color:var(--green);color:var(--green)">● Playable now</span>'
-      : ''
-    : '<span class="badge">COMING SOON</span>';
-  const titleHtml = wide ? g.title : g.title.replace(' ', '<br>');
-  const meta = wide
-    ? ''
-    : `<span class="card-meta"><span>${I.wheel}${g.genre}</span><span>${I.person}${g.players}</span><span>${I.phone}${g.controller}</span></span>`;
-  return `<button class="card focusable" data-action="game" data-game="${g.id}" aria-label="${g.title}${g.ready ? '' : ' coming soon'}"><img class="art" src="${g.art}" alt="${g.title} cover art"><span class="shade"></span>${badge}<span class="card-copy"><span class="card-title">${titleHtml}</span>${meta}</span></button>`;
-}
-const last = localStorage.getItem('gamox:lastPlayed') || 'strada';
-$('continueRow').innerHTML = [...GAMES]
-  .sort((a, b) => Number(b.id === last) - Number(a.id === last))
-  .map((g) => card(g, false))
-  .join('');
-$('gamesRow').innerHTML = GAMES.map((g) => card(g, true)).join('');
-$('racingRow').innerHTML =
-  GAMES.filter((g) => g.id !== 'nova-bounce')
-    .map((g) => card(g, true))
-    .join('') +
-  `<button class="card focusable" data-action="see-all" style="display:grid;place-items:center"><span style="font-size:24px;font-weight:800;position:relative;z-index:2">More games<br><span style="color:var(--cyan)">coming to GAMOX</span></span></button>`;
 function tick() {
   const d = new Date();
   let h = d.getHours();
@@ -105,7 +69,7 @@ function tick() {
 }
 tick();
 setInterval(tick, 15000);
-try{$('setVersion').textContent='GAMOX '+GAMOX_VERSION;$('setMode').textContent=localStorage.getItem('gamox:mode')==='host'?'Smooth (phone powers)':'TV renders';$('setDiag').textContent=localStorage.getItem('gamox:diag')==='on'?'On':'Off';}catch{}
+function syncSettings(){try{$('setVersion').textContent=GAMOX_VERSION;const host=localStorage.getItem('gamox:mode')==='host';$('setMode').textContent=host?'Smooth (phone powers)':'TV renders';document.querySelectorAll('[data-setting="graphics"]').forEach((el:any)=>{const on=(el.dataset.value==='phone')===host;el.classList.toggle('is-selected',on);el.setAttribute('aria-pressed',String(on));});const diag=localStorage.getItem('gamox:diag')==='on';$('setDiag').textContent=diag?'On':'Off';$('diagSwitch')?.setAttribute('aria-checked',String(diag));$('settingsConnText').textContent=(window.__gamox?.connected)?'Connected':'Not connected';}catch{}}
 let toastTimer: any;
 function toast(m: any) {
   const t = $('toast');
@@ -118,7 +82,7 @@ let focused: any = null;
 function focusables() {
   const open = document.querySelector('.overlay.open');
   return [...(open ? open : document).querySelectorAll('.focusable')].filter(
-    (el: any) => el.offsetParent !== null,
+    (el: any) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden',
   );
 }
 function setFocus(el: any, scroll: any = true) {
@@ -126,11 +90,13 @@ function setFocus(el: any, scroll: any = true) {
   focused?.classList.remove('focused');
   focused = el;
   el.classList.add('focused');
+  try{el.focus({preventScroll:true});}catch{}
   requestAnimationFrame(() => {
-    const g = $('focusGlow'), r = el.getBoundingClientRect();
+    const g = $('focusAura'), r = el.getBoundingClientRect();
     if (g) g.style.transform = `translate(${r.left + r.width / 2}px,${r.top + r.height / 2}px)`;
   });
   if (scroll) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  sendFocus();
 }
 function move(dir: any) {
   const els = focusables();
@@ -177,10 +143,6 @@ document.addEventListener('keydown', (e: any) => {
     closeOverlays();
   }
 });
-document.addEventListener('mouseover', (e: any) => {
-  const el = e.target.closest('.focusable');
-  if (el && el !== focused) setFocus(el, false);
-});
 document.addEventListener('click', (e: any) => {
   const el = e.target.closest('.focusable');
   if (el) {
@@ -190,7 +152,7 @@ document.addEventListener('click', (e: any) => {
 });
 function closeOverlays() {
   const was = document.querySelector('.overlay.open');
-  document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
+  document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open')); document.body.style.overflow='';
   if (was) setFocus($('playBtn'), false);
   else {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -198,13 +160,14 @@ function closeOverlays() {
   }
 }
 function openOverlay(id: any) {
-  $(id).classList.add('open');
+  $(id).classList.add('open'); document.body.style.overflow='hidden';
   const f = $(id).querySelector('.focusable');
   if (f) setFocus(f, false);
 }
 function activate(el: any) {
   const a = el.dataset.action;
-  if (a === 'play-host') openPairing('host');
+  if (a === 'connect-remote') openPairing('remote');
+  else if (a === 'play-host') openPairing('host');
   else if (a === 'play-strada' || (a === 'game' && el.dataset.game === 'strada')) openPairing('tv');
   else if (a === 'game') {
     const g = GAMES.find((x) => x.id === el.dataset.game);
@@ -215,9 +178,12 @@ function activate(el: any) {
     else document.querySelector(t)?.scrollIntoView({ behavior: 'smooth' });
   } else if (a === 'see-all') toast('More games are coming to GAMOX. Speed GAMOX is playable first.');
   else if (a === 'close-pair' || a === 'close-settings') closeOverlays();
-  else if (a === 'set-mode') { const m = localStorage.getItem('gamox:mode') === 'host' ? 'tv' : 'host'; localStorage.setItem('gamox:mode', m); $('setMode').textContent = m === 'host' ? 'Smooth (phone powers)' : 'TV renders'; toast(m === 'host' ? 'Smooth mode will be used next launch' : 'TV mode will be used next launch'); }
-  else if (a === 'set-diag') { const on = localStorage.getItem('gamox:diag') !== 'on'; localStorage.setItem('gamox:diag', on ? 'on' : 'off'); $('setDiag').textContent = on ? 'On' : 'Off'; }
-  else if (a === 'set-retry') { closeOverlays(); openPairing((localStorage.getItem('gamox:mode') as any) || 'tv'); }
+  else if (a === 'set-mode' || a === 'set-mode-tv' || a === 'set-mode-host') { const m = a === 'set-mode-host' ? 'host' : a === 'set-mode-tv' ? 'tv' : localStorage.getItem('gamox:mode') === 'host' ? 'tv' : 'host'; localStorage.setItem('gamox:mode', m); syncSettings(); toast(m === 'host' ? 'Smooth mode will be used next launch' : 'TV mode will be used next launch'); }
+  else if (a === 'set-diag') { const on = localStorage.getItem('gamox:diag') !== 'on'; localStorage.setItem('gamox:diag', on ? 'on' : 'off'); $('debugHud').classList.toggle('show', on); syncSettings(); }
+  else if (a === 'set-retry') { closeOverlays(); openPairing(S.connected ? 'remote' : ((localStorage.getItem('gamox:mode') as any) || 'tv')); }
+  else if (a === 'download-retry') startGameDownload();
+  else if (a === 'disconnect-reconnect') { $('disconnectOverlay')?.classList.remove('open'); openPairing(S.mode === 'host' ? 'host' : 'tv'); }
+  else if (a === 'disconnect-exit' || a === 'error-retry') { $('disconnectOverlay')?.classList.remove('open'); $('errorOverlay')?.classList.remove('open'); if (a === 'error-retry') openPairing(S.mode || 'tv'); else closeOverlays(); }
 }
 const S = (window.__gamox = {
   connected: false,
@@ -245,6 +211,13 @@ const S = (window.__gamox = {
   netDuringDrive: 0,
   version: GAMOX_VERSION,
 });
+
+syncSettings();
+function tvSend(m:any){ const msg={type:'gamox-msg',msg:m}; try{peerConn?.send(msg);}catch{} try{(window as any).__tvEventCh?.send(JSON.stringify(msg));}catch{} try{if(ws?.readyState===1)ws.send(JSON.stringify(msg));}catch{} relaySend({k:'gamox-msg',msg:m},1); }
+function focusInfo(){ const el=focused; const title=el?.dataset?.label || (el?.id==='phoneState'?'Connect phone':el?.id==='playBtn'?'Play Speed GAMOX':el?.id==='playTvBtn'?'Smooth mode beta':el?.textContent?.trim().replace(/\s+/g,' ')) || 'Play Speed GAMOX'; const group=el?.dataset?.group||'hero'; const path=group==='nav'?'Home · Menu':group==='hero'?'Home · Hero':group==='continue'?'Home · Continue Playing':group==='games'?'Home · Your Games':group==='racing'?'Home · Racing':group==='settings'?'Settings':'Home'; const els=focusables(); return {type:'focus',title,path,index:Math.max(0,els.indexOf(el)),count:els.length}; }
+function sendFocus(){ if(S.connected) tvSend(focusInfo()); }
+function handleRemoteKey(key:string,mode?:string){ (S as any).remoteKeys=((S as any).remoteKeys||0)+1; if(key==='play'){ if(S.gameOpen) toGame({type:'input-event',event:{action:'pause',down:true,seq:0}}); else openPairing(mode==='host'?'host':'tv'); } else if(key==='smooth') openPairing('host'); else if(['up','down','left','right'].includes(key)) move(key); else if(key==='ok'&&focused) activate(focused); else if(key==='exit'){ if(S.gameOpen)closeGame(); if(S.mode==='host')closeStream(); S.sessionMode='remote'; S.mode='remote'; tvSend({type:'view',view:'remote'}); sendFocus(); } else if(key==='back') closeOverlays(); else if(key==='home'){ closeOverlays(); window.scrollTo({top:0,behavior:'smooth'}); setFocus($('playBtn'),false); } sendFocus(); }
+function handleGamoxMsg(m:any){ if(!m)return; if(m.type==='remote'){ if(!S.connected){ S.connected=true; if(!S.sessionMode)S.sessionMode='remote'; } handleRemoteKey(m.key,m.mode); } }
 let ws: any = null,
   pc: any = null,
   peer: any = null,
@@ -268,7 +241,7 @@ function onRelayMessage(m: any) {
   // Internet relay fallback (hotspot/AP-isolation): phone could not ICE.
   if (m.k === 'hello') {
     if (!S.connected) resetSessionSeq(); // rescan: phone seq restarts at 0
-    S.sessionMode = m.host ? 'host' : 'tv';
+    S.sessionMode = m.remote ? 'remote' : m.host ? 'host' : 'tv'; if(m.remote) S.mode='remote';
     relaySend({ k: 'ack', mode: S.mode }, 1);
     if (!S.connected) { tvStatus('Phone connected via internet ✓'); markConnected('internet-relay'); }
   } else if (m.k === 's') {
@@ -279,18 +252,17 @@ function onRelayMessage(m: any) {
   else if (m.k === 'stage') { setStreamStage(m.stage); armStreamTimeout(); }
   else if (m.k === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
   else if (m.k === 'stats') { S.stats = m; updateDebug(); }
+  else if (m.k === 'gamox-msg') handleGamoxMsg(m.msg);
 }
 const basePath = location.pathname.replace(/apps\/tv\/?(index\.html)?$/, '');
 const controllerBase = `${location.origin}${basePath}apps/controller/`;
 function setPhoneStatus(c: any) {
   S.connected = c;
-  $('phoneTitle').textContent = c ? 'Phone connected' : 'Phone not connected';
-  $('phoneSub').textContent = c ? 'Speed GAMOX steering console' : 'Scan on game to play';
-  $('phoneDot').style.background = c ? 'var(--green)' : '#FFD23D';
-  $('phoneDot').style.boxShadow = c ? '0 0 12px var(--green)' : '0 0 12px #FFD23D';
-  $('diagConn').textContent = c
-    ? 'phone connected (' + (S.transport || 'pairing') + ')'
-    : 'phone not connected';
+  $('phoneTitle').textContent = c ? 'Phone connected' : 'Connect phone';
+  $('phoneSub').textContent = c ? 'Remote ready' : 'Scan on game to play';
+  const ps=$('phoneState'); if(ps) ps.dataset.connected=String(!!c);
+  $('diagConn').textContent = c ? 'phone connected (' + (S.transport || 'pairing') + ')' : 'phone not connected';
+  syncSettings(); sendFocus();
 }
 function tvStatus(msg: any) { const el=$('pairStatus'); if(el) el.innerHTML=msg; }
 const STREAM_STAGE_MSG = ['Connecting your phone…','Phone connected ✓ — loading Speed GAMOX on your phone…','Starting video on your TV…','Ready — enjoy the drive!'];
@@ -317,17 +289,22 @@ function showQR(url: any, code: any) {
 }
 function openPairing(mode: any = 'tv') {
   S.mode = mode;
-  $('pairSub').textContent = mode === 'host'
-    ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi or hotspot, no app.'
-    : 'Scan with your phone — it becomes your steering console. Same Wi-Fi or hotspot, no app.';
-  openOverlay('pairOverlay'); tvStatus(mode === 'host' ? 'Starting Speed GAMOX…' : 'Starting Speed GAMOX… creating room, downloading game…');
-  if (mode !== 'host') startGameDownload(); // TV-host only; Smooth TV never loads the game
+  $('pairSub').textContent = mode === 'remote' ? 'Open your camera. Your phone becomes the GAMOX remote — no app, no account.' : mode === 'host' ? 'Open your camera. Your phone powers the game and becomes the controller — no app, no account.' : 'Open your camera. The controller opens in your browser — no app, no account.';
+  if (!(S.connected && S.sessionMode==='remote' && mode!=='remote')) openOverlay('pairOverlay'); tvStatus(mode === 'remote' ? 'Waiting for phone…' : mode === 'host' ? 'Starting Speed GAMOX…' : 'Starting Speed GAMOX… creating room, downloading game…');
+  if (mode === 'tv') startGameDownload(); // TV-host only; Smooth/remote TV never loads the game
   localStorage.setItem('gamox:lastPlayed', 'strada');
   // Same-mode live session: go straight in. DIFFERENT mode (Play <-> Smooth)
   // or dead session: tear it down and mint a FRESH peer/QR — reusing the old
   // peer id/session was Kabir's Smooth stuck-Reconnecting loop (2026-12-26):
   // the old phone/session rejected or shadowed the new scan forever.
+  if (S.connected && S.sessionMode === 'remote' && mode !== 'remote') {
+    S.mode = mode; S.sessionMode = mode;
+    tvSend({type:'view',view:'controller',mode});
+    markConnected(S.transport || 'webrtc-peerjs');
+    return;
+  }
   if (S.connected && S.sessionMode === mode) {
+    if (mode === 'remote') { document.querySelectorAll('.overlay.open').forEach((o)=>o.classList.remove('open')); tvSend({type:'view',view:'remote'}); sendFocus(); return; }
     if (!S.gameOpen) markConnected(S.transport || 'webrtc-peerjs');
     return;
   }
@@ -348,7 +325,7 @@ function openPairing(mode: any = 'tv') {
   }
   if (peer && !peer.destroyed && S.peerId) {
     // rebuild QR for CURRENT mode — never reuse a stale mode flag
-    showQR(`${controllerBase}?peer=${S.peerId}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, S.code);
+    showQR(`${controllerBase}?peer=${S.peerId}&g=strada${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, S.code);
     return;
   }
   const isLocal =
@@ -373,7 +350,7 @@ function openPairing(mode: any = 'tv') {
     const m = JSON.parse(ev.data);
     if (m.type === 'room-created') {
       startRelay(m.code + ':' + m.token);
-      showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, m.code);
+      showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, m.code);
     }
     if (m.type === 'phone-joined') { resetSessionSeq();
       $('pairStatus').innerHTML = '<span class="ok">Phone joined — connecting…</span>';
@@ -402,6 +379,7 @@ function openPairing(mode: any = 'tv') {
       applyState(decodeState(bin.buffer), 'websocket-fallback');
     }
     if (m.type === 'ws-event') applyEvent(m.event, 'websocket-fallback');
+    if (m.type === 'gamox-msg') handleGamoxMsg(m.msg);
     if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
     if (m.type === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
     if (m.type === 'stats') {
@@ -426,7 +404,7 @@ function startPeerHost() {
   peer = new Peer(id, { debug: 0, config: ICE_CONFIG });
   startRelay(id);
   S.peerId = id;
-  peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, code));
+  peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, code));
   peer.on('disconnected', () => {
     // PeerJS signalling socket dropped (TV idle/browser sleep): without
     // reconnect() the QR peer id is dead and the phone loops Reconnecting.
@@ -437,7 +415,8 @@ function startPeerHost() {
       conn.on('data', (m: any) => {
         if (m?.type === 'ping') conn.send({ type: 'pong', t: m.t });
         else if (m?.type === 'event') applyEvent(m.event, 'webrtc-peerjs');
-        else if (m?.type === 'hello') { S.sessionMode = m.host ? 'host' : 'tv'; }
+        else if (m?.type === 'hello') { S.sessionMode = m.remote ? 'remote' : m.host ? 'host' : 'tv'; if(m.remote) S.mode='remote'; }
+        else if (m?.type === 'gamox-msg') handleGamoxMsg(m.msg);
       });
       conn.on('error', () => {});
       return;
@@ -463,7 +442,8 @@ function startPeerHost() {
         );
       else if (m.type === 'state')
         applyState(decodeState(new Uint8Array(m.data).buffer), 'webrtc-peerjs');
-      else if (m.type === 'hello') { S.sessionMode = m.host ? 'host' : 'tv'; try { conn.send({ type: 'hello-ack', mode: S.mode }); } catch {} }
+      else if (m.type === 'hello') { S.sessionMode = m.remote ? 'remote' : m.host ? 'host' : 'tv'; if(m.remote) S.mode='remote'; try { conn.send({ type: 'hello-ack', mode: S.mode }); } catch {} }
+      else if (m.type === 'gamox-msg') handleGamoxMsg(m.msg);
       else if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
       else if (m.type === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
       else if (m.type === 'event') applyEvent(m.event, 'webrtc-peerjs');
@@ -514,6 +494,7 @@ function markConnected(t: any) {
     pausedByFailsafe = false;
     toGame({ type: 'resume' });
   }
+  if (S.mode === 'remote') { S.sessionMode='remote'; document.querySelectorAll('.overlay.open').forEach((o)=>o.classList.remove('open')); tvSend({type:'view',view:'remote'}); setFocus($('playBtn'),false); toast('Phone remote connected'); return; }
   S.sessionMode = S.mode;
   if (S.mode === 'host' && !S.gameOpen) {
     document.querySelectorAll('.overlay.open').forEach((o) => o.classList.remove('open'));
@@ -522,11 +503,11 @@ function markConnected(t: any) {
     $('streamActions').hidden = true;
     setStreamStage(1);
     $('streamOverlay').requestFullscreen?.().catch(() => {});
-    try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
+    tvSend({type:'view',view:'controller',mode:'host'}); try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
     clearInterval((window as any).__reqStream);
     (window as any).__reqStream = setInterval(() => {
       if (S.gameOpen || S.mode !== 'host') { clearInterval((window as any).__reqStream); return; }
-      try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
+      tvSend({type:'view',view:'controller',mode:'host'}); try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
     }, 5000);
     armStreamTimeout();
   } else if (S.mode !== 'host' && !S.gameOpen) {
@@ -541,7 +522,7 @@ function onPhoneGone() {
   zeroInput();
   pausedByFailsafe = true;
   toGame({ type: 'auto-pause' });
-  if (S.gameOpen) $('disconnectBanner').classList.add('show');
+  if (S.gameOpen) { $('disconnectBanner').classList.add('show'); $('disconnectOverlay')?.classList.add('open'); }
   $('pairStatus').innerHTML =
     '<span class="warn">Phone disconnected — reconnect from the phone to resume.</span>';
 }
@@ -555,6 +536,7 @@ function zeroInput() {
   toGame({ type: 'zero-input' });
 }
 function applyState(s: any, t: any) {
+  if (S.sessionMode==='remote' && !S.gameOpen) return;
   if (s.seq <= lastSeq && lastSeq - s.seq < 30000) return;
   lastSeq = s.seq;
   S.state = s;
@@ -774,7 +756,7 @@ function closeStream() {
   clearInterval(streamStatsTimer);
   S.gameOpen = false; S.gameReady = false;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  setFocus($('playBtn'), false);
+  S.mode='remote'; S.sessionMode=S.connected?'remote':null; tvSend({type:'view',view:'remote'}); setFocus($('playBtn'), false);
   toast('Back to GAMOX home.');
 }
 function closeGame() {
@@ -786,7 +768,7 @@ function closeGame() {
   $('gameFrame').src = 'about:blank';
   $('disconnectBanner').classList.remove('show');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  setFocus($('playBtn'), false);
+  S.mode='remote'; S.sessionMode=S.connected?'remote':null; tvSend({type:'view',view:'remote'}); setFocus($('playBtn'), false);
   toast('Back to GAMOX home. Phone stays connected.');
 }
 // Failsafe watchdog: zero inputs after 300 ms silence, auto-pause after 3 s.
@@ -865,16 +847,14 @@ function setupPC() {
         if (m.type === 'host-stage') { setStreamStage(m.stage); armStreamTimeout(); }
         if (m.type === 'stream-heartbeat') { lastHeartbeatAt = performance.now(); heartbeatStill = !!m.still; }
         if (m.type === 'ping') ch.send(JSON.stringify({ type: 'pong', t: m.t }));
+        if (m.type === 'gamox-msg') handleGamoxMsg(m.msg);
       }
     };
   };
 }
 // TV browsers often report 1280x720 CSS px for a 4K panel: scale the 1920
 // design to fit so it looks like the Netflix-style reference, not zoomed-in.
-function fitTV() {
-  const z = Math.max(0.45, Math.min(2.2, innerWidth / 1920));
-  (document.documentElement.style as any).zoom = String(z);
-}
+function fitTV() { (document.documentElement.style as any).zoom = '1'; }
 fitTV();
 addEventListener('resize', fitTV);
 // Service worker: registered so the old background-precache worker is
@@ -893,7 +873,7 @@ navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
     S.cacheHit = e.data.done; S.cacheTotal = e.data.total;
     (S as any).download = e.data;
     const mb = e.data.totalBytes ? ` ${(e.data.doneBytes/1048576).toFixed(0)} / ${(e.data.totalBytes/1048576).toFixed(0)} MB` : '';
-    const pct = e.data.totalBytes ? Math.round((e.data.doneBytes / e.data.totalBytes) * 100) : Math.round((e.data.done / e.data.total) * 100);
+    const pct = e.data.totalBytes ? Math.round((e.data.doneBytes / e.data.totalBytes) * 100) : Math.round((e.data.done / e.data.total) * 100); const lp=$('loadPct'); if(lp) lp.textContent=String(pct); const ring=$('loadRing'); if(ring) ring.style.setProperty('--pct',pct+'%');
     const rb = $('downloadRetry');
     if (e.data.failed > 0 && !e.data.complete && (e.data.attempted ?? 0) >= e.data.total) {
       if (rb) rb.hidden = false;
@@ -910,7 +890,7 @@ navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
     }
   }
 });
-setFocus(document.querySelector('#continueRow .card'), false);
+setFocus($('playBtn'), false);
 window.__gamoxHome = {
   openPairing,
   showStream,
@@ -927,55 +907,6 @@ addEventListener('contextmenu', (e: any) => e.preventDefault(), { capture: true 
 addEventListener('dragstart', (e: any) => e.preventDefault(), { capture: true });
 addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true });
 
-// ---- GAMOX v3 ambient backdrop: tiny WebGL aurora shader, TV-safe ----
-// Low internal resolution, transform/opacity UI motion, pauses in game.
-// Weak TV / reduced-motion / no WebGL -> CSS aurora fallback only.
-(function ambient() {
-  const cv = $('ambient') as HTMLCanvasElement | null;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const nav: any = navigator;
-  const lowPower = reduced || (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 2 ||
-    /BRAVIA|Android TV|Google TV|SmartTV|Tizen|webOS/i.test(nav.userAgent || '');
-  document.body.classList.add(lowPower ? 'ambient-css' : 'ambient-gl');
-  if (!cv || lowPower) { cv?.remove(); return; }
-  const gl = cv.getContext('webgl', { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }) as WebGLRenderingContext | null;
-  if (!gl) { cv.remove(); document.body.classList.replace('ambient-gl', 'ambient-css'); return; }
-  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  const fs = `precision mediump float;uniform vec2 r;uniform float t;uniform vec2 f;
-  float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
-  void main(){vec2 u=gl_FragCoord.xy/r;vec3 c=vec3(.039,.039,.078);
-  float a=sin(u.x*3.1+t*.16+sin(u.y*4.+t*.11)*1.4)*.5+.5;
-  float b=sin((u.x+u.y)*2.2-t*.13+sin(u.x*5.-t*.09))*.5+.5;
-  c+=vec3(.675,.192,.992)*pow(a,3.)*.20*(1.-u.y);
-  c+=vec3(.678,.110,.984)*pow(b,4.)*.13;
-  c+=vec3(.129,.686,.984)*pow(1.-abs(u.x-.78),6.)*.16*u.y;
-  float d=distance(u,f);c+=vec3(.13,.69,.98)*exp(-d*d*9.)*.14;
-  vec2 g=floor(gl_FragCoord.xy/3.);float s=step(.9985,h(g));
-  c+=s*(.35+.65*abs(sin(t*1.4+h(g)*40.)))*vec3(.75,.9,1.);
-  gl_FragColor=vec4(c,.92);}`;
-  const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const pr = gl.createProgram()!;
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(pr); gl.useProgram(pr);
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const uR = gl.getUniformLocation(pr, 'r'), uT = gl.getUniformLocation(pr, 't'), uF = gl.getUniformLocation(pr, 'f');
-  const size = () => { cv.width = Math.max(320, innerWidth >> 2); cv.height = Math.max(180, innerHeight >> 2); gl.viewport(0, 0, cv.width, cv.height); };
-  size(); addEventListener('resize', size);
-  let raf = 0; const t0 = performance.now();
-  const frame = (now: number) => {
-    raf = requestAnimationFrame(frame);
-    if (document.hidden || S.gameOpen || $('streamOverlay').classList.contains('open')) return;
-    const r = focused?.getBoundingClientRect();
-    gl.uniform2f(uR, cv.width, cv.height);
-    gl.uniform1f(uT, (now - t0) / 1000);
-    gl.uniform2f(uF, r ? (r.left + r.width / 2) / innerWidth : .5, r ? 1 - (r.top + r.height / 2) / innerHeight : .5);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  };
-  raf = requestAnimationFrame(frame);
-  addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });
-})();
 $('downloadRetry').onclick = () => startGameDownload();
 $('streamRetry').onclick = () => {
   $('streamActions').hidden = true;

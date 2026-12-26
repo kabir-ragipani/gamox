@@ -75,7 +75,7 @@ wss.on('connection', ws=>{
       if (r.phone && r.phone.readyState===1) return ws.send(JSON.stringify({type:'join-error',error:'already-connected'}));
       join(ws,code,r);
     } else if (m.type==='echo') { ws.send(JSON.stringify({type:'echo',t:m.t}));
-    } else if (['sdp','ice','ws-input','ws-event','ping-relay','pong-relay','stats','host-stage'].includes(m.type)) {
+    } else if (['sdp','ice','ws-input','ws-event','ping-relay','pong-relay','stats','host-stage','gamox-msg','stream-heartbeat'].includes(m.type)) {
       const r=rooms.get(ws.room); if(!r) return;
       const peer = ws.role==='tv'? r.phone : r.tv;
       peer?.readyState===1 && peer.send(JSON.stringify(m));
