@@ -67,6 +67,9 @@ function markConnected(t: any) {
   $('joinBox').classList.remove('open');
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   markDirty();
+  // CONNECT FIRST, load game after (live evidence 2026-12-26: loading the
+  // 92 MB game first starved PeerJS/ICE, pairing never completed).
+  if (S.host) startHostGame();
 }
 function markDisconnected() {
   S.connected = false;
@@ -593,20 +596,27 @@ function stopHost() {
   document.body.classList.remove('host');
   toast('Exited — scan the TV QR again to play');
 }
-if (q.get('host') === '1') {
-  S.host = true;
-  document.body.classList.add('host');
-  setStatus('Loading Strada…');
+let hostGameStarted = false;
+function startHostGame() {
+  if (hostGameStarted || !S.host) return;
+  hostGameStarted = true;
+  setStatus('Connected — loading Strada…', 'on');
   seedPhonePreset();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
     navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
   $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;
+  setTimeout(startHostStream, 4000);
+}
+if (q.get('host') === '1') {
+  S.host = true;
+  document.body.classList.add('host');
+  setStatus('Connecting to TV…');
+  // game iframe stays blank until markConnected() -> startHostGame()
   addEventListener('message', (ev: any) => {
     const m = ev.data; if (!m || m.gamox !== 1) return;
     if (m.type === 'game-ready') { S.hostReady = true; if (S.connected) setStatus('Connected', 'on'); startHostStream(); }
     if (m.type === 'game-status') S.streamStats = m;
   });
-  setTimeout(startHostStream, 4000); // fallback if ready msg missed
   // retry stream call until TV receives it (call can race conn/game load)
   setInterval(() => { if (!streamStarted) startHostStream(); else maybeStartStream(); }, 4000);
 }

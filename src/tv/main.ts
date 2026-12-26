@@ -1,5 +1,6 @@
 import { decodeState } from '../shared/protocol';
 const $ = (id: string): any => document.getElementById(id);
+const GAMOX_VERSION = '2026-12-26.2';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -230,6 +231,7 @@ const S = (window.__gamox = {
   peerId: null as string | null,
   streamStats: null as any,
   netDuringDrive: 0,
+  version: GAMOX_VERSION,
 });
 let ws: any = null,
   pc: any = null,
@@ -251,6 +253,7 @@ function setPhoneStatus(c: any) {
     ? 'phone connected (' + (S.transport || 'pairing') + ')'
     : 'phone not connected';
 }
+function tvStatus(msg: any) { const el=$('pairStatus'); if(el) el.innerHTML=msg; }
 function showQR(url: any, code: any) {
   S.url = url;
   S.code = code;
@@ -266,6 +269,7 @@ function openPairing(mode: any = 'tv') {
   $('pairSub').textContent = mode === 'host'
     ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi, no app.'
     : 'Scan with your phone — it becomes your steering console. Same Wi-Fi, no app.';
+  openOverlay('pairOverlay'); tvStatus('Starting Strada… creating room, downloading game…');
   startGameDownload(); // download starts on Play, never on homepage visit
   localStorage.setItem('gamox:lastPlayed', 'strada');
   // ROOT-CAUSE FIX (Kabir 2026-12-26 stuck homepage): phone already connected
@@ -417,7 +421,7 @@ function markConnected(t: any) {
   } else if (S.mode !== 'host' && !S.gameOpen) {
     // launch even if phone was already connected (was=true stuck-homepage bug)
     clearTimeout(launchTimer);
-    launchTimer = setTimeout(launchGame, 700);
+    launchTimer = setTimeout(launchGame, 300);
   }
   void was;
 }
@@ -556,7 +560,7 @@ function armStreamTimeout() {
       $('streamOverlay').classList.remove('open');
       launchGame();
     }, 1500);
-  }, 30000);
+  }, 20000);
 }
 function showStream(stream: any) {
   clearTimeout(streamTimeout);
@@ -677,11 +681,19 @@ fitTV();
 addEventListener('resize', fitTV);
 // Service worker: registered so the old background-precache worker is
 // replaced; it downloads nothing until Play sends 'download-game'.
-if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
-  navigator.serviceWorker.register(basePath + 'sw.js', { scope: basePath }).catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloaded || S.gameOpen) return; swReloaded = true; location.reload();
+  });
+  navigator.serviceWorker.register(basePath + 'sw.js?v=' + GAMOX_VERSION, { scope: basePath, updateViaCache: 'none' })
+    .then((reg) => reg.update()).catch(() => {});
+}
+const vs = $('versionStamp'); if (vs) vs.textContent = 'GAMOX ' + GAMOX_VERSION;
 navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
   if (e.data?.type === 'download-progress') {
     S.cacheHit = e.data.done; S.cacheTotal = e.data.total;
+    if (!S.gameOpen) tvStatus(`Downloading Strada… ${Math.round((e.data.done/e.data.total)*100)}% — scan QR with your phone`);
     if (S.gameOpen && !S.gameReady) {
       const pct = Math.round((e.data.done / e.data.total) * 100);
       $('loadBar').style.width = Math.max(parseFloat($('loadBar').style.width) || 0, Math.min(92, pct)) + '%';

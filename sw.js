@@ -1,4 +1,4 @@
-// GAMOX service worker v3: NO downloading on site visit (Kabir's order).
+// GAMOX service worker v4: NO downloading on site visit (Kabir's order).
 // The game downloads only when Play is pressed (message 'download-game'
 // from the TV page, or the game iframe itself loading on the phone).
 // After that first play, cached files are reused. Cache name kept from v2
