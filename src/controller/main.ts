@@ -18,6 +18,8 @@
  */
 import { encodeState, BUTTONS } from '../shared/protocol';
 import { STREAM_LADDER, STREAM_START_LEVEL, nextStreamLevel, preferH264 } from '../shared/stream';
+import { ICE_CONFIG } from '../shared/ice';
+import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const S = (window.__gamoxCtrl = {
@@ -83,6 +85,7 @@ function setHostStage(n: number, msg?: string) {
   try { if (peerConn?.open) peerConn.send(m); } catch {}
   try { if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify(m)); } catch {}
   try { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); } catch {}
+  relaySend({ k: 'stage', stage: n }, 1);
 }
 function markConnected(t: any) {
   S.connected = true;
@@ -96,10 +99,50 @@ function markConnected(t: any) {
   if (S.host) { setHostStage(1); startHostGame(); }
 }
 function markDisconnected() {
+  // Relay-connected sessions stay connected when the (failed) WebRTC
+  // attempt churns — that churn is exactly why the relay exists.
+  if (S.transport === 'internet-relay' && relay?.open) { setStatus('Connected', 'on'); return; }
   S.connected = false;
   setStatus('Reconnecting…', 'off');
   if (S.host && hostStage < 3) setHostStage(0, 'Reconnecting to your TV… keep this page open');
 }
+/* ---- internet relay fallback (hotspot / AP isolation / CGNAT) ----
+   Direct WebRTC is the fast path. If ICE has not connected in ~6s, input
+   rides a free MQTT-over-WSS relay automatically — Play mode then opens
+   and drives via internet. Smooth video still needs WebRTC (TURN relay). */
+let relay: Relay | null = null, relayTimer: any = null, lastRelayAt = 0;
+function relaySecret() {
+  return q.get('peer') || ((q.get('r') || '') + ':' + (q.get('t') || ''));
+}
+function scheduleRelay() {
+  if (relay || relayTimer || !relaySecret()) return;
+  relayTimer = setTimeout(startRelay, 6000);
+}
+async function startRelay() {
+  relayTimer = null;
+  if (relay || S.connected) return;
+  setStatus('Connecting via internet…');
+  if (S.host && hostStage < 1) setHostStage(0, 'Connecting via internet… keep this page open');
+  const topic = await relayTopic(relaySecret());
+  relay = new Relay(topic, 'phone', (m: any) => {
+    if (m.k === 'ack') { if (!S.connected) markConnected('internet-relay'); }
+    else if (m.k === 'pong') onPong(m.t);
+    else if (m.k === 'request-stream') { (maybeStartStream as any)._called = false; maybeStartStream(); }
+    else if (m.k === 'stream-stats') tvStreamFps = m.tvFps;
+    else if (m.k === 'stream-received') { streamAcked = true; setHostStage(3); }
+  }, () => {
+    (S as any).relayBroker = relay?.broker;
+    relay?.send({ k: 'hello', host: S.host }, 1);
+    // hello again until ack (TV relay may connect after us)
+    let n = 0;
+    const iv = setInterval(() => {
+      if (S.connected || ++n > 20) { clearInterval(iv); return; }
+      relay?.send({ k: 'hello', host: S.host }, 1);
+    }, 1500);
+  });
+  relay.start();
+}
+function relaySend(m: any, qos: 0 | 1 = 0) { try { return relay?.send(m, qos); } catch { return false; } }
 /* ---- input send: rAF-batched, latest-wins, 50 ms heartbeat ---- */
 function sendNow() {
   if (S.host) hostPost({ type: 'input-state', state: { ...cur } });
@@ -115,6 +158,12 @@ function sendNow() {
       JSON.stringify({ type: 'ws-input', data: btoa(String.fromCharCode(...new Uint8Array(buf))) }),
     );
     S.transport = 'websocket-fallback';
+  } else if (relay?.open) {
+    const now = performance.now();
+    if (now - lastRelayAt < 33) return; // 30 Hz latest-wins over internet
+    lastRelayAt = now;
+    if (!relaySend({ k: 's', d: [seq & 0xffff, +cur.steer.toFixed(3), +cur.throttle.toFixed(3), +cur.brake.toFixed(3), cur.buttons] })) return;
+    S.transport = 'internet-relay';
   } else return;
   S.sent++;
   lastSentAt = performance.now();
@@ -140,6 +189,7 @@ function sendEvent(action: any, down: any = true) {
   else if (peerConn?.open) peerConn.send({ type: 'event', event: e });
   else if (fallback && ws?.readyState === 1)
     ws.send(JSON.stringify({ type: 'ws-event', event: e }));
+  else relaySend({ k: 'event', event: e }, 1);
   S.eventsSent++;
 }
 setInterval(() => {
@@ -147,6 +197,7 @@ setInterval(() => {
   if (eventCh?.readyState === 'open') eventCh.send(JSON.stringify({ type: 'ping', t }));
   else if (peerConn?.open) peerConn.send({ type: 'ping', t });
   else if (fallback && ws?.readyState === 1) ws.send(JSON.stringify({ type: 'echo', t }));
+  else relaySend({ k: 'ping', t });
 }, 500);
 function onPong(t: any) {
   const rtt = performance.now() - t;
@@ -160,10 +211,12 @@ function onPong(t: any) {
     const msg = { type: 'stats', p50, p95, n: a.length, transport: S.transport };
     if (peerConn?.open) peerConn.send(msg);
     else if (ws?.readyState === 1) ws.send(JSON.stringify(msg));
+    else relaySend({ k: 'stats', ...msg });
   }
 }
 /* ---- transport: local WS signalling + WebRTC, PeerJS cloud fallback ---- */
 function connectWS(joinMsg: any) {
+  scheduleRelay();
   try {
     ws = new WebSocket(
       `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/signal`,
@@ -217,7 +270,7 @@ function connectWS(joinMsg: any) {
 let pendingIce: any[] = [];
 function setupPC() {
   pendingIce = [];
-  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  pc = new RTCPeerConnection(ICE_CONFIG);
   pc.onicecandidate = (e: any) =>
     e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
   stateCh = pc.createDataChannel('state', { ordered: false, maxRetransmits: 0 });
@@ -244,6 +297,7 @@ function setupPC() {
 let peerRetry = 0, peerRetryTimer: any = null, peerObj: any = null, peerGen = 0;
 function schedulePeerRetry(why = '') {
   if (peerRetryTimer) return;
+  if (S.connected && S.transport === 'internet-relay' && !S.host) return;
   const wait = Math.min(1 + peerRetry, 6);
   peerRetry++;
   let left = wait;
@@ -263,6 +317,7 @@ function startPeer() {
     return;
   }
   setStatus('Connecting…');
+  scheduleRelay();
   if (S.host && hostStage < 1) setHostStage(0);
   // Destroy the previous peer: leaked peers/conns from earlier attempts
   // shadowed retries and trapped the phone in Reconnecting loops.
@@ -270,7 +325,7 @@ function startPeer() {
   try { peerConn?.close(); } catch {}
   try { peerObj?.destroy(); } catch {}
   peerConn = null;
-  const peer = new Peer(undefined, { debug: 0 });
+  const peer = new Peer(undefined, { debug: 0, config: ICE_CONFIG });
   peerObj = peer;
   const alive = () => gen === peerGen && !peer.destroyed;
   const openTimer = setTimeout(() => {
@@ -683,7 +738,7 @@ async function startHostStreamInner() {
 function maybeStartStream() {
   if (!S.host || !S.stream) return;
   const peerId = q.get('peer');
-  if (peerId && peerObj && peerConn?.open && !(maybeStartStream as any)._called) {
+  if (peerId && peerObj && (peerConn?.open || S.connected) && !(maybeStartStream as any)._called) {
     (maybeStartStream as any)._called = true;
     streamAcked = false;
     const call = peerObj.call(peerId, S.stream, { sdpTransform: preferH264 });

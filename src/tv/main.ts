@@ -1,6 +1,8 @@
 import { decodeState } from '../shared/protocol';
+import { ICE_CONFIG } from '../shared/ice';
+import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.10';
+const GAMOX_VERSION = '2026-12-26.11';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -251,6 +253,29 @@ let ws: any = null,
   launchTimer: any = null,
   zeroed = false,
   pausedByFailsafe = false;
+let relay: Relay | null = null;
+function relaySend(m: any, qos: 0 | 1 = 0) { try { relay?.send(m, qos); } catch {} }
+async function startRelay(roomSecret: string) {
+  try { relay?.close(); } catch {}
+  const topic = await relayTopic(roomSecret);
+  relay = new Relay(topic, 'tv', onRelayMessage, () => { (S as any).relayBroker = relay?.broker; });
+  relay.start();
+}
+function onRelayMessage(m: any) {
+  if (!m) return;
+  // Internet relay fallback (hotspot/AP-isolation): phone could not ICE.
+  if (m.k === 'hello') {
+    S.sessionMode = m.host ? 'host' : 'tv';
+    relaySend({ k: 'ack', mode: S.mode }, 1);
+    if (!S.connected) { tvStatus('Phone connected via internet ✓'); markConnected('internet-relay'); }
+  } else if (m.k === 's') {
+    const d = m.d;
+    applyState({ seq: d[0], steer: d[1], throttle: d[2], brake: d[3], look: 0, buttons: d[4] }, 'internet-relay');
+  } else if (m.k === 'event') applyEvent(m.event, 'internet-relay');
+  else if (m.k === 'ping') relaySend({ k: 'pong', t: m.t });
+  else if (m.k === 'stage') { setStreamStage(m.stage); armStreamTimeout(); }
+  else if (m.k === 'stats') { S.stats = m; updateDebug(); }
+}
 const basePath = location.pathname.replace(/apps\/tv\/?(index\.html)?$/, '');
 const controllerBase = `${location.origin}${basePath}apps/controller/`;
 function setPhoneStatus(c: any) {
@@ -289,8 +314,8 @@ function showQR(url: any, code: any) {
 function openPairing(mode: any = 'tv') {
   S.mode = mode;
   $('pairSub').textContent = mode === 'host'
-    ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi, no app.'
-    : 'Scan with your phone — it becomes your steering console. Same Wi-Fi, no app.';
+    ? 'Scan with your phone — it becomes your steering console and powers the game. Same Wi-Fi or hotspot, no app.'
+    : 'Scan with your phone — it becomes your steering console. Same Wi-Fi or hotspot, no app.';
   openOverlay('pairOverlay'); tvStatus(mode === 'host' ? 'Starting Speed GAMOX…' : 'Starting Speed GAMOX… creating room, downloading game…');
   if (mode !== 'host') startGameDownload(); // TV-host only; Smooth TV never loads the game
   localStorage.setItem('gamox:lastPlayed', 'strada');
@@ -342,8 +367,10 @@ function openPairing(mode: any = 'tv') {
   };
   ws.onmessage = async (ev: any) => {
     const m = JSON.parse(ev.data);
-    if (m.type === 'room-created')
+    if (m.type === 'room-created') {
+      startRelay(m.code + ':' + m.token);
       showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, m.code);
+    }
     if (m.type === 'phone-joined') {
       $('pairStatus').innerHTML = '<span class="ok">Phone joined — connecting…</span>';
       setupPC();
@@ -391,7 +418,8 @@ function startPeerHost() {
     () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)],
   ).join('');
   const id = 'gamox-' + code.toLowerCase() + '-' + Math.random().toString(36).slice(2, 10);
-  peer = new Peer(id, { debug: 0 });
+  peer = new Peer(id, { debug: 0, config: ICE_CONFIG });
+  startRelay(id);
   S.peerId = id;
   peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada${S.mode === 'host' ? '&host=1' : ''}`, code));
   peer.on('disconnected', () => {
@@ -439,7 +467,7 @@ function startPeerHost() {
     setStreamStage(2);
     call.answer();
     call.on('stream', (stream: any) => showStream(stream));
-    call.on('error', () => { try { peerConn?.send({ type: 'request-stream' }); } catch {} });
+    call.on('error', () => { try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1); });
     call.on('close', () => { if (S.mode === 'host' && !S.gameOpen) setStreamStage(2, 'Video ended — restarting it…'); });
   });
   peer.on('error', (e: any) => {
@@ -470,11 +498,11 @@ function markConnected(t: any) {
     $('streamActions').hidden = true;
     setStreamStage(1);
     $('streamOverlay').requestFullscreen?.().catch(() => {});
-    try { peerConn?.send({ type: 'request-stream' }); } catch {}
+    try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
     clearInterval((window as any).__reqStream);
     (window as any).__reqStream = setInterval(() => {
       if (S.gameOpen || S.mode !== 'host') { clearInterval((window as any).__reqStream); return; }
-      try { peerConn?.send({ type: 'request-stream' }); } catch {}
+      try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
     }, 5000);
     armStreamTimeout();
   } else if (S.mode !== 'host' && !S.gameOpen) {
@@ -632,7 +660,7 @@ function showStream(stream: any) {
   if (v.srcObject !== stream) v.srcObject = stream;
   v.play?.().catch(() => {});
   setStreamStage(3);
-  try { peerConn?.send({ type: 'stream-received' }); } catch {}
+  try { peerConn?.send({ type: 'stream-received' }); } catch {} relaySend({ k: 'stream-received' }, 1);
   try { (window as any).__tvEventCh?.send(JSON.stringify({ type: 'stream-received' })); } catch {}
   setTimeout(() => { if (S.gameOpen) $('streamWait').style.display = 'none'; }, 700);
   $('streamActions').hidden = true;
@@ -646,7 +674,7 @@ function showStream(stream: any) {
     const tvFps = Math.max(0, decoded - lastDecoded); // per 1s tick
     S.streamStats = { w: v.videoWidth, h: v.videoHeight, t: v.currentTime,
       decoded, dropped: q.droppedVideoFrames || 0, tvFps };
-    try { peerConn?.send({ type: 'stream-stats', tvFps }); } catch {}
+    try { peerConn?.send({ type: 'stream-stats', tvFps }); } catch {} relaySend({ k: 'stream-stats', tvFps });
     const advancing = v.currentTime > lastT + 0.05 && decoded > lastDecoded;
     if (advancing) { frozenSince = 0; renegotiated = false; S.lastInputAt = performance.now(); if (!S.connected) setPhoneStatus(true); }
     else if (S.gameOpen && v.readyState >= 2) {
@@ -654,7 +682,7 @@ function showStream(stream: any) {
       const frozenMs = performance.now() - frozenSince;
       if (frozenMs > 3000 && !renegotiated) {
         renegotiated = true;
-        try { peerConn?.send({ type: 'request-stream' }); } catch {}
+        try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
       } else if (frozenMs > 10000) {
         S.gameOpen = false;
         showStreamChoice('Video froze. Tap Retry, or play on the TV instead.');
@@ -745,7 +773,7 @@ addEventListener('message', (ev: any) => {
 let pendingIce: any[] = [];
 function setupPC() {
   pendingIce = [];
-  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  pc = new RTCPeerConnection(ICE_CONFIG);
   pc.onicecandidate = (e: any) =>
     e.candidate && ws?.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
   pc.ontrack = (e: any) => { setStreamStage(2); if (e.streams?.[0]) showStream(e.streams[0]); };
@@ -863,7 +891,7 @@ addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true 
 $('streamRetry').onclick = () => {
   $('streamActions').hidden = true;
   setStreamStage(2, 'Reconnecting video…');
-  try { peerConn?.send({ type: 'request-stream' }); } catch {}
+  try { peerConn?.send({ type: 'request-stream' }); } catch {} relaySend({ k: 'request-stream' }, 1);
   armStreamTimeout();
 };
 $('streamPlayTv').onclick = () => {
