@@ -626,3 +626,51 @@ body.host #hostFrame{display:block}
 body.host #app{position:relative;z-index:2;background:
   radial-gradient(90% 120% at 18% 0%,rgba(172,49,253,.16),transparent 55%),
   radial-gradient(80% 110% at 88% 100%,rgba(33,175,251,.12),transparent 55%),rgba(10,10,20,.995)}
+
+/* ===== Controller v2 premium (visual only, ref 2026-12-26) ===== */
+body{background:linear-gradient(180deg,rgba(5,6,16,.72),rgba(5,6,16,.88)),url('../../assets/covers/strada-hero.webp') center/cover no-repeat #05060f}
+body.host #app{background:linear-gradient(180deg,rgba(5,6,16,.78),rgba(5,6,16,.92)),url('../../assets/covers/strada-hero.webp') center/cover no-repeat rgba(5,6,16,.995)}
+#app{box-shadow:inset 0 0 0 1px rgba(140,120,255,.14),inset 0 0 90px rgba(0,0,0,.75)}
+.wordmark{font-size:26px;letter-spacing:.02em;text-shadow:0 4px 18px rgba(0,0,0,.8)}
+.wordmark span{background:linear-gradient(120deg,#ac31fd,#21affb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.divider{width:1px;height:26px;background:rgba(255,255,255,.35);margin:0 14px}
+.game{margin:0;font-size:13px;letter-spacing:.28em;color:#d7deea}
+#controlsBtn{height:48px;padding:0 34px;background:rgba(18,14,38,.72);border:1.5px solid rgba(172,49,253,.75);box-shadow:0 0 0 1px rgba(33,175,251,.15),0 10px 30px rgba(0,0,0,.55),0 0 22px rgba(172,49,253,.28);backdrop-filter:blur(10px)}
+#controlsBtn .bars i{background:#21affb}
+#fsBtn{background:rgba(16,18,36,.7);border-color:rgba(150,140,255,.4);color:#dfe8ff;backdrop-filter:blur(8px)}
+#status{font-size:13px;text-shadow:0 2px 10px #000}
+main{grid-template-columns:1.05fr .95fr;padding-top:66px;gap:16px}
+#wheel{width:min(62dvh,38vw);height:min(62dvh,38vw);border:calc(min(62dvh,38vw)*.075) solid #14141c;outline:none;
+ background:radial-gradient(circle at 50% 42%,rgba(40,36,70,.35),rgba(5,6,14,.15) 62%,transparent 72%);
+ box-shadow:0 30px 60px rgba(0,0,0,.75),inset 0 0 0 2px rgba(255,255,255,.10),inset 0 0 34px rgba(0,0,0,.9),0 0 34px rgba(90,60,255,.22)}
+#wheel:before{left:3%;right:3%;top:45.5%;height:9%;background:linear-gradient(180deg,#4a4f63,#171922 55%,#333949);border-radius:14px;box-shadow:0 8px 18px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+#wheel:after{left:45.5%;top:48%;bottom:2%;width:9%;background:linear-gradient(90deg,#3c4256,#14161f 55%,#454c63);border-radius:14px;box-shadow:inset 1px 0 0 rgba(255,255,255,.3)}
+#wheel .hub{inset:34%;background:radial-gradient(circle at 38% 30%,#2b2b3d,#0c0c16 70%);border:2px solid rgba(172,49,253,.65);font-size:calc(min(62dvh,38vw)*.13);box-shadow:0 14px 34px rgba(0,0,0,.8),0 0 26px rgba(172,49,253,.4),inset 0 1px 0 rgba(255,255,255,.25)}
+#wheel .hub{background-clip:padding-box;color:#c9a6ff}
+#wheel .mark{width:1.6%;height:9%;top:-4.5%;background:linear-gradient(180deg,#21affb,#ac31fd);box-shadow:0 0 16px #21affb}
+#steerHint{margin-top:14px;padding:10px 22px;border-radius:999px;background:rgba(14,14,30,.66);border:1px solid rgba(150,140,255,.32);letter-spacing:.04em;text-transform:none;font-size:13.5px;color:#e6ebf7;backdrop-filter:blur(8px)}
+.hintIcon{color:#b78cff;margin-right:6px}
+#tiltChip{height:34px;margin-top:8px;background:rgba(14,14,30,.6);backdrop-filter:blur(8px)}
+#pedalZone{flex-direction:row;gap:14px}
+.pedals{grid-template-columns:1fr 1fr;gap:16px}
+.pedal{border-radius:26px;justify-content:center;padding:0 8px;gap:10px;background:linear-gradient(165deg,rgba(34,36,58,.78),rgba(10,11,24,.86));backdrop-filter:blur(10px);box-shadow:0 24px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.16)}
+.pedal:after{content:'';position:absolute;left:14%;right:14%;bottom:16px;height:34px;background:repeating-linear-gradient(115deg,rgba(255,255,255,.13) 0 5px,transparent 5px 13px);opacity:.5;border-radius:6px}
+#brake{border:1.5px solid rgba(255,77,110,.75);box-shadow:0 24px 44px rgba(0,0,0,.6),0 0 24px rgba(255,45,85,.28),inset 0 1px 0 rgba(255,255,255,.16)}
+#throttle{border:1.5px solid rgba(33,175,251,.8);box-shadow:0 24px 44px rgba(0,0,0,.6),0 0 24px rgba(33,175,251,.3),inset 0 1px 0 rgba(255,255,255,.16)}
+#brake .fill{background:linear-gradient(0deg,rgba(160,10,40,.92),rgba(255,77,110,.55))}
+#throttle .fill{background:linear-gradient(0deg,rgba(0,90,190,.92),rgba(33,175,251,.5))}
+.pedal .name{font-size:16px;letter-spacing:.1em}
+.pedal .pct{font-size:15px;color:#c8d2e4}
+.brakeIcon{width:46px;height:46px;border:3px solid #ff4d6e;border-radius:50%;display:grid;place-items:center;color:#ff4d6e;font-size:26px;font-weight:900;box-shadow:0 0 18px rgba(255,45,85,.45)}
+.accelIcon{color:#21affb;font-size:26px;font-weight:900;line-height:.55;text-shadow:0 0 16px rgba(33,175,251,.7)}
+#handbrake{width:118px;height:auto;flex:none;flex-direction:column;gap:12px;border-radius:26px;color:#f2e9ff;background:linear-gradient(165deg,rgba(44,24,76,.8),rgba(14,10,32,.88));border:1.5px solid rgba(172,49,253,.8);box-shadow:0 24px 44px rgba(0,0,0,.6),0 0 24px rgba(172,49,253,.32),inset 0 1px 0 rgba(255,255,255,.16);backdrop-filter:blur(10px)}
+#handbrake .ring{width:48px;height:48px;border:3px solid #c44dff;display:grid;place-items:center;font-size:24px;font-weight:900;color:#d98cff;box-shadow:0 0 18px rgba(172,49,253,.5)}
+#handbrake .ring:after{display:none}
+.hbName{font-size:14px;letter-spacing:.08em}
+#handbrake small{color:#c44dff;font-size:12px;letter-spacing:.22em}
+#handbrake.held{background:linear-gradient(165deg,#8b1fd6,#4c0f86);border-color:#e0a6ff}
+@media (max-height:480px){#wheel{width:min(60dvh,38vw);height:min(60dvh,38vw)}#steerHint{padding:6px 16px;margin-top:8px}#tiltChip{height:30px}.pedal .name{font-size:13px}#handbrake{width:104px}}
+#wheel .hub{z-index:3}
+#wheel:before{left:8%;right:8%;height:7.5%;top:46%}
+#wheel:after{width:7.5%;left:46%}
+.hbName{font-size:11.5px;letter-spacing:.04em}
