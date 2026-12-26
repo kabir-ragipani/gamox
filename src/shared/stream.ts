@@ -1,14 +1,17 @@
-// Smooth-mode stream ladder: start at 540p (weak 2 GB TV decodes easily),
-// step up only when sender + TV decode stats prove headroom, step down fast
-// on loss / low fps. Hysteresis: 3 good 2s intervals to go up, 1 bad to go down.
-export interface StreamLevel { w: number; h: number; bitrate: number; scaleDownBy: number }
-export const CAPTURE_W = 1600;
-export const CAPTURE_H = 900;
+// Smooth-mode stream ladder: smoothness > clarity (Kabir). Start 480p,
+// drop to 360p fast on any trouble, step up to 720p only when sender + TV
+// decode stats prove headroom. Hysteresis: 3 good 2s intervals up, 1 bad down.
+// Capture is DIRECT from the game WebGL canvas (captureStream); scaling is
+// done by the encoder via scaleResolutionDownBy. NEVER copy the WebGL canvas
+// through a 2D drawImage: preserveDrawingBuffer=false makes that blank/black
+// (Kabir v.9: blank TV, sound only on phone).
+export interface StreamLevel { w: number; h: number; bitrate: number }
 export const STREAM_LADDER: StreamLevel[] = [
-  { w: 960, h: 540, bitrate: 2_500_000, scaleDownBy: CAPTURE_W / 960 },
-  { w: 1280, h: 720, bitrate: 4_000_000, scaleDownBy: CAPTURE_W / 1280 },
-  { w: 1600, h: 900, bitrate: 6_000_000, scaleDownBy: 1 },
+  { w: 640, h: 360, bitrate: 900_000 },
+  { w: 854, h: 480, bitrate: 1_500_000 },
+  { w: 1280, h: 720, bitrate: 3_000_000 },
 ];
+export const STREAM_START_LEVEL = 1; // 480p
 export interface StreamSample {
   fps?: number; // sender encoded fps
   lossRatio?: number; // 0..1 packets lost in interval

@@ -868,3 +868,9 @@ body.ambient-css .topbar,body.ambient-css .steps,body.ambient-css .play.alt{back
 #streamWait .loadCard h2{font-size:46px;letter-spacing:.04em}
 #streamMsg{font-size:23px;color:#e8ecff;min-height:30px}
 @media (prefers-reduced-motion:reduce){.loadRing,.loadCard img,.loadBarWrap2>div{animation:none}}
+/* Play lag fix: homepage animations (aurora/kenburns/shimmer/pulses) must not
+   burn compositor/CPU behind the game or stream overlay. */
+body.playing .aurora,body.playing .hero-art,body.playing .hero::after,body.playing .card,
+body.playing .wordmark,body.playing .play,body.playing .play::after,body.playing .step .num,
+body.playing .dot{animation-play-state:paused!important}
+body.playing .aurora{display:none}

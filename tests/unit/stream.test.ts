@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { nextStreamLevel, preferH264, STREAM_LADDER } from '../../src/shared/stream';
+import { nextStreamLevel, preferH264, STREAM_LADDER, STREAM_START_LEVEL } from '../../src/shared/stream';
 
 describe('stream ladder', () => {
-  it('starts at 540p and steps down fast, up slow', () => {
-    expect(STREAM_LADDER[0]).toMatchObject({ w: 960, h: 540, bitrate: 2_500_000 });
+  it('starts at 480p, floor 360p, steps down fast, up slow', () => {
+    expect(STREAM_LADDER[STREAM_START_LEVEL]).toMatchObject({ w: 854, h: 480, bitrate: 1_500_000 });
+    expect(STREAM_LADDER[0]).toMatchObject({ w: 640, h: 360, bitrate: 900_000 });
     expect(nextStreamLevel(2, 0, { lossRatio: 0.2 }).level).toBe(1);
     expect(nextStreamLevel(1, 0, { tvFps: 12 }).level).toBe(0);
     expect(nextStreamLevel(0, 0, { fps: 10 }).level).toBe(0);

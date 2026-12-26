@@ -17,7 +17,7 @@
  * @typedef {{steer:number,throttle:number,brake:number,look:number,buttons:number}} InputState
  */
 import { encodeState, BUTTONS } from '../shared/protocol';
-import { CAPTURE_H, CAPTURE_W, STREAM_LADDER, nextStreamLevel, preferH264 } from '../shared/stream';
+import { STREAM_LADDER, STREAM_START_LEVEL, nextStreamLevel, preferH264 } from '../shared/stream';
 const $ = (id: string): any => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const S = (window.__gamoxCtrl = {
@@ -599,8 +599,8 @@ let streamStarted = false;
 let streamAcked = false;
 let hostStreamStarting = false;
 let tvStreamFps = 0;
-let streamLevel = 0, streamGood = 0, activeCall: any = null, adaptTimer: any = null;
-let captureCanvas: any = null, captureCtx: any = null, drawTimer: any = null;
+let streamLevel = STREAM_START_LEVEL, streamGood = 0, activeCall: any = null, adaptTimer: any = null;
+let captureW = 0;
 function applyStreamLevel() {
   const lvl = STREAM_LADDER[streamLevel];
   const pcs = [activeCall?.peerConnection, pc].filter(Boolean);
@@ -609,7 +609,8 @@ function applyStreamLevel() {
       const sender = conn.getSenders?.().find((x: any) => x.track?.kind === 'video');
       if (!sender) continue;
       const params = sender.getParameters();
-      params.encodings = [{ maxBitrate: lvl.bitrate, maxFramerate: 30, scaleResolutionDownBy: lvl.scaleDownBy }];
+      params.encodings = [{ maxBitrate: lvl.bitrate, maxFramerate: 30,
+        scaleResolutionDownBy: Math.max(1, (captureW || lvl.w) / lvl.w) }];
       params.degradationPreference = 'maintain-framerate';
       sender.setParameters(params).catch(() => {});
     } catch {}
@@ -658,25 +659,18 @@ async function startHostStreamInner() {
     const canvas = frame.contentDocument?.getElementById('world') as any;
     if (canvas && canvas.width > 100 && S.hostReady) {
       try {
-        // Downscale once into a fixed 16:9 capture canvas. Capturing the raw
-        // phone canvas (2400px+) forced the encoder/TV to chew full res.
-        captureCanvas = document.createElement('canvas');
-        captureCanvas.width = CAPTURE_W; captureCanvas.height = CAPTURE_H;
-        captureCtx = captureCanvas.getContext('2d', { alpha: false, desynchronized: true });
-        const draw = () => {
-          const sw = canvas.width, sh = canvas.height;
-          const scale = Math.max(CAPTURE_W / sw, CAPTURE_H / sh);
-          const dw = sw * scale, dh = sh * scale;
-          captureCtx.drawImage(canvas, (CAPTURE_W - dw) / 2, (CAPTURE_H - dh) / 2, dw, dh);
-        };
-        draw();
-        drawTimer = setInterval(draw, 33);
-        const stream = captureCanvas.captureStream(30);
+        // DIRECT capture from the game WebGL canvas. The old path copied it
+        // into a 2D canvas with drawImage on a 33ms timer: WebGL canvases
+        // (preserveDrawingBuffer=false) read back blank outside the render
+        // frame -> TV showed a blank screen while sound played on phone.
+        // Encoder scales down via scaleResolutionDownBy (applyStreamLevel).
+        captureW = canvas.width;
+        const stream = canvas.captureStream(30);
         const track = stream.getVideoTracks()[0];
         try { track.contentHint = 'motion'; } catch {}
         S.stream = stream; streamStarted = true;
         setHostStage(2);
-        (S as any).captureSize = [CAPTURE_W, CAPTURE_H];
+        (S as any).captureSize = [canvas.width, canvas.height];
         if (S.connected) setStatus('Connected', 'on');
         maybeStartStream();
         return;
@@ -704,8 +698,8 @@ function maybeStartStream() {
         maybeStartStream();
       }
     }, 9000);
-    // Start at ladder 0 (540p, maintain-framerate) — never 720p/6Mbps first.
-    streamLevel = 0; streamGood = 0;
+    // Start at 480p maintain-framerate — smoothness over clarity.
+    streamLevel = STREAM_START_LEVEL; streamGood = 0;
     [300, 1200, 3000].forEach((t) => setTimeout(applyStreamLevel, t));
     startAdaptLoop();
   }
@@ -715,7 +709,7 @@ function maybeStartStream() {
     if (!has) {
       setHostStage(2);
       S.stream.getTracks().forEach((t: any) => pc.addTrack(t, S.stream));
-      streamLevel = 0; streamGood = 0;
+      streamLevel = STREAM_START_LEVEL; streamGood = 0;
       [300, 1200].forEach((t) => setTimeout(applyStreamLevel, t));
       startAdaptLoop();
       if (pc.localDescription && ws?.readyState === 1) {
@@ -729,7 +723,7 @@ function maybeStartStream() {
   }
 }
 function stopHost() {
-  clearInterval(adaptTimer); clearInterval(drawTimer);
+  clearInterval(adaptTimer);
   try { activeCall?.close(); } catch {}
   S.stream?.getTracks?.().forEach((t: any) => t.stop());
   streamStarted = false; (maybeStartStream as any)._called = false;
@@ -763,6 +757,7 @@ if (q.get('host') === '1') {
   // retry stream call until TV receives it (call can race conn/game load)
   setInterval(() => { if (!hostGameStarted) return; if (!streamStarted) startHostStream(); else if (!streamAcked) maybeStartStream(); }, 4000);
 }
+(window as any).__preferH264 = preferH264;
 window.__setInput = (steer, thr, brk) => {
   setSteer(steer);
   setThrottle(thr);
