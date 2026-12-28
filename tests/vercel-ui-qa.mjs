@@ -5,7 +5,7 @@ const browser=await chromium.launch({executablePath:exe,args:['--no-sandbox','--
 const errors=[]; const track=(p,n)=>{p.on('pageerror',e=>errors.push(n+':'+e));p.on('console',m=>{if(m.type()==='error')errors.push(n+'-console:'+m.text())});};
 let gameReqs=0;
 const tvCtx=await browser.newContext({viewport:{width:1920,height:1080}});
-const tv=await tvCtx.newPage(); track(tv,'tv'); tv.on('request',r=>{if(r.url().includes('/games/strada/'))gameReqs++;});
+const tv=await tvCtx.newPage(); track(tv,'tv'); tv.on('request',r=>{if(r.url().includes('/games/lightning/'))gameReqs++;});
 await tv.goto(base+'/apps/tv/'); await tv.waitForTimeout(1200);
 const home={version:await tv.evaluate(()=>window.__gamox.version),focus:await tv.evaluate(()=>window.__gamoxHome.focused()),overflow:await tv.evaluate(()=>document.documentElement.scrollWidth-innerWidth),gameReqs};
 await tv.screenshot({path:out+'/tv-home.png'});

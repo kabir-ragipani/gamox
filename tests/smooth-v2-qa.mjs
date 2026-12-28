@@ -10,7 +10,7 @@ const p=await (await b.newContext({viewport:{width:1280,height:720}})).newPage()
 const errors=[]; p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>console.log('page:',m.text()));
 await p.goto(base+'/apps/controller/');
 await p.evaluate(()=>{localStorage.setItem('strada-passo-sera-1',JSON.stringify({quality:1,dynamic:true,frameLimit:1,traffic:false,cinematic:false,weather:3,sky:1,motion:false,rival:2,muted:true}));
-  const f=document.createElement('iframe');f.id='g';f.src='/games/strada/index.html?gamoxHost=1';
+  const f=document.createElement('iframe');f.id='g';f.src='/games/lightning/index.html?gamoxHost=1';
   f.style.cssText='position:fixed;inset:0;width:640px;height:360px;border:0';document.body.appendChild(f);});
 console.log('waiting game canvas+scene...');
 for(let i=0;i<36;i++){const st=await p.evaluate(()=>{const d=document.getElementById('g')?.contentDocument;

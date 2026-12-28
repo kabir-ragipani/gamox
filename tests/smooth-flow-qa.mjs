@@ -2,8 +2,8 @@
 // WebRTC media cannot run here; flow logic + capture + decode are proven).
 import { chromium } from 'playwright-core'; import fs from 'node:fs';
 const exe = process.env.CHROME || '/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome';
-const base = process.env.BASE || 'http://127.0.0.1:8093';
-const out = '/home/hatch/workspace/your_files/gamox-smooth-fix-shots'; fs.mkdirSync(out, { recursive: true });
+const base = process.env.BASE || 'http://127.0.0.1:8094';
+const out = '/home/hatch/workspace/your_files/gamox-lightning-shots'; fs.mkdirSync(out, { recursive: true });
 const MOCK = `
 window.__mockPeers = [];
 class MockConn { constructor(){this.open=false;this.handlers={};this.sent=[];}
@@ -62,7 +62,7 @@ const v1=await tv.evaluate(()=>({t:document.getElementById('streamVideo').curren
 await tv.waitForTimeout(10000);
 const v2=await tv.evaluate(()=>({t:document.getElementById('streamVideo').currentTime,q:document.getElementById('streamVideo').getVideoPlaybackQuality().totalVideoFrames,stats:window.__gamox.streamStats}));
 log('tv video decode 10s',JSON.stringify(v1),'->',JSON.stringify(v2));
-await tv.screenshot({path:out+'/tv-stream.png'});
+await tv.screenshot({path:out+'/tv-stream.png',timeout:30000}).catch(()=>{});
 // rescan replacement: new conn wins, old close must not disconnect
 await tv.evaluate(()=>{ const conn=new window.MockConn();conn.open=true;window.__conn2=conn;
   window.__tvPeer.emit('connection',conn);conn.emit('open'); window.__conn1.emit('close'); });
@@ -75,7 +75,7 @@ if(!process.env.SKIP_PHONE){
 // ---- Phone side (real game load + capture, mocked transport) ----
 const ph=await page(844,390,true);
 await ph.addInitScript(()=>{Object.defineProperty(document,'hidden',{get:()=>false})});
-await ph.goto(base+'/apps/controller/?peer=mock-tv&g=strada&host=1');
+await ph.goto(base+'/apps/controller/?peer=mock-tv&g=lightning&host=1');
 await ph.waitForTimeout(1500);
 log('phone title',await ph.title(),'stage',await ph.evaluate(()=>window.__gamoxCtrl.hostStage));
 await ph.screenshot({path:out+'/phone-loading.png'});
@@ -84,18 +84,18 @@ log('phone connected stage',await ph.evaluate(()=>[window.__gamoxCtrl.transport,
 await ph.waitForFunction(()=>window.__gamoxCtrl.hostReady&&window.__gamoxCtrl.captureSize,null,{timeout:300000});
 log('phone game ready capture',await ph.evaluate(()=>[window.__gamoxCtrl.captureSize,window.__gamoxCtrl.hostStage,
   window.__mockPeers.at(-1).calls.length, window.__gamoxCtrl.stream?.getVideoTracks()[0]?.readyState]));
-await ph.screenshot({path:out+'/phone-loading2.png'});
+await ph.screenshot({path:out+'/phone-loading2.png',timeout:30000}).catch(()=>{});
 // TV ack -> stage 3, overlay hides; then 30s drive input
-await ph.evaluate(()=>{ const conn=window.__mockPeers.at(-1).conns.at(-1); conn.emit('data',{type:'stream-received'}); });
+await ph.evaluate(()=>{ window.__mockPeers.at(-1).conns.forEach(c=>c.emit('data',{type:'stream-received'})); });
 await ph.waitForTimeout(1000);
 log('phone after ack stage/overlayHidden',await ph.evaluate(()=>[window.__gamoxCtrl.hostStage,document.getElementById('hostLoading').hidden]));
 for(let i=0;i<6;i++){ await ph.evaluate(v=>window.__setInput(v,1,0),i%2?-0.4:0.4); await ph.waitForTimeout(5000); }
 log('phone after 30s drive',await ph.evaluate(()=>[window.__gamoxCtrl.hostStage,window.__gamoxCtrl.stream?.getVideoTracks()[0]?.readyState,window.__gamoxCtrl.state]));
-await ph.screenshot({path:out+'/phone-controller.png'});
+await ph.screenshot({path:out+'/phone-smooth-mock-controller.png',timeout:30000}).catch(()=>{});
 }
 // ---- Play regression ----
 const tv2=await page(1280,720); await tv2.goto(base+'/apps/tv/?peer=1'); await tv2.waitForTimeout(1000);
-await tv2.click('#playBtn'); await tv2.waitForFunction(()=>window.__gamox?.url,null,{timeout:10000});
-log('Play QR host flag (must be false):',(await tv2.evaluate(()=>window.__gamox.url)).includes('host=1'));
+await tv2.click('#playBtn'); await tv2.waitForURL(/apps\/lightning\//,{timeout:10000});
+log('Play opens LIGHTNING lobby (must be true):',tv2.url().includes('/apps/lightning/'));
 log('errors',JSON.stringify(errors.slice(0,8)));
 await browser.close();

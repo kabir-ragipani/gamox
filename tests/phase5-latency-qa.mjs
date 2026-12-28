@@ -44,14 +44,14 @@ try {
   const offlineHome = await tv.evaluate(() => !!document.querySelector('#playBtn')).catch(() => false);
   await tv.evaluate(() => window.__gamoxHome.launchGame()).catch((e) => console.log('offline launch err', e.message));
   await tv.waitForTimeout(6000);
-  const frame = tv.frames().find((f) => f.url().includes('/games/strada/'));
-  const frameTitle = frame ? await frame.evaluate(() => document.title + '|' + !!window.__gamoxBridge).catch(() => 'err') : 'no-frame';
+  const frame = tv.frames().find((f) => f.url().includes('/games/lightning/'));
+  const frameTitle = frame ? await frame.evaluate(() => document.title + '|' + !!window.__lightningBridge).catch(() => 'err') : 'no-frame';
   console.log('airplane home', offlineHome, 'game frame', frameTitle);
   await tv.screenshot({ path: out + '/airplane-replay.png' }).catch(() => {});
   await tvCtx.setOffline(false);
   // failed file: fresh context, abort one game file, expect retry UI + not complete
   const failCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  await failCtx.route('**/games/strada/LICENSE', (r) => r.abort());
+  await failCtx.route('**/games/lightning/LICENSE', (r) => r.abort());
   const ftv = await failCtx.newPage();
   await ftv.goto('http://127.0.0.1:8093/apps/tv/');
   await ftv.waitForTimeout(1000);

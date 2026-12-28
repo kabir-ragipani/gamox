@@ -11,7 +11,7 @@ for (const [n, p] of [['tv', tv], ['ph', ph]]) {
   p.on('pageerror', e => errors.push(n + ':' + e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(n + '-console:' + m.text()); });
 }
-tv.on('request', r => { if (r.url().includes('/games/strada/')) tvGameReq.push(r.url()); });
+tv.on('request', r => { if (r.url().includes('/games/lightning/')) tvGameReq.push(r.url()); });
 await ph.addInitScript(() => { Object.defineProperty(document, 'hidden', { get: () => false }); });
 const log = (...a) => console.log(...a);
 await tv.goto(base + '/apps/tv/'); await tv.waitForTimeout(1500);

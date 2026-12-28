@@ -6,7 +6,7 @@ const errors=[]; const track=p=>{p.on('pageerror',e=>errors.push(''+e));p.on('co
 // sizes + animation frames
 for(const [w,h,name] of [[1280,720,'1280'],[1920,1080,'1920'],[3840,2160,'3840']]){
  const ctx=await b.newContext({viewport:{width:w,height:h}}); const p=await ctx.newPage(); track(p);
- const reqs=[]; p.on('request',r=>{if(r.url().includes('games/strada'))reqs.push(r.url())});
+ const reqs=[]; p.on('request',r=>{if(r.url().includes('games/lightning'))reqs.push(r.url())});
  await p.goto('http://localhost:8091/apps/tv/'); await p.waitForTimeout(1600);
  await p.screenshot({path:`${out}/home-${name}.png`});
  if(name==='1920'){ for(let i=0;i<4;i++){await p.screenshot({path:`${out}/anim-${i}.png`}); await p.waitForTimeout(700);} 

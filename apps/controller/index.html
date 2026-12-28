@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="../../assets/controller.webmanifest"><title>GAMOX | Scan. Connect. Play</title><meta name="description" content="GAMOX phone remote and controller. Scan. Connect. Play — no app, no account."><meta name="theme-color" content="#0A0A14"><meta property="og:title" content="GAMOX | Scan. Connect. Play"><meta property="og:image" content="../../assets/logo/favicon-512.png"><link rel="icon" href="../../assets/logo/favicon.svg" type="image/svg+xml"><link rel="icon" href="../../assets/logo/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../../assets/logo/favicon-180.png"><link rel="stylesheet" href="../../assets/fonts/fonts.css"><link rel="stylesheet" href="../../src/shared/design-tokens.css"><link rel="stylesheet" href="../../src/controller/controller.css"></head><body class="view-controller"><iframe id="hostFrame" title="Speed GAMOX running on phone" allow="fullscreen; autoplay; gamepad"></iframe><section id="remoteView">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="../../assets/controller.webmanifest"><title>GAMOX | Scan. Connect. Play</title><meta name="description" content="GAMOX phone remote and controller. Scan. Connect. Play — no app, no account."><meta name="theme-color" content="#0A0A14"><meta property="og:title" content="GAMOX | Scan. Connect. Play"><meta property="og:image" content="../../assets/logo/favicon-512.png"><link rel="icon" href="../../assets/logo/favicon.svg" type="image/svg+xml"><link rel="icon" href="../../assets/logo/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../../assets/logo/favicon-180.png"><link rel="stylesheet" href="../../assets/fonts/fonts.css"><link rel="stylesheet" href="../../src/shared/design-tokens.css"><link rel="stylesheet" href="../../src/controller/controller.css"></head><body class="view-controller"><iframe id="hostFrame" title="LIGHTNING running on phone" allow="fullscreen; autoplay; gamepad"></iframe><section id="remoteView">
   <div class="phone" id="phone">
     <!-- ============================== TOP BAR ============================== -->
     <header class="r-top">
@@ -26,7 +26,7 @@
             <span class="eyebrow"><i aria-hidden="true"></i>Now on TV</span>
             <span class="now-tv">Living Room</span>
           </div>
-          <div class="now-focus" id="focusName">Play Speed GAMOX</div>
+          <div class="now-focus" id="focusName">Play LIGHTNING</div>
           <div class="now-foot">
             <span class="now-path" id="focusPath">Home · Hero</span>
             <span class="now-dots" id="focusDots" aria-hidden="true"><i class="on"></i><i></i></span>
@@ -37,7 +37,7 @@
         <section class="quick" aria-label="Quick play">
           <button class="btn btn-primary" id="quickPlay" type="button">
             <span class="btn-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.6 5.3v13.4L19 12 8.6 5.3Z" fill="currentColor"/></svg></span>
-            <span>Play Speed GAMOX</span>
+            <span>Play LIGHTNING</span>
             <i class="shine" aria-hidden="true"></i>
           </button>
           <button class="btn btn-glass" id="quickSmooth" type="button">
@@ -115,7 +115,7 @@
       <div class="handoff-inner">
         <img class="handoff-mark" src="../../assets/logo/gamox-mark.svg" width="72" height="72" alt="">
         <p class="eyebrow"><i aria-hidden="true"></i>Phone connected</p>
-        <h2 class="handoff-title" id="handoffTitle">Speed GAMOX</h2>
+        <h2 class="handoff-title" id="handoffTitle">LIGHTNING</h2>
         <p class="handoff-stage" id="handoffStage">Starting the game on your TV</p>
         <div class="handoff-bar" aria-hidden="true"><i></i></div>
         <p class="handoff-note" id="handoffNote">Switching to the controller</p>
@@ -128,12 +128,12 @@
 
   <!-- ============================== PORTRAIT HINT ============================== -->
   <div class="rotate-hint" id="rotate">
-    <img class="rotate-mark" src="../../assets/logo/gamox-mark.svg" width="72" height="72" alt="">
+    <img class="rotate-mark" src="../../assets/logo/lightning-logo.webp" width="72" height="72" alt="">
     <span class="rotate-icon" aria-hidden="true">
       <svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="48" rx="6"/><path d="M26 50h12"/><path d="M50 22a22 22 0 0 1 0 20" /></svg>
     </span>
     <h1>Turn your phone sideways</h1>
-    <p>Speed GAMOX is driven in landscape.</p>
+    <p>LIGHTNING is driven in landscape.</p>
   </div>
 
   <div class="ctrl" id="ctrl" data-tilt="off" data-mode="tv">
@@ -145,9 +145,13 @@
       <div class="c-brand">
         <span class="wordmark c-word">GAMO<span>X</span></span>
         <i class="c-div" aria-hidden="true"></i>
-        <span class="c-game">Speed Gamox</span>
+        <span class="c-game">LIGHTNING</span>
       </div>
 
+      <button class="recover-btn" id="recoverBtn" type="button" data-act="recover" aria-label="Recover car (R)">
+          <span class="recover-r" aria-hidden="true">R</span>
+          <span class="recover-label">Recover</span>
+        </button>
       <button class="controls-pill" id="controlsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         <span>Controls</span>
@@ -226,7 +230,7 @@
       <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
         <header class="sheet-head">
           <div class="sheet-title">
-            <p class="eyebrow"><i aria-hidden="true"></i>Speed Gamox</p>
+            <p class="eyebrow"><i aria-hidden="true"></i>LIGHTNING</p>
             <h2 id="panelTitle">Controls</h2>
           </div>
           <button class="exit-btn" id="panelExit" type="button">
@@ -327,6 +331,6 @@
     </div>
   </div>
 
-  </section><div id="joinBox"><div class="joinCard"><img src="../../assets/logo/gamox-mark.svg" alt="GAMOX" draggable="false"><b>Enter the TV pairing code</b><p>Or scan the QR code on the TV with your camera.</p><input id="codeInput" maxlength="4" autocomplete="off" placeholder="ABCD"><button id="codeJoin">Connect to TV</button><p id="joinErr"></p></div></div>
-<div id="hostLoading" hidden><div class="loadCard"><img src="../../assets/logo/gamox-mark.svg" alt="GAMOX"><div class="loadRing"></div><h2>SPEED GAMOX</h2><p id="hostMsg">Connecting to your TV…</p><div class="loadStages" id="hostStages"><span data-s="0"><i></i>Connecting phone</span><span data-s="1"><i></i>Loading game on phone</span><span data-s="2"><i></i>Starting video</span><span data-s="3"><i></i>Ready</span></div><div class="loadBarWrap2"><div id="hostBar"></div></div><p class="loadHint">Keep this page open · game shows on your TV</p></div></div>
+  </section><div id="joinBox"><div class="joinCard"><img src="../../assets/logo/lightning-logo.webp" alt="GAMOX" draggable="false"><b>Enter the TV pairing code</b><p>Or scan the QR code on the TV with your camera.</p><input id="codeInput" maxlength="4" autocomplete="off" placeholder="ABCD"><button id="codeJoin">Connect to TV</button><p id="joinErr"></p></div></div>
+<div id="hostLoading" hidden><div class="loadCard"><img src="../../assets/logo/lightning-logo.webp" alt="GAMOX"><div class="loadRing"></div><h2>LIGHTNING</h2><p id="hostMsg">Connecting to your TV…</p><div class="loadStages" id="hostStages"><span data-s="0"><i></i>Connecting phone</span><span data-s="1"><i></i>Loading game on phone</span><span data-s="2"><i></i>Starting video</span><span data-s="3"><i></i>Ready</span></div><div class="loadBarWrap2"><div id="hostBar"></div></div><p class="loadHint">Keep this page open · game shows on your TV</p></div></div>
 <div id="toast"></div><script src="../../assets/vendor/peerjs.min.js"></script><script type="module" src="../../src/controller/main.ts"></script></body></html>

@@ -79,7 +79,7 @@ const phone = await ctx.newPage();
 phone.on('pageerror', (e) => errors.push('phone:' + e.message));
 await phone.setViewportSize({ width: 844, height: 390 });
 const t0 = Date.now();
-await phone.goto(`http://127.0.0.1:${port}/apps/controller/?peer=${peerId}&g=strada`, { waitUntil: 'domcontentloaded' });
+await phone.goto(`http://127.0.0.1:${port}/apps/controller/?peer=${peerId}&g=lightning`, { waitUntil: 'domcontentloaded' });
 // relay kicks in at ~6s; wait for TV connected via internet-relay + game open
 let st = null;
 for (let i = 0; i < 40; i++) {

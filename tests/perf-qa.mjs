@@ -31,15 +31,15 @@ await tv.waitForTimeout(6000);
 console.log('prefs after launch',await tv.evaluate(()=>localStorage.getItem('strada-passo-sera-1')));
 console.log('preset flag',await tv.evaluate(()=>localStorage.getItem('gamox:stradaTvPreset')));
 console.log('cache',await tv.evaluate(()=>({hit:window.__gamox.cacheHit,total:window.__gamox.cacheTotal})));
-const frame=tv.frames().find(f=>f.url().includes('games/strada'));
-console.log('game frame',!!frame, frame&&await frame.evaluate(()=>window.__gamoxBridge?.stats()));
+const frame=tv.frames().find(f=>f.url().includes('games/lightning'));
+console.log('game frame',!!frame, frame&&await frame.evaluate(()=>window.__lightningBridge?.stats()));
 if(frame){
   // CPU-throttle the TV page hard -> governor must step render down
   const cdp=await tvCtx.newCDPSession(tv);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:20});
   await ph.evaluate(()=>window.__setInput(0,1,0));
   await tv.waitForTimeout(9000);
-  console.log('under 20x CPU throttle',await frame.evaluate(()=>window.__gamoxBridge.stats()));
+  console.log('under 20x CPU throttle',await frame.evaluate(()=>window.__lightningBridge.stats()));
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
   await ph.evaluate(()=>window.__setInput(0,0,0));
   console.log('diag visible',await frame.evaluate(()=>{const d=document.getElementById('gamox-diag');return d&&d.style.display+' | '+d.textContent}));

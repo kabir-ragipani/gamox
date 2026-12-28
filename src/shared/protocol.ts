@@ -85,7 +85,7 @@ export const BUTTONS = {
 
 export type HoldButton = keyof typeof BUTTONS;
 
-/** Every action maps to a real Strada control — no dead buttons. */
+/** Every action maps to a real LIGHTNING control — no dead buttons. */
 export const ACTIONS = [
   'handbrake',
   'camera',

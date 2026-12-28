@@ -30,7 +30,7 @@ class Peer{constructor(){this.destroyed=false;this._h={};setTimeout(()=>this._h.
   window.__lastCall=call;return call;}
  destroy(){this.destroyed=true;} reconnect(){}}
 window.Peer=Peer;`}));
-await p.route('**/games/strada/index.html*',r=>r.fulfill({contentType:'text/html',body:
+await p.route('**/games/lightning/index.html*',r=>r.fulfill({contentType:'text/html',body:
 `<!doctype html><canvas id="world" width="854" height="480"></canvas><script>
 const c=document.getElementById('world').getContext('2d');
 (function f(t){requestAnimationFrame(f);c.fillStyle='hsl('+(t/20%360)+',80%,30%)';c.fillRect(0,0,854,480);
@@ -38,7 +38,7 @@ c.fillStyle='#fff';c.font='bold 50px system-ui';c.fillText('GAME',300,240);})(0)
 parent.postMessage({gamox:1,type:'game-ready'},'*');
 setInterval(()=>parent.postMessage({gamox:1,type:'game-status',menuOpen:true},'*'),700);
 </script>`}));
-await p.goto(base+'/apps/controller/?peer=test-tv&g=strada&host=1');
+await p.goto(base+'/apps/controller/?peer=test-tv&g=lightning&host=1');
 await p.waitForFunction(()=>window.__calls>=1,null,{timeout:20000});
 await p.waitForTimeout(500);
 // spam request-stream (TV retry loop) while unacked, then ack + spam again

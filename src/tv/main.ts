@@ -2,7 +2,7 @@ import { decodeState } from '../shared/protocol';
 import { ICE_CONFIG } from '../shared/ice';
 import { Relay, relayTopic } from '../shared/relay';
 const $ = (id: string): any => document.getElementById(id);
-const GAMOX_VERSION = '2026-12-26.19';
+const GAMOX_VERSION = '2026-12-28.20';
 const I = {
   home: '<svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>',
   games:
@@ -19,9 +19,9 @@ const I = {
 };
 const GAMES = [
   {
-    id: 'strada',
-    title: 'Speed GAMOX',
-    art: '../../assets/covers/strada.webp',
+    id: 'lightning',
+    title: 'LIGHTNING',
+    art: '../../assets/covers/lightning.webp',
     genre: 'Driving',
     players: '1 player',
     controller: 'Phone steering console',
@@ -168,15 +168,18 @@ function activate(el: any) {
   const a = el.dataset.action;
   if (a === 'connect-remote') openPairing('remote');
   else if (a === 'play-host') openPairing('host');
-  else if (a === 'play-strada' || (a === 'game' && el.dataset.game === 'strada')) openPairing('tv');
+  else if (a === 'play-lightning' || (a === 'game' && el.dataset.game === 'lightning')) {
+    if (S.connected && S.sessionMode === 'remote') openPairing('tv');
+    else location.href = basePath + 'apps/lightning/';
+  }
   else if (a === 'game') {
     const g = GAMES.find((x) => x.id === el.dataset.game);
-    toast(`${g?.title} is coming soon to GAMOX — Speed GAMOX is first.`);
+    toast(`${g?.title} is coming soon to GAMOX — LIGHTNING is playable now.`);
   } else if (a === 'nav') {
     const t = el.dataset.target;
     if (t === 'settings') openOverlay('settingsOverlay');
     else document.querySelector(t)?.scrollIntoView({ behavior: 'smooth' });
-  } else if (a === 'see-all') toast('More games are coming to GAMOX. Speed GAMOX is playable first.');
+  } else if (a === 'see-all') toast('More games are coming to GAMOX. LIGHTNING is playable now.');
   else if (a === 'close-pair' || a === 'close-settings') closeOverlays();
   else if (a === 'set-mode' || a === 'set-mode-tv' || a === 'set-mode-host') { const m = a === 'set-mode-host' ? 'host' : a === 'set-mode-tv' ? 'tv' : localStorage.getItem('gamox:mode') === 'host' ? 'tv' : 'host'; localStorage.setItem('gamox:mode', m); syncSettings(); toast(m === 'host' ? 'Smooth mode will be used next launch' : 'TV mode will be used next launch'); }
   else if (a === 'set-diag') { const on = localStorage.getItem('gamox:diag') !== 'on'; localStorage.setItem('gamox:diag', on ? 'on' : 'off'); $('debugHud').classList.toggle('show', on); syncSettings(); }
@@ -214,7 +217,7 @@ const S = (window.__gamox = {
 
 syncSettings();
 function tvSend(m:any){ const msg={type:'gamox-msg',msg:m}; try{peerConn?.send(msg);}catch{} try{(window as any).__tvEventCh?.send(JSON.stringify(msg));}catch{} try{if(ws?.readyState===1)ws.send(JSON.stringify(msg));}catch{} relaySend({k:'gamox-msg',msg:m},1); }
-function focusInfo(){ const el=focused; const title=el?.dataset?.label || (el?.id==='phoneState'?'Connect phone':el?.id==='playBtn'?'Play Speed GAMOX':el?.id==='playTvBtn'?'Smooth mode beta':el?.textContent?.trim().replace(/\s+/g,' ')) || 'Play Speed GAMOX'; const group=el?.dataset?.group||'hero'; const path=group==='nav'?'Home · Menu':group==='hero'?'Home · Hero':group==='continue'?'Home · Continue Playing':group==='games'?'Home · Your Games':group==='racing'?'Home · Racing':group==='settings'?'Settings':'Home'; const els=focusables(); return {type:'focus',title,path,index:Math.max(0,els.indexOf(el)),count:els.length}; }
+function focusInfo(){ const el=focused; const title=el?.dataset?.label || (el?.id==='phoneState'?'Connect phone':el?.id==='playBtn'?'Play LIGHTNING':el?.id==='playTvBtn'?'Smooth mode beta':el?.textContent?.trim().replace(/\s+/g,' ')) || 'Play LIGHTNING'; const group=el?.dataset?.group||'hero'; const path=group==='nav'?'Home · Menu':group==='hero'?'Home · Hero':group==='continue'?'Home · Continue Playing':group==='games'?'Home · Your Games':group==='racing'?'Home · Racing':group==='settings'?'Settings':'Home'; const els=focusables(); return {type:'focus',title,path,index:Math.max(0,els.indexOf(el)),count:els.length}; }
 function sendFocus(){ if(S.connected) tvSend(focusInfo()); }
 function handleRemoteKey(key:string,mode?:string){ (S as any).remoteKeys=((S as any).remoteKeys||0)+1; if(key==='play'){ if(S.gameOpen) toGame({type:'input-event',event:{action:'pause',down:true,seq:0}}); else openPairing(mode==='host'?'host':'tv'); } else if(key==='smooth') openPairing('host'); else if(['up','down','left','right'].includes(key)) move(key); else if(key==='ok'&&focused) activate(focused); else if(key==='exit'){ if(S.gameOpen)closeGame(); if(S.mode==='host')closeStream(); S.sessionMode='remote'; S.mode='remote'; tvSend({type:'view',view:'remote'}); sendFocus(); } else if(key==='back') closeOverlays(); else if(key==='home'){ closeOverlays(); window.scrollTo({top:0,behavior:'smooth'}); setFocus($('playBtn'),false); } sendFocus(); }
 function handleGamoxMsg(m:any){ if(!m)return; if(m.type==='remote'){ if(!S.connected){ S.connected=true; if(!S.sessionMode)S.sessionMode='remote'; } handleRemoteKey(m.key,m.mode); } }
@@ -265,7 +268,7 @@ function setPhoneStatus(c: any) {
   syncSettings(); sendFocus();
 }
 function tvStatus(msg: any) { const el=$('pairStatus'); if(el) el.innerHTML=msg; }
-const STREAM_STAGE_MSG = ['Connecting your phone…','Phone connected ✓ — loading Speed GAMOX on your phone…','Starting video on your TV…','Ready — enjoy the drive!'];
+const STREAM_STAGE_MSG = ['Connecting your phone…','Phone connected ✓ — loading LIGHTNING on your phone…','Starting video on your TV…','Ready — enjoy the drive!'];
 function setStreamStage(n: number, msg?: string) {
   S.streamStage = Math.max(S.streamStage === 3 && n < 3 ? 0 : S.streamStage, n);
   if (n === 0) S.streamStage = 0;
@@ -290,9 +293,9 @@ function showQR(url: any, code: any) {
 function openPairing(mode: any = 'tv') {
   S.mode = mode;
   $('pairSub').textContent = mode === 'remote' ? 'Open your camera. Your phone becomes the GAMOX remote — no app, no account.' : mode === 'host' ? 'Open your camera. Your phone powers the game and becomes the controller — no app, no account.' : 'Open your camera. The controller opens in your browser — no app, no account.';
-  if (!(S.connected && S.sessionMode==='remote' && mode!=='remote')) openOverlay('pairOverlay'); tvStatus(mode === 'remote' ? 'Waiting for phone…' : mode === 'host' ? 'Starting Speed GAMOX…' : 'Starting Speed GAMOX… creating room, downloading game…');
+  if (!(S.connected && S.sessionMode==='remote' && mode!=='remote')) openOverlay('pairOverlay'); tvStatus(mode === 'remote' ? 'Waiting for phone…' : mode === 'host' ? 'Starting LIGHTNING…' : 'Starting LIGHTNING… creating room, downloading game…');
   if (mode === 'tv') startGameDownload(); // TV-host only; Smooth/remote TV never loads the game
-  localStorage.setItem('gamox:lastPlayed', 'strada');
+  localStorage.setItem('gamox:lastPlayed', 'lightning');
   // Same-mode live session: go straight in. DIFFERENT mode (Play <-> Smooth)
   // or dead session: tear it down and mint a FRESH peer/QR — reusing the old
   // peer id/session was Kabir's Smooth stuck-Reconnecting loop (2026-12-26):
@@ -320,12 +323,12 @@ function openPairing(mode: any = 'tv') {
   openOverlay('pairOverlay');
   $('pairStatus').textContent = 'Creating room…';
   if (ws && ws.readyState === 1) {
-    ws.send(JSON.stringify({ type: 'create-room', game: 'strada' }));
+    ws.send(JSON.stringify({ type: 'create-room', game: 'lightning' }));
     return;
   }
   if (peer && !peer.destroyed && S.peerId) {
     // rebuild QR for CURRENT mode — never reuse a stale mode flag
-    showQR(`${controllerBase}?peer=${S.peerId}&g=strada${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, S.code);
+    showQR(`${controllerBase}?peer=${S.peerId}&g=lightning${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, S.code);
     return;
   }
   const isLocal =
@@ -341,7 +344,7 @@ function openPairing(mode: any = 'tv') {
   let opened = false;
   ws.onopen = () => {
     opened = true;
-    ws.send(JSON.stringify({ type: 'create-room', game: 'strada' }));
+    ws.send(JSON.stringify({ type: 'create-room', game: 'lightning' }));
   };
   ws.onerror = () => {
     if (!opened) startPeerHost();
@@ -350,7 +353,7 @@ function openPairing(mode: any = 'tv') {
     const m = JSON.parse(ev.data);
     if (m.type === 'room-created') {
       startRelay(m.code + ':' + m.token);
-      showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=strada${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, m.code);
+      showQR(`${controllerBase}?r=${m.code}&t=${m.token}&g=lightning${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, m.code);
     }
     if (m.type === 'phone-joined') { resetSessionSeq();
       $('pairStatus').innerHTML = '<span class="ok">Phone joined — connecting…</span>';
@@ -404,7 +407,7 @@ function startPeerHost() {
   peer = new Peer(id, { debug: 0, config: ICE_CONFIG });
   startRelay(id);
   S.peerId = id;
-  peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=strada${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, code));
+  peer.on('open', () => showQR(`${controllerBase}?peer=${id}&g=lightning${S.mode === 'host' ? '&host=1' : S.mode === 'remote' ? '&remote=1' : ''}`, code));
   peer.on('disconnected', () => {
     // PeerJS signalling socket dropped (TV idle/browser sleep): without
     // reconnect() the QR peer id is dead and the phone loops Reconnecting.
@@ -581,6 +584,7 @@ function seedTvPreset() {
       const key = 'strada-passo-sera-1';
       const prefs = JSON.parse(localStorage.getItem(key) || '{}');
       prefs.assist = 1; prefs.muted = false;
+      try { const ls = JSON.parse(localStorage.getItem('lightning:settings') || '{}'); if (ls.car !== undefined) prefs.car = ls.car; else if (prefs.car === undefined) prefs.car = 1; } catch {}
       if (prefs.sfx === undefined) prefs.sfx = 0.8;
       if (prefs.music === undefined) prefs.music = true;
       localStorage.setItem(key, JSON.stringify(prefs));
@@ -594,7 +598,7 @@ function seedTvPreset() {
   try {
     const key = 'strada-passo-sera-1';
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
-    const v3 = localStorage.getItem('gamox:stradaTvPreset') === 'cpu-v5';
+    const v3 = localStorage.getItem('gamox:tvPreset') === 'cpu-v5';
     const heavy = (prefs.quality ?? 0) !== 1 || (prefs.frameLimit ?? 0) !== 1 ||
       prefs.traffic !== false || prefs.weather !== 3 || prefs.assist !== 1;
     if (!v3 || (heavy && localStorage.getItem('gamox:allowHeavy') !== '1')) {
@@ -605,7 +609,7 @@ function seedTvPreset() {
       });
       if (prefs.sfx === undefined) prefs.sfx = 0.8; if (prefs.music === undefined) prefs.music = true;
       localStorage.setItem(key, JSON.stringify(prefs));
-      localStorage.setItem('gamox:stradaTvPreset', 'cpu-v5');
+      localStorage.setItem('gamox:tvPreset', 'cpu-v5');
     }
   } catch {}
 }
@@ -621,7 +625,7 @@ function launchGame() {
   $('gameLoading').hidden = false;
   const t0 = performance.now();
   const stages: [number, string, number][] = [
-    [0, 'Phone connected ✓ — starting Speed GAMOX…', 10],
+    [0, 'Phone connected ✓ — starting LIGHTNING…', 10],
     [2500, 'Downloading the road, mountains and cars…', 30],
     [9000, 'Building the 24 km route…', 55],
     [20000, 'Still loading — TV is working, please wait…', 75],
@@ -641,7 +645,7 @@ function launchGame() {
   $('loadBar').style.width = '10%';
   seedTvPreset();
   const f = $('gameFrame');
-  f.src = `${basePath}games/strada/index.html`;
+  f.src = `${basePath}games/lightning/index.html`;
   f.addEventListener('load', () => toGame({ type: 'unlock-audio' }));
   $('gameOverlay')
     .requestFullscreen?.()
@@ -808,7 +812,7 @@ document.addEventListener('keydown', (e: any) => {
 });
 addEventListener('message', (ev: any) => {
   const m = ev.data;
-  if (!m || m.gamox !== 1) return;
+  if (!m || (m.gamox !== 1 && m.lightning !== 1)) return;
   if (m.type === 'game-loading') {
     if (m.message) { $('gameLoadMsg').textContent = m.message; $('gameLoadMsg').dataset.fromGame = '1'; }
     if (m.pct) $('loadBar').style.width = Math.max(8, Math.min(100, m.pct)) + '%';
@@ -822,7 +826,7 @@ addEventListener('message', (ev: any) => {
       $('gameLoading').hidden = true;
     }, 350);
   }
-  if (m.type === 'game-status') { S.menuOpen = m.menuOpen; S.perf = m; updateDebug(); }
+  if (m.type === 'game-status') { S.menuOpen = m.menuOpen; S.perf = m; const eb = $('gameExitBtn'); if (eb) eb.hidden = !(S.gameOpen && S.gameReady && m.menuOpen); updateDebug(); }
 });
 let pendingIce: any[] = [];
 function setupPC() {
@@ -881,11 +885,11 @@ navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
       if (S.gameOpen && !S.gameReady) $('gameLoadMsg').textContent = `Download incomplete (${mb}) — check internet, then Retry download from pairing screen.`;
     } else {
       if (rb && e.data.complete) rb.hidden = true;
-      if (!S.gameOpen) tvStatus(e.data.complete ? 'Speed GAMOX ready ✓ — scan QR with your phone' : `Downloading Speed GAMOX… ${pct}%${mb} — scan QR with your phone`);
+      if (!S.gameOpen) tvStatus(e.data.complete ? 'LIGHTNING ready ✓ — scan QR with your phone' : `Downloading LIGHTNING… ${pct}%${mb} — scan QR with your phone`);
       if (S.gameOpen && !S.gameReady) {
         $('loadBar').style.width = Math.max(parseFloat($('loadBar').style.width) || 0, Math.min(92, pct)) + '%';
         if (!$('gameLoadMsg').dataset.fromGame)
-          $('gameLoadMsg').textContent = e.data.complete ? 'Downloaded ✓ — starting Speed GAMOX…' : `Downloading Speed GAMOX… ${pct}%${mb}`;
+          $('gameLoadMsg').textContent = e.data.complete ? 'Downloaded ✓ — starting LIGHTNING…' : `Downloading LIGHTNING… ${pct}%${mb}`;
       }
     }
   }
@@ -908,6 +912,7 @@ addEventListener('dragstart', (e: any) => e.preventDefault(), { capture: true })
 addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true });
 
 $('downloadRetry').onclick = () => startGameDownload();
+$('gameExitBtn').onclick = () => closeGame();
 $('streamRetry').onclick = () => {
   $('streamActions').hidden = true;
   setStreamStage(2, 'Reconnecting video…');

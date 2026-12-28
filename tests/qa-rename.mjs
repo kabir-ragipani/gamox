@@ -6,7 +6,7 @@ const R={}; const errors=[];
 const tvCtx=await browser.newContext({viewport:{width:1920,height:1080}});
 const phCtx=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
 const tv=await tvCtx.newPage(), ph=await phCtx.newPage();
-let stradaReq=0; tv.on('request',r=>{if(r.url().includes('/games/strada/'))stradaReq++});
+let stradaReq=0; tv.on('request',r=>{if(r.url().includes('/games/lightning/'))stradaReq++});
 tv.on('pageerror',e=>errors.push('tv:'+e)); ph.on('pageerror',e=>errors.push('ph:'+e));
 const t0=Date.now(); await tv.goto('http://127.0.0.1:8091/apps/tv/'); await tv.waitForTimeout(1500);
 R.homeLoadMs=Date.now()-t0; R.stradaReqOnVisit=stradaReq;

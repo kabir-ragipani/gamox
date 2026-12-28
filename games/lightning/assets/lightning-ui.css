@@ -1,0 +1,381 @@
+/* ==========================================================================
+   LIGHTNING in-game theme — "IGNITION" (red / black / white)
+   Loaded after the game stylesheet. Restyles HUD, pause, garage, race,
+   results, settings and loading screens without touching game logic.
+   ========================================================================== */
+
+:root {
+  --ln-red: #e10600;
+  --ln-hot: #ff2a1f;
+  --ln-bright: #ff3b30;
+  --ln-white: #f5f5f3;
+  --ln-muted: #a4a4ab;
+  --ln-black: #050505;
+  --ln-amber: #ffb020;
+  /* game tokens mapped onto the racing palette */
+  --gold: var(--ln-hot);
+  --amber: var(--ln-amber);
+  --white: var(--ln-white);
+  --ink: #0a0a0b;
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  background: var(--ln-black);
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+#hud,
+#overlay,
+#load {
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+kbd {
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ------------------------------------------------------------------ HUD */
+#hud {
+  --accent: var(--ln-bright);
+  --chrome: #fbfbfa;
+  --shade: 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+#abs,
+#tcs { color: var(--ln-bright); }
+#hud:before {
+  background: radial-gradient(ellipse at 12% 9%, rgba(5, 5, 6, 0.8) 0%, rgba(5, 5, 6, 0.52) 31%, rgba(5, 5, 6, 0.18) 60%, transparent 73%);
+}
+#place,
+#standing span,
+#discipline {
+  color: rgba(255, 255, 255, 0.82);
+  font-weight: 600;
+}
+.trackRule { background: rgba(255, 255, 255, 0.26); height: 2px; }
+#progress {
+  background: linear-gradient(90deg, var(--ln-red), var(--ln-hot));
+  box-shadow: 0 0 10px rgba(255, 42, 31, 0.7);
+}
+#remain { color: rgba(255, 255, 255, 0.86); }
+#now { color: #fff; font-weight: 500; }
+#penalty,
+#rival { color: #ffb9b3; }
+#rival.ahead { color: #fff; }
+.corner:before,
+.inEvent .corner:before {
+  background: radial-gradient(ellipse at 80% 32%, rgba(5, 5, 6, 0.72) 2%, transparent 68%);
+}
+.quick {
+  height: 2.2em;
+  padding: 0 0.24em;
+  border-radius: 999px;
+  background: rgba(8, 8, 9, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+.quick button { color: #fff; }
+.quick button.pressed { color: var(--ln-bright); }
+.quick i { height: 0.9em; width: 1px; background: rgba(255, 255, 255, 0.22); }
+
+.instruments,
+.navigator {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
+}
+
+/* Damage / repair callout: black card, red edge, amber only for the action */
+#hud #signal:not([hidden]) {
+  --warning: var(--ln-amber);
+  border-radius: 12px;
+  border-left: 3px solid var(--ln-red);
+  background: linear-gradient(112deg, rgba(9, 9, 10, 0.97), rgba(26, 9, 9, 0.93));
+  box-shadow: inset 0 0 0 1px rgba(225, 6, 0, 0.5), 0 16px 34px -14px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+#hud #signal.severe { --warning: var(--ln-amber); border-left-color: var(--ln-bright); }
+#hud #signal b { font-weight: 700; letter-spacing: 0.01em; }
+#hud #signal small { letter-spacing: 0.01em; }
+#hud #signal:enabled:active { background: #1a1010; }
+
+/* Touch overlay inside the game (same-device play) */
+#touch button.pressed,
+#touch button:active {
+  background: #160a0a !important;
+  box-shadow: inset 0 0 0 1.6px var(--ln-bright), 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* ---------------------------------------------------------------- OVERLAY */
+#overlay {
+  background: linear-gradient(180deg, rgba(5, 5, 6, 0.4), transparent 24% 72%, rgba(5, 5, 6, 0.45));
+}
+#overlay:is(.pause, .settings.wide, .controls, .lobby, .duoFinish, .exitPair):not(.photo):before {
+  background: linear-gradient(
+    90deg,
+    rgba(5, 5, 6, 0.98) 0,
+    rgba(8, 8, 9, 0.95) calc(100% - 26vw),
+    rgba(10, 10, 11, 0.72) calc(100% - 15vw),
+    transparent 100%
+  );
+}
+/* Garage, route, race and trial share one neutral black backdrop
+   (the base stylesheet tints it slate blue). */
+#overlay:not(.photo):before,
+#overlay.wide:not(.photo):before {
+  background: linear-gradient(111deg, rgba(5, 5, 6, 0.96) 6%, rgba(10, 10, 11, 0.93) 44%, rgba(12, 12, 13, 0.8) 81%, rgba(10, 10, 11, 0.6));
+  border-right-color: rgba(255, 255, 255, 0.14);
+}
+#overlay:after {
+  background: radial-gradient(ellipse at 68% 50%, transparent 39%, rgba(5, 5, 6, 0.62) 100%);
+}
+#overlay:is(.pause, .settings.wide, .controls, .lobby, .duoFinish, .exitPair):not(.photo):before {
+  background: linear-gradient(
+    90deg,
+    rgba(5, 5, 6, 0.98) 0,
+    rgba(8, 8, 9, 0.95) calc(100% - 26vw),
+    rgba(10, 10, 11, 0.72) calc(100% - 15vw),
+    transparent 100%
+  );
+}
+#overlay .panel h1 {
+  font-family: "Anton", "Arial Narrow", Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fff;
+  transform: none;
+}
+#overlay .panel .brand {
+  color: #fff;
+  font-family: "Anton", "Arial Narrow", Impact, sans-serif;
+  letter-spacing: 0.2em;
+  font-weight: 400;
+}
+.kicker { color: var(--ln-hot); font-weight: 600; }
+#overlay .panel .subhead { color: #fff; }
+#overlay .panel .detail { color: var(--ln-muted); }
+
+/* Pause title + chrome: the base game paints the pause heading with a
+   violet gradient, so reset the text clip before the shared heading rules. */
+#overlay.pause .panel h1 {
+  font-family: "Anton", "Arial Narrow", Impact, sans-serif;
+  font-weight: 400;
+  font-size: clamp(34px, min(6.4vh, 4.6vw), 68px);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: #fff;
+  color: #fff;
+  transform: none;
+  margin: 0 0 10px;
+}
+#overlay .panel .brand img {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.6));
+}
+#overlay.pause .breadcrumb {
+  background: rgba(10, 10, 11, 0.64);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  letter-spacing: 0.14em;
+}
+#overlay.pause .row {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+#overlay.pause .row:hover:not(.selected) { background: rgba(255, 255, 255, 0.09); }
+#overlay.pause .row.selected {
+  background: linear-gradient(92deg, var(--ln-hot), var(--ln-red));
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 12px 30px -14px rgba(225, 6, 0, 0.9);
+  color: #fff;
+}
+#overlay.pause .hints { color: rgba(255, 255, 255, 0.66); }
+#overlay.pause .hints kbd {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+
+/* Menu rows */
+#overlay:is(.pause, .settings, .controls, .lobby, .duoFinish, .exitPair) .row {
+  color: rgba(255, 255, 255, 0.86);
+  font-weight: 500;
+}
+#overlay:is(.pause, .settings, .controls, .lobby, .duoFinish, .exitPair) .row:before {
+  background: rgba(255, 255, 255, 0.09);
+}
+#overlay:is(.pause, .settings, .controls, .lobby, .duoFinish, .exitPair) .row > svg {
+  color: rgba(255, 255, 255, 0.62);
+}
+#overlay:is(.pause, .settings, .controls, .lobby, .duoFinish, .exitPair) .row:is(.selected, :focus-visible) {
+  border-left-color: var(--ln-hot);
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.34), rgba(225, 6, 0, 0.05));
+  color: #fff;
+}
+#overlay:is(.pause, .settings, .lobby, .duoFinish, .exitPair) .row.selected > svg {
+  color: #fff;
+}
+#overlay:is(.pause, .lobby, .duoFinish, .exitPair) .row.selected {
+  background: linear-gradient(90deg, var(--ln-hot) 0%, var(--ln-red) 100%);
+  color: #fff;
+  border-left-color: #fff;
+  font-weight: 700;
+  box-shadow: 0 12px 28px -14px rgba(225, 6, 0, 0.9);
+}
+#overlay:is(.pause, .lobby, .duoFinish, .exitPair) .row.selected :is(svg, .end) { color: inherit; }
+#overlay.lobby .row.entry:not(.selected) { color: var(--ln-hot); }
+#overlay .panel .row .end { color: var(--ln-muted); }
+#overlay .panel .row.selected .end { color: #fff; }
+
+/* Hint bar — one pill system; Done/Back is the red primary action */
+#overlay:not(.photo) .hints { color: rgba(255, 255, 255, 0.72); align-items: center; }
+#overlay:not(.photo) .hints button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: 44px;
+  padding: 0 1.05em;
+  border-radius: 999px;
+  background: rgba(10, 10, 11, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: transform 130ms ease, background 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+#overlay:not(.photo) .hints button:hover {
+  background: rgba(24, 24, 26, 0.92);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+#overlay:not(.photo) .hints button:active { transform: scale(0.96); }
+#overlay:not(.photo) .hints button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#overlay:not(.photo) .hints kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2em;
+  padding: 0.28em 0.5em;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.88em;
+  font-weight: 700;
+  line-height: 1;
+}
+#overlay:not(.photo) .hints button[data-action="back"] {
+  background: linear-gradient(180deg, var(--ln-hot) 0%, var(--ln-red) 100%);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-weight: 800;
+  padding: 0 1.25em;
+  box-shadow: 0 14px 30px -12px rgba(225, 6, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+#overlay:not(.photo) .hints button[data-action="back"]:hover {
+  background: linear-gradient(180deg, var(--ln-bright) 0%, var(--ln-hot) 100%);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
+}
+#overlay:not(.photo) .hints button[data-action="back"] kbd {
+  background: #050505;
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+/* Generic list rows used by garage, route, race and trial pages */
+#overlay .row:before {
+  background: linear-gradient(90deg, transparent 0, rgba(255, 255, 255, 0.1) 12%, rgba(255, 255, 255, 0.09) 69%, transparent);
+}
+#overlay .row:after {
+  border-left-color: var(--ln-hot);
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.3), rgba(225, 6, 0, 0.1) 54%, transparent 98%);
+}
+#overlay .row.selected > svg,
+#overlay .row.selected > .ordinal,
+#overlay .row:focus-visible > svg { color: var(--ln-hot); }
+#overlay .row:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.55); outline-offset: -1px; }
+#overlay .route .row .ordinal { color: #fff; }
+#overlay .route .row.selected .end { color: var(--ln-hot); }
+
+/* Garage / route / race tables */
+.panel .places .playerRow,
+.raceResult { color: #fff; }
+.panel .places .playerRow td,
+.panel .places .playerRow th { font-weight: 700; }
+.lapChart .gain { color: #fff; }
+.lapChart .loss { color: #ffb3ad; }
+.lapChart .record,
+.recordNote { color: var(--ln-hot); }
+.lapChart thead th { color: rgba(255, 255, 255, 0.66); }
+.dataRows > div { border-bottom-color: rgba(255, 255, 255, 0.12); }
+.dataRows span { color: var(--ln-muted); }
+.swatch.on { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(225, 6, 0, 0.55); }
+.swatch:focus-visible { outline: 2px solid var(--ln-hot); outline-offset: 3px; }
+
+/* Settings */
+#overlay.settings .settingTabs { border-bottom-color: rgba(255, 255, 255, 0.14); }
+#overlay.settings .settingTabs button { color: rgba(255, 255, 255, 0.6); }
+#overlay.settings .settingTabs button[aria-pressed="true"] { color: #fff; }
+#overlay.settings .settingTabs button[aria-pressed="true"]:after { background: var(--ln-hot); }
+#overlay.settings .row .end.options { color: #fff; }
+#overlay.settings .row .options svg { color: rgba(255, 255, 255, 0.86); }
+#overlay.settings .row[aria-disabled="true"] { color: var(--ln-muted); }
+#overlay.settings .disabledReason { color: var(--ln-muted); }
+#overlay.settings .switch {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+#overlay.settings .switch:before { background: #d9d9dc; }
+#overlay.settings .row[aria-checked="true"] .switch {
+  background: var(--ln-red);
+  box-shadow: 0 0 16px -2px rgba(225, 6, 0, 0.7);
+}
+#overlay.settings .row[aria-checked="true"] .switch:before { background: #fff; }
+#overlay.settings .soundLevel input {
+  background: linear-gradient(90deg, var(--ln-hot) var(--volume), rgba(255, 255, 255, 0.18) var(--volume)) center/100% 4px no-repeat;
+}
+#overlay.settings .soundLevel output { color: #fff; }
+#overlay.settings .optionHelp { color: var(--ln-muted); }
+#overlay .touchGuide svg { color: var(--ln-hot); }
+#overlay .touchGuide p,
+.driveNote { color: var(--ln-muted); }
+#overlay .driveMessage { color: var(--ln-amber); }
+#overlay .pairCode { color: #fff; }
+#overlay .row .end.options b { color: #fff; }
+
+/* Photo mode: keep it minimal */
+#overlay.photo .tip { color: rgba(255, 255, 255, 0.78); }
+
+/* Finish / standings accents */
+#overlay .raceResult {
+  color: var(--ln-bright);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* ------------------------------------------------------------- GAME LOAD */
+#load {
+  background: var(--ln-black);
+}
+#load .routeName { color: rgba(255, 255, 255, 0.68); letter-spacing: 0.3em; }
+.photoNote { color: #fff; }
+#loadMessage { color: rgba(255, 255, 255, 0.86); font-weight: 500; }
+#bar { height: 3px; background: rgba(255, 255, 255, 0.14); }
+#bar:after { background: linear-gradient(90deg, #8c0400, var(--ln-red) 55%, var(--ln-hot)); }
+#load.error #loadMessage { color: var(--ln-amber); }
+#load .brand > div {
+  font-family: "Anton", "Arial Narrow", Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+}

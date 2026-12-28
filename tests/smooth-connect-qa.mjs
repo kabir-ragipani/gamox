@@ -8,7 +8,7 @@ const errors = []; const log = (...a) => console.log(...a);
 async function page(w,h,mobile=false){ const p=await (await browser.newContext({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile})).newPage();
   p.on('pageerror',e=>errors.push(e.message)); p.on('console',m=>{if(m.type()==='error')errors.push(m.text())}); return p; }
 const tv = await page(1280,720); const ph = await page(844,390,true);
-const tvGameReq=[]; tv.on('request',r=>{if(r.url().includes('/games/strada/'))tvGameReq.push(r.url())});
+const tvGameReq=[]; tv.on('request',r=>{if(r.url().includes('/games/lightning/'))tvGameReq.push(r.url())});
 await ph.addInitScript(()=>{Object.defineProperty(document,'hidden',{get:()=>false})});
 await tv.goto(base+'/apps/tv/'); await tv.waitForTimeout(1500);
 log('version', await tv.evaluate(()=>window.__gamox.version));

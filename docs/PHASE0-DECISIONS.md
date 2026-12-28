@@ -1,5 +1,7 @@
 # GAMOX Phase 0 — Decision Note (2026-12-25)
 
+> Historical note: Speed GAMOX was replaced completely by LIGHTNING in GAMOX 2026-12-28.20 (see README). This file records Phase 0 decisions as made.
+
 **SCAN • CONNECT • PLAY** · Functionality first, UI later (Kabir). Phase 1 NOT started.
 
 ## Logo & palette (final, Kabir's — supersedes plan §2 orange X-Cross)

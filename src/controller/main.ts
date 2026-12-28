@@ -1,11 +1,11 @@
 /**
- * GAMOX Strada phone controller.
+ * GAMOX phone remote + LIGHTNING controller (Smooth host).
  *
  * Architecture (no build step — GitHub Pages serves these ES modules as-is):
  *   controller.js  this file: input capture, panel UI, transport
  *   controller.css all controller styles
  *   ../../packages/protocol/protocol.js  shared binary input protocol
- *   ../../packages/bridge/strada-bridge.js  TV-side virtual gamepad
+ *   ../../packages/bridge/lightning-bridge.js  TV-side virtual gamepad
  *
  * Input path: Pointer Events (multi-touch, coalesced) -> state -> 60 Hz
  * latest-wins send tick -> WebRTC DataChannel (unordered state channel
@@ -48,7 +48,7 @@ function showView(v: string, mode?: string) {
   else { fullscreenOnce(); }
   if (mode === 'host' && v === 'controller') {
     if (!S.host) { S.host = true; document.body.classList.add('host'); setHostStage(0); }
-    if (S.connected) { setHostStage(1); startHostGame(); maybeStartStream(); }
+    if (S.connected) { setHostStage(S.hostReady ? 2 : 1); startHostGame(); maybeStartStream(); }
   }
   if (mode === 'tv' && v === 'controller' && S.host) { S.host = false; document.body.classList.remove('host'); }
 }
@@ -65,7 +65,7 @@ function handleGamoxMsg(m: any) {
   if (!m) return;
   if (m.type === 'focus') {
     (S as any).tvFocus = m;
-    if ($('focusName')) $('focusName').textContent = m.title || 'Play Speed GAMOX';
+    if ($('focusName')) $('focusName').textContent = m.title || 'Play LIGHTNING';
     if ($('focusPath')) $('focusPath').textContent = m.path || 'Home · Hero';
     const dots = $('focusDots'); if (dots && m.count) dots.innerHTML = Array.from({length: Math.min(5,m.count)},(_,i)=>`<i class="${i===Math.min(4,m.index||0)?'on':''}"></i>`).join('');
   } else if (m.type === 'view') showView(m.view, m.mode);
@@ -112,7 +112,7 @@ function setHostStage(n: number, msg?: string) {
       el.classList.toggle('on', i === n);
     });
     const bar = $('hostBar'); if (bar) bar.style.width = [14, 46, 78, 100][n] + '%';
-    $('hostMsg').textContent = msg || ['Connecting to your TV…','Connected ✓ — loading Speed GAMOX on your phone…','Starting video on your TV…','Ready — game is on your TV!'][n];
+    $('hostMsg').textContent = msg || ['Connecting to your TV…','Connected ✓ — loading LIGHTNING on your phone…','Starting video on your TV…','Ready — game is on your TV!'][n];
   }
   const m = { type: 'host-stage', stage: n };
   try { if (peerConn?.open) peerConn.send(m); } catch {}
@@ -130,7 +130,7 @@ function markConnected(t: any) {
   markDirty();
   // CONNECT FIRST, load game after (live evidence 2026-12-26: loading the
   // 92 MB game first starved PeerJS/ICE, pairing never completed).
-  if (S.host) { setHostStage(1); startHostGame(); }
+  if (S.host) { setHostStage(S.hostReady ? 2 : 1); startHostGame(); } // never regress stage on reconnect
 }
 function markDisconnected() {
   // Relay-connected sessions stay connected when the (failed) WebRTC
@@ -703,7 +703,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('contextmenu', (e: any) => e.preventDefault(), { capture: true });
 addEventListener('dragstart', (e: any) => e.preventDefault(), { capture: true });
 addEventListener('selectstart', (e: any) => e.preventDefault(), { capture: true });
-/* ---- Phone Host: Strada runs on THIS phone, video streams to TV ----
+/* ---- Phone Host (Smooth): LIGHTNING runs on THIS phone, video streams to TV ----
    Nord 2 GPU/CPU >> Bravia. Game in iframe (same origin), controls overlay,
    input posted locally to bridge (zero network), canvas.captureStream(30)
    -> PeerJS call (hosted) or RTCPeerConnection track (local signalling). */
@@ -750,6 +750,7 @@ function seedPhonePreset() {
     const prefs = JSON.parse(localStorage.getItem(key) || '{}');
     Object.assign(prefs, { quality: 1, dynamic: true, frameLimit: 1, traffic: false,
       cinematic: false, fps: false, weather: 3, sky: 1, motion: false, rival: 2, assist: 1 });
+    if (prefs.car === undefined) prefs.car = 1; // APEX R default
     localStorage.setItem(key, JSON.stringify(prefs));
   } catch {}
 }
@@ -889,7 +890,7 @@ async function startHostStreamInner() {
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  toast('Speed GAMOX is taking long to start — check Wi-Fi');
+  toast('LIGHTNING is taking long to start — check Wi-Fi');
 }
 function startKeepalive(track: any) {
   // Phase 1 no-blank: still scenes (menu/grid/paused) stop redrawing, so
@@ -992,15 +993,15 @@ let hostGameStarted = false;
 function startHostGame() {
   if (hostGameStarted || !S.host) return;
   hostGameStarted = true;
-  setStatus('Connected — loading Speed GAMOX…', 'on');
+  setStatus('Connected — loading LIGHTNING…', 'on');
   seedPhonePreset();
   // Smooth: game caches on PHONE only (TV never downloads in Smooth mode).
   try { navigator.storage?.persist?.(); } catch {}
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
-    navigator.serviceWorker.register(basePath + 'sw.js?v=2026-12-26.19', { scope: basePath, updateViaCache: 'none' })
+    navigator.serviceWorker.register(basePath + 'sw.js?v=2026-12-28.20', { scope: basePath, updateViaCache: 'none' })
       .then((reg) => (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: 'download-game' })).catch(() => {});
   fitHostFrame();
-  $('hostFrame').src = `${basePath}games/strada/index.html?gamoxHost=1`;
+  $('hostFrame').src = `${basePath}games/lightning/index.html?gamoxHost=1`;
   setTimeout(startHostStream, 4000);
 }
 if (q.get('host') === '1') {
@@ -1010,7 +1011,7 @@ if (q.get('host') === '1') {
   setHostStage(0);
   // game iframe stays blank until markConnected() -> startHostGame()
   addEventListener('message', (ev: any) => {
-    const m = ev.data; if (!m || m.gamox !== 1) return;
+    const m = ev.data; if (!m || (m.gamox !== 1 && m.lightning !== 1)) return;
     if (m.type === 'game-ready') { S.hostReady = true; if (S.connected) setStatus('Connected', 'on'); setHostStage(2); startHostStream(); }
     if (m.type === 'game-status') { S.streamStats = m; (S as any).hostMenuOpen = !!m.menuOpen; }
   });
@@ -1025,7 +1026,7 @@ navigator.serviceWorker?.addEventListener?.('message', (e: any) => {
     if (hostStage < 3 && e.data.totalBytes)
       setHostStage(Math.max(hostStage, 1), e.data.complete ? 'Game ready on your phone ✓ — starting video…' :
         e.data.failed > 0 && (e.data.attempted ?? 0) >= e.data.total ? `Download incomplete — ${e.data.failed} file(s) failed. Check internet; retrying automatically…` :
-        `Downloading Speed GAMOX on your phone… ${(e.data.doneBytes/1048576).toFixed(0)} / ${(e.data.totalBytes/1048576).toFixed(0)} MB`);
+        `Downloading LIGHTNING on your phone… ${(e.data.doneBytes/1048576).toFixed(0)} / ${(e.data.totalBytes/1048576).toFixed(0)} MB`);
   }
 });
 

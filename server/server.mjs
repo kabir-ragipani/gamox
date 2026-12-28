@@ -56,9 +56,9 @@ wss.on('connection', ws=>{
     if (m.type==='create-room') {
       let code; do{ code=code4(); }while(rooms.has(code));
       const token = crypto.randomBytes(16).toString('hex');
-      rooms.set(code,{tokenHash:hash(token),tv:ws,phone:null,expires:Date.now()+5*60e3,game:m.game||'strada',codeAttempts:0});
+      rooms.set(code,{tokenHash:hash(token),tv:ws,phone:null,expires:Date.now()+5*60e3,game:m.game||'lightning',codeAttempts:0});
       ws.room=code; ws.role='tv';
-      ws.send(JSON.stringify({type:'room-created',code,token,game:m.game||'strada',expiresIn:300}));
+      ws.send(JSON.stringify({type:'room-created',code,token,game:m.game||'lightning',expiresIn:300}));
     } else if (m.type==='join-room') {
       const r=rooms.get(m.code);
       if (!r || Date.now()>r.expires || hash(m.token||'')!==r.tokenHash)
@@ -95,5 +95,5 @@ server.listen(PORT,'0.0.0.0', ()=>{
     .find(i=>i && i.family==='IPv4' && !i.internal)?.address;
   console.log(`GAMOX TV hub:  http://localhost:${PORT}/apps/tv/`);
   if (lan) console.log(`On your TV (same Wi-Fi) open:  http://${lan}:${PORT}/apps/tv/`);
-  console.log('Then press Play Strada and scan the QR with your phone.');
+  console.log('Then press Play LIGHTNING and scan the QR with your phone.');
 });

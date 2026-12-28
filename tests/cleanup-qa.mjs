@@ -12,7 +12,7 @@ const watch = (p, tag) => { p.on('pageerror', e => errors.push(tag + ':' + e));
 // --- TV homepage: zero Strada requests on visit ---
 const tvCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 const tv = await tvCtx.newPage(); watch(tv, 'tv');
-const stradaReq = []; tv.on('request', r => { if (r.url().includes('/games/strada/')) stradaReq.push(r.url()); });
+const stradaReq = []; tv.on('request', r => { if (r.url().includes('/games/lightning/')) stradaReq.push(r.url()); });
 await tv.goto(base + '/apps/tv/');
 await tv.waitForTimeout(6000);
 log('homepage Strada requests on visit:', stradaReq.length);

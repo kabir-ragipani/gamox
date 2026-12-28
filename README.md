@@ -19,9 +19,9 @@
 
 **GAMOX is a Netflix-style TV games hub that turns a smart TV into a game console and your phone into the game controller.** Browse browser games on the big screen with the TV remote, press Play, scan the QR code with your phone, and your phone instantly becomes a per-game controller in the phone browser — no app install, no account, no extra hardware. The game runs on the TV (Google TV, Android TV or any TV with a modern browser); controls travel phone-to-TV over your home Wi-Fi using a low-latency WebRTC DataChannel with WebSocket fallback. Think local, instant, couch gaming — a lightweight alternative to cloud gaming where the TV browser is the console and the phone in your pocket is the gamepad.
 
-![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with Speed GAMOX racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
+![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with LIGHTNING racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
 
-> **Project status:** Speed GAMOX is integrated and playable end to end — press **Play Speed GAMOX** on the TV hub, scan the QR code, and drive on the TV with the phone steering console (analog steering/pedals, handbrake, camera, pause menu). Real-TV validation on a Sony Bravia 3 is the next gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md). **Play hosted:** https://kabir-ragipani.github.io/gamox/
+> **Project status (GAMOX 2026-12-28.20):** **LIGHTNING** (2026-12-28.7) is the playable game inside GAMOX, replacing Speed GAMOX completely. Press **Play LIGHTNING** on the TV hub to open the LIGHTNING lobby (4 cars — APEX R, VOLT GT, BLAZE RS, TEMPEST R — modes, settings), then **Play now** and scan the QR code to drive with the phone steering wheel, or **Play with keyboard**. **Smooth mode** on the hub runs LIGHTNING on your phone and streams it to a weak TV. Real-TV validation on a Sony Bravia 3 is Kabir's verdict gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md). **Play hosted:** https://kabir-ragipani.github.io/gamox/
 
 ## Table of contents
 
@@ -70,13 +70,13 @@ TV and phone just need to be on the **same Wi-Fi network**. Works on any modern 
 
 ## 📱 Smooth Phone Host mode
 
-Bravia-class TV CPUs render Speed GAMOX at ~10–14 FPS. **Play Speed GAMOX** runs the game on your phone (stronger GPU) and streams the video to the TV over WebRTC (720p30 target, same Wi-Fi) — the phone shows only the clean controller, the game is only on the TV. **Play on TV** remains for TVs that can render it. Nothing downloads on page visit: the game (74 files, ~92 MB, inside this repo) downloads only when Play is pressed, then stays cached on the device.
+Bravia-class TV CPUs render the driving game at ~10–14 FPS. **Smooth mode** on the GAMOX hub runs LIGHTNING on your phone (stronger GPU) and streams the video to the TV over WebRTC (720p30 target, same Wi-Fi) — the phone shows only the clean controller (with **R Recover** beside Controls), the game is only on the TV. **Play LIGHTNING** opens the LIGHTNING lobby for TVs/laptops that render it themselves, with QR phone-wheel or keyboard play. Nothing downloads on hub or lobby visit: LIGHTNING (76 files, ~64 MB, inside this repo) downloads only when Play is pressed (essential files first, music/plates in the background), then stays cached on the device. The phone homepage remote (**Connect phone**) still works: navigate the hub, quick Play (phone becomes the controller, no second QR) or Smooth.
 
 ## Games lineup
 
 | Game | Genre | Players | Phone controller | Status |
 | --- | --- | --- | --- | --- |
-| **Speed GAMOX** | Driving — one continuous 24 km road, alpine lake to Italian coast | 1 | Phone steering console | ✅ Playable |
+| **LIGHTNING** | Driving — 24 km Passo Volta, Laco Seren to Capo Volta, 4 cars, free drive / Grand Prix / time trial | 1 | Phone steering wheel or keyboard | ✅ Playable |
 | **Snow Rush** | Ski racing | 1 | Phone tilt controller | 🔜 Coming soon |
 | **Passo Drift** | Drift racing | 1 | Phone steering console | 🔜 Coming soon |
 | **Fast Drive** | Car racing | 1–2 | Phone touch controls | 🔜 Coming soon |
@@ -133,9 +133,11 @@ npm start
 Then:
 
 1. On the **TV browser**, open the LAN address the server prints, e.g. `http://<your-computer-LAN-IP>:8080/apps/tv/`. Or open the hosted hub on the TV: https://kabir-ragipani.github.io/gamox/ — see [docs/PLAY-ON-TV.md](docs/PLAY-ON-TV.md).
-2. Browse with the TV remote (arrow keys + OK) and press **Play Speed GAMOX**.
-3. **Scan the QR code** with your phone camera — the phone controller opens in the browser and connects.
-4. Strada launches full screen on the TV. Drive from the phone console; disconnect the phone to see inputs zero and the game auto-pause, reconnect to resume.
+2. Browse with the TV remote (arrow keys + OK) and press **Play LIGHTNING** — the LIGHTNING lobby opens (choose car/mode/settings; **← GAMOX** or Esc returns to the hub).
+3. Press **Play now** and **scan the QR code** with your phone camera — the LIGHTNING phone wheel opens in the browser and connects. Or tap **Play with keyboard** below the QR.
+4. LIGHTNING launches full screen on the TV/laptop. Drive from the phone wheel (R Recover beside Controls) or keyboard; disconnect the phone to see inputs zero and the game auto-pause, reconnect to resume. Pause (Esc / phone Controls) shows **Exit to lobby**; exit returns to the lobby, then **← GAMOX** returns to the hub.
+
+For a weak TV, press **Smooth mode** on the hub instead: scan that QR and LIGHTNING runs on your phone, streaming to the TV.
 
 Run the automated tests:
 
@@ -143,21 +145,26 @@ Run the automated tests:
 npm test              # unit tests (input protocol)
 npm run typecheck     # TypeScript strict
 npm run lint          # ESLint
-npm run test:e2e      # full Strada launch + phone panel input + failsafe QA (needs server on :8091)
+PORT=8094 npm start &  # serve dist + signalling
+BASE=http://127.0.0.1:8094 npm run test:e2e  # hub -> lobby -> QR controller -> game -> Smooth -> remote QA
 ```
 
 ## Project structure
 
 ```text
 apps/
-  tv/            TV homepage shell (markup)
-  controller/    Phone console shell (markup)
+  tv/                    TV homepage shell (markup)
+  controller/            Phone remote + Smooth host shell (markup)
+  lightning/             LIGHTNING lobby shell (markup)
+  lightning-controller/  LIGHTNING phone wheel shell (markup)
 src/
-  tv/            TV hub logic + styles (TypeScript)
-  controller/    Phone steering console logic + styles (TypeScript)
-  shared/        Typed input protocol v2 (analog state + button events)
+  tv/                    TV hub logic + styles (TypeScript)
+  controller/            Phone remote/Smooth logic + styles (TypeScript)
+  lightning/             LIGHTNING lobby logic + styles (TypeScript)
+  lightning-controller/  LIGHTNING phone wheel logic + styles (TypeScript)
+  shared/                Typed input protocol v2 (analog state + button events)
 games/
-  strada/        Strada — Passo Sera production build, as-is (MIT, see NOTICE.md)
+  lightning/     LIGHTNING game build (MIT base, see NOTICE.md)
   manifest.json  Game catalogue (entry, controller layout, attribution)
 packages/
   bridge/        Virtual-gamepad bridge injected into games
@@ -173,7 +180,7 @@ tests/           Playwright QA — pairing, homepage, WebRTC loopback
 - [x] TV homepage — Netflix-style hub with real QR pairing overlay and D-pad navigation
 - [x] **Controller redesign** — clean driving surface, secondary controls behind one top-middle Controls button, long-press menu blocked, multi-touch + tilt
 - [x] **TypeScript + Vite refactor** — modular `src/`, strict types, ESLint/Prettier, Vitest unit tests, GitHub Actions CI + Pages deploy
-- [x] **Strada integration** — the real game running as-is inside GAMOX (MIT, attribution preserved) with a phone steering console: analog steering/tilt, pedals, handbrake, camera, cruise, photo, menu D-pad, disconnect failsafe + reconnect
+- [x] **LIGHTNING integration (2026-12-28.20)** — latest LIGHTNING (2026-12-28.7, 4 cars, IGNITION UI) replaces Speed GAMOX completely inside GAMOX: lobby at `apps/lightning/`, phone wheel at `apps/lightning-controller/`, game at `games/lightning/` (MIT attribution preserved), Smooth phone-host + homepage remote preserved, one root service worker, no download on hub/lobby visit
 - [ ] Real-TV validation — Bravia/Google TV browser, WebGL2, WebRTC and FPS checks on actual hardware
 - [x] Hosted mode — static hosting (GitHub Pages) with PeerJS cloud signalling fallback; controls still travel directly phone → TV over Wi-Fi. Local Node server mode also supported
 - [ ] More games — Snow Rush, Passo Drift, Fast Drive, Nova Bounce via the manifest catalogue
@@ -205,7 +212,7 @@ GAMOX is built on a free, static-friendly architecture with no database and no a
 - **Homepage design** — Linen AI design supplied by Kabir, implemented locally in code; no art cropped from the design reference
 - **Cover art** — AI-generated photo-real art created for GAMOX; Nova Bounce art is original procedural digital art. Full details in [`assets/CREDITS.md`](assets/CREDITS.md)
 - **Fonts** — Archivo and Anton via Google Fonts, SIL Open Font License 1.1, self-hosted
-- **Strada — Passo Sera** — game by [Leonxlnx and Strada contributors](https://github.com/Leonxlnx/Strada), MIT licence; included as-is in `games/strada/` with full licence notices (`games/strada/LICENSE`, `NOTICE.md`). Three.js and QR Code Generator are MIT-licensed by their authors. PeerJS (MIT) is used only for hosted-mode signalling
+- **LIGHTNING** — game, lobby, phone wheel and artwork by Kabir Ragipani, built on **Strada — Passo Sera** by [Leonxlnx and Strada contributors](https://github.com/Leonxlnx/Strada), MIT licence; full licence notices in `games/lightning/LICENSE` and `games/lightning/NOTICE.md`. Three.js and QR Code Generator are MIT-licensed by their authors. PeerJS (MIT) is used only for hosted-mode signalling
 
 ## Author
 
@@ -214,7 +221,7 @@ GitHub: [@kabir-ragipani](https://github.com/kabir-ragipani)
 
 ## Licence
 
-All rights reserved for the GAMOX code, logo and artwork. Third-party components keep their own licences — Strada, Three.js, QR Code Generator and PeerJS are MIT-licensed by their authors; see [Credits](#credits), [`assets/CREDITS.md`](assets/CREDITS.md) and [`games/strada/NOTICE.md`](games/strada/NOTICE.md).
+All rights reserved for the GAMOX code, logo and artwork. Third-party components keep their own licences — Strada, Three.js, QR Code Generator and PeerJS are MIT-licensed by their authors; see [Credits](#credits), [`assets/CREDITS.md`](assets/CREDITS.md) and [`games/lightning/NOTICE.md`](games/lightning/NOTICE.md).
 
 <div align="center">
 

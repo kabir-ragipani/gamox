@@ -10,10 +10,10 @@
     "preview": "vite preview",
     "start": "node server/server.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests server scripts && node --check packages/bridge/strada-bridge.js",
+    "lint": "eslint src tests server scripts && node --check packages/bridge/lightning-bridge.js && node --check sw.js",
     "format": "prettier --write 'src/**/*.ts' 'src/**/*.css' 'tests/unit/**/*.ts'",
     "test": "vitest run",
-    "test:e2e": "node tests/strada-e2e.mjs",
+    "test:e2e": "node tests/gamox-lightning-e2e.mjs",
     "test:controller": "node tests/controller-shots.mjs",
     "deploy:pages": "npm run build && node scripts/deploy-pages.mjs"
   },
