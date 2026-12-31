@@ -730,6 +730,28 @@ body.is-paused .loader-mark {
   color: #9de8ff;
 }
 
+/* Skate GAMOX card: external logo art on GAMOX gradient (separate repo) */
+.card--skate {
+  background:
+    radial-gradient(120% 130% at 18% 8%, rgba(172, 49, 253, 0.55) 0%, rgba(172, 49, 253, 0) 55%),
+    radial-gradient(120% 130% at 88% 18%, rgba(33, 175, 251, 0.5) 0%, rgba(33, 175, 251, 0) 55%),
+    linear-gradient(140deg, #1b1040 0%, #0a0a14 58%, #071826 100%);
+}
+
+.card-art--skate {
+  object-fit: contain;
+  object-position: center 38%;
+  padding: 7% 9% 24%;
+  box-sizing: border-box;
+}
+
+.card-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(247, 246, 255, 0.78);
+  text-shadow: 0 0.15rem 0.8rem rgba(0, 0, 0, 0.65);
+}
+
 .card-title {
   font-family: var(--font-display);
   font-weight: 400;

@@ -21,7 +21,7 @@
 
 ![GAMOX TV games homepage — Netflix-style game browsing on a smart TV with LIGHTNING racing hero, Continue Playing row and QR phone pairing](docs/gamox-tv-games-homepage.jpg)
 
-> **Project status (GAMOX 2026-12-28.20):** **LIGHTNING** (2026-12-28.7) is the playable game inside GAMOX, replacing Speed GAMOX completely. Press **Play LIGHTNING** on the TV hub to open the LIGHTNING lobby (4 cars — APEX R, VOLT GT, BLAZE RS, TEMPEST R — modes, settings), then **Play now** and scan the QR code to drive with the phone steering wheel, or **Play with keyboard**. **Smooth mode** on the hub runs LIGHTNING on your phone and streams it to a weak TV. Real-TV validation on a Sony Bravia 3 is Kabir's verdict gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md). **Play hosted:** https://kabir-ragipani.github.io/gamox/
+> **Project status (GAMOX 2027-01-01.21):** **LIGHTNING** (2026-12-28.7) is the playable game inside GAMOX, replacing Speed GAMOX completely. Press **Play LIGHTNING** on the TV hub to open the LIGHTNING lobby (4 cars — APEX R, VOLT GT, BLAZE RS, TEMPEST R — modes, settings), then **Play now** and scan the QR code to drive with the phone steering wheel, or **Play with keyboard**. **Smooth mode** on the hub runs LIGHTNING on your phone and streams it to a weak TV. Real-TV validation on a Sony Bravia 3 is Kabir's verdict gate — see the [roadmap](#roadmap) and [Play on TV guide](docs/PLAY-ON-TV.md). **Play hosted:** https://kabir-ragipani.github.io/gamox/
 
 ## Table of contents
 
@@ -77,6 +77,7 @@ Bravia-class TV CPUs render the driving game at ~10–14 FPS. **Smooth mode** on
 | Game | Genre | Players | Phone controller | Status |
 | --- | --- | --- | --- | --- |
 | **LIGHTNING** | Driving — 24 km Passo Volta, Laco Seren to Capo Volta, 4 cars, free drive / Grand Prix / time trial | 1 | Phone steering wheel or keyboard | ✅ Playable |
+| **Skate GAMOX** | Skate racing — 6 courses, race vs Meera / endless, wardrobe | 1 | Phone lean-stick controller or keyboard | ✅ Playable — [separate site](https://kabir-ragipani.github.io/stake-gamox/), launched from the hub |
 | **Snow Rush** | Ski racing | 1 | Phone tilt controller | 🔜 Coming soon |
 | **Passo Drift** | Drift racing | 1 | Phone steering console | 🔜 Coming soon |
 | **Fast Drive** | Car racing | 1–2 | Phone touch controls | 🔜 Coming soon |
