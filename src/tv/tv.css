@@ -730,7 +730,7 @@ body.is-paused .loader-mark {
   color: #9de8ff;
 }
 
-/* Skate GAMOX card: external logo art on GAMOX gradient (separate repo) */
+/* Skate GAMOX card: cover art from the game itself (separate repo/site) */
 .card--skate {
   background:
     radial-gradient(120% 130% at 18% 8%, rgba(172, 49, 253, 0.55) 0%, rgba(172, 49, 253, 0) 55%),
@@ -739,10 +739,8 @@ body.is-paused .loader-mark {
 }
 
 .card-art--skate {
-  object-fit: contain;
-  object-position: center 38%;
-  padding: 7% 9% 24%;
-  box-sizing: border-box;
+  object-fit: cover;
+  object-position: center 42%;
 }
 
 .card-sub {

@@ -31,7 +31,7 @@ const GAMES = [
     // Separate repo/site (kabir-ragipani/stake-gamox); hub only launches it.
     id: 'skate-gamox',
     title: 'Skate GAMOX',
-    art: 'https://kabir-ragipani.github.io/stake-gamox/assets/skate-gamox-logo-small.png',
+    art: '../../assets/covers/skate-gamox.webp',
     genre: 'Skate racing',
     players: '1 player',
     controller: 'Phone controller',
