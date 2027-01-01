@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 const exe='/home/hatch/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome';
 const base='http://127.0.0.1:8095';
-const out='/home/hatch/workspace/your_files/skate-gamox-shots';
+const out='/home/hatch/workspace/your_files/frostline-shots';
 fs.mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({executablePath:exe,args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const errors=[],results={};
@@ -14,11 +14,11 @@ const tv=await (await browser.newContext({viewport:{width:1920,height:1080}})).n
 const stakeReqs=[]; tv.on('request',r=>{if(r.url().includes('stake-gamox'))stakeReqs.push(r.url())});
 await tv.goto(base+'/apps/tv/'); await tv.waitForTimeout(2200);
 await tv.screenshot({path:out+'/20-gamox-hub-skate-card.png'});
-const skateCards=await tv.locator('[data-game="skate-gamox"]').count();
-check('skate-cards-3-rows',skateCards===3,'count='+skateCards);
+const frostCards=await tv.locator('[data-game="frostline"]').count();
+check('skate-cards-3-rows',frostCards===3,'count='+frostCards);
 check('version-21',(await tv.evaluate(()=>document.body.innerText)).includes('2027-01-01.21'));
 check('no-skate-game-download',stakeReqs.every(u=>u.endsWith('.png')),'reqs='+JSON.stringify(stakeReqs));
-const card=tv.locator('#continueRow [data-game="skate-gamox"]');
+const card=tv.locator('#continueRow [data-game="frostline"]');
 await card.scrollIntoViewIfNeeded(); await tv.waitForTimeout(700);
 await tv.screenshot({path:out+'/21-gamox-hub-continue-row.png'});
 const artOk=await card.locator('img').evaluate(i=>(i.complete&&i.naturalWidth>0)||i.style.display==='none');
@@ -29,8 +29,8 @@ await tv.goto(base+'/apps/tv/'); await tv.waitForTimeout(1200);
 await tv.keyboard.press('ArrowDown'); await tv.waitForTimeout(500);
 let focused=await tv.evaluate(()=>document.querySelector('.focused')?.dataset?.game||document.querySelector('.focused')?.id||'');
 console.log('after Down focus:',focused);
-for(let i=0;i<6 && focused!=='skate-gamox';i++){await tv.keyboard.press('ArrowRight');await tv.waitForTimeout(400);focused=await tv.evaluate(()=>document.querySelector('.focused')?.dataset?.game||document.querySelector('.focused')?.id||'');console.log('after Right focus:',focused)}
-check('keyboard-nav-to-skate',focused==='skate-gamox');
+for(let i=0;i<6 && focused!=='frostline';i++){await tv.keyboard.press('ArrowRight');await tv.waitForTimeout(400);focused=await tv.evaluate(()=>document.querySelector('.focused')?.dataset?.game||document.querySelector('.focused')?.id||'');console.log('after Right focus:',focused)}
+check('keyboard-nav-to-frostline',focused==='frostline');
 await tv.screenshot({path:out+'/22-gamox-hub-skate-focused.png'});
 
 // Enter -> navigates to external skate site (intercept)
@@ -43,9 +43,9 @@ await tv.unrouteAll({behavior:'ignoreErrors'}).catch(()=>{});
 // laptop 1366
 const lap=await (await browser.newContext({viewport:{width:1366,height:768}})).newPage(); watch(lap,'lap');
 await lap.goto(base+'/apps/tv/'); await lap.waitForTimeout(1800);
-await lap.locator('#gamesRow [data-game="skate-gamox"]').scrollIntoViewIfNeeded(); await lap.waitForTimeout(700);
+await lap.locator('#gamesRow [data-game="frostline"]').scrollIntoViewIfNeeded(); await lap.waitForTimeout(700);
 await lap.screenshot({path:out+'/23-gamox-hub-laptop.png'});
-check('laptop-skate-card-visible',await lap.locator('#gamesRow [data-game="skate-gamox"]').isVisible());
+check('laptop-frostline-card-visible',await lap.locator('#gamesRow [data-game="frostline"]').isVisible());
 
 // LIGHTNING regression: Play LIGHTNING -> lobby
 await lap.goto(base+'/apps/tv/'); await lap.waitForTimeout(1200);

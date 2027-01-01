@@ -730,15 +730,15 @@ body.is-paused .loader-mark {
   color: #9de8ff;
 }
 
-/* Skate GAMOX card: cover art from the game itself (separate repo/site) */
-.card--skate {
+/* FROSTLINE card: cover art from the game itself (separate repo/site) */
+.card--frostline {
   background:
     radial-gradient(120% 130% at 18% 8%, rgba(172, 49, 253, 0.55) 0%, rgba(172, 49, 253, 0) 55%),
     radial-gradient(120% 130% at 88% 18%, rgba(33, 175, 251, 0.5) 0%, rgba(33, 175, 251, 0) 55%),
     linear-gradient(140deg, #1b1040 0%, #0a0a14 58%, #071826 100%);
 }
 
-.card-art--skate {
+.card-art--frostline {
   object-fit: cover;
   object-position: center 42%;
 }

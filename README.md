@@ -77,7 +77,7 @@ Bravia-class TV CPUs render the driving game at ~10–14 FPS. **Smooth mode** on
 | Game | Genre | Players | Phone controller | Status |
 | --- | --- | --- | --- | --- |
 | **LIGHTNING** | Driving — 24 km Passo Volta, Laco Seren to Capo Volta, 4 cars, free drive / Grand Prix / time trial | 1 | Phone steering wheel or keyboard | ✅ Playable |
-| **Skate GAMOX** | Skate racing — 6 courses, race vs Meera / endless, wardrobe | 1 | Phone lean-stick controller or keyboard | ✅ Playable — [separate site](https://kabir-ragipani.github.io/stake-gamox/), launched from the hub |
+| **FROSTLINE** | Snow skate racing — 6 courses, 5 riders, Silver Braid snow-whale event, wardrobe | 1 | Phone lean-stick controller or keyboard | ✅ Playable — [separate site](https://kabir-ragipani.github.io/stake-gamox/), launched from the hub |
 | **Snow Rush** | Ski racing | 1 | Phone tilt controller | 🔜 Coming soon |
 | **Passo Drift** | Drift racing | 1 | Phone steering console | 🔜 Coming soon |
 | **Fast Drive** | Car racing | 1–2 | Phone touch controls | 🔜 Coming soon |
