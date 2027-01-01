@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#131818">
+  <title>LIGHTNING — Own the Mountain Road</title>
+  <link rel="icon" href="../../assets/logo/favicon-32.png" sizes="32x32" type="image/png">
+  <script src="../../packages/bridge/lightning-bridge.js"></script>
+<script type="module" crossorigin src="./assets/index-CobbB2bV.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-K8qx86WQ.css">
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="./assets/lightning-ui.css">
+</head>
+<body>
+  <canvas id="world" aria-label="LIGHTNING driving game"></canvas>
+  <main id="hud" hidden></main>
+  <div id="overlay" hidden></div>
+  <div id="load">
+    <div id="plates" aria-hidden="true">
+      <img class="plate visible" alt="" fetchpriority="high" src="./plates/2.webp">
+      <img class="plate" alt="">
+    </div>
+    <div class="bootBlock">
+      <div class="brand"><img src="../../assets/logo/lightning-logo.webp" alt="LIGHTNING" style="height:72px;width:72px"><div style="font-weight:900;letter-spacing:.22em;font-size:30px;margin-top:8px">LIGHTNING</div></div>
+      <p class="routeName">Passo Volta · Laco Seren to Capo Volta</p>
+    </div>
+    <div class="photoNote">
+      <span id="plateName">Starting grid</span>
+      <span id="platePlace">Laco Seren</span>
+    </div>
+    <div class="loadFooter">
+      <aside class="boarding" aria-label="Driving controls">
+        <span><kbd>W</kbd> Drive</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>C</kbd> Camera</span><span><kbd>Esc</kbd> Menu</span>
+      </aside>
+      <div class="loadMeter">
+        <p id="loadMessage" role="status">Opening the route</p>
+        <span class="loadNumber" aria-hidden="true"></span>
+        <div id="bar"></div>
+      </div>
+    </div>
+  </div>
+</body></html>

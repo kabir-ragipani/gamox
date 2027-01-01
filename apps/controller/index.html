@@ -1,0 +1,342 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="../../assets/controller-BBZjzVB_.webmanifest"><title>GAMOX | Scan. Connect. Play</title><meta name="description" content="GAMOX phone remote and controller. Scan. Connect. Play — no app, no account."><meta name="theme-color" content="#0A0A14"><meta property="og:title" content="GAMOX | Scan. Connect. Play"><meta property="og:image" content="../../assets/favicon-512-DIOhmJyU.png"><link rel="icon" href="../../assets/favicon-DqFMvSsU.svg" type="image/svg+xml"><link rel="icon" href="../../assets/favicon-32-BD8jx37o.png" sizes="32x32"><link rel="apple-touch-icon" href="../../assets/favicon-180-DodaXQjb.png">  <script type="module" crossorigin src="../../assets/controller-DhZLulTX.js"></script>
+  <link rel="modulepreload" crossorigin href="../../assets/relay-B0Lb7Zgc.js">
+  <link rel="modulepreload" crossorigin href="../../assets/steering-D98DsUVR.js">
+  <link rel="stylesheet" crossorigin href="../../assets/relay-DKr0ucMT.css">
+  <link rel="stylesheet" crossorigin href="../../assets/controller-Bdy1lqSI.css">
+  <link rel="stylesheet" crossorigin href="../../assets/design-tokens-CYpkw9sL.css">
+</head><body class="view-controller"><iframe id="hostFrame" title="LIGHTNING running on phone" allow="fullscreen; autoplay; gamepad"></iframe><section id="remoteView">
+  <div class="phone" id="phone">
+    <!-- ============================== TOP BAR ============================== -->
+    <header class="r-top">
+      <div class="r-brand">
+        <span class="wordmark brand-word">GAMO<span>X</span></span>
+        <span class="brand-sub">Remote</span>
+      </div>
+      <div class="top-actions">
+        <span class="conn" id="remoteConn" role="status" aria-live="polite">
+          <i class="dot" id="remoteDot" aria-hidden="true"></i>
+          <span id="remoteStatusText">Connecting…</span>
+          <b id="remoteLat">— ms</b>
+        </span>
+        <button class="icon-btn" id="remoteFsBtn" type="button" aria-label="Enter fullscreen" aria-pressed="false">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="r-main">
+      <div class="r-col">
+        <!-- ============================== NOW ON TV ============================== -->
+        <section class="now-card" id="nowCard" aria-live="polite" aria-atomic="true">
+          <div class="now-top">
+            <span class="eyebrow"><i aria-hidden="true"></i>Now on TV</span>
+            <span class="now-tv">Living Room</span>
+          </div>
+          <div class="now-focus" id="focusName">Play LIGHTNING</div>
+          <div class="now-foot">
+            <span class="now-path" id="focusPath">Home · Hero</span>
+            <span class="now-dots" id="focusDots" aria-hidden="true"><i class="on"></i><i></i></span>
+          </div>
+        </section>
+
+        <!-- ============================== QUICK PLAY ============================== -->
+        <section class="quick" aria-label="Quick play">
+          <button class="btn btn-primary" id="quickPlay" type="button">
+            <span class="btn-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.6 5.3v13.4L19 12 8.6 5.3Z" fill="currentColor"/></svg></span>
+            <span>Play LIGHTNING</span>
+            <i class="shine" aria-hidden="true"></i>
+          </button>
+          <button class="btn btn-glass" id="quickSmooth" type="button">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2c2.6-2.2 5.2-2.2 7.8 0s5.2 2.2 7.8 0M4 12.8c2.6-2.2 5.2-2.2 7.8 0s5.2 2.2 7.8 0M4 17.4c2.6-2.2 5.2-2.2 7.8 0s5.2 2.2 7.8 0"/></svg>
+            <span>Smooth mode</span>
+            <em class="beta">beta</em>
+          </button>
+        </section>
+      </div>
+
+      <!-- ============================== REMOTE DECK ============================== -->
+      <section class="deck" aria-label="TV remote">
+        <div class="seg" id="seg" data-mode="pad" role="tablist" aria-label="Remote surface">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button class="seg-btn is-on" type="button" role="tab" aria-selected="true" data-mode="pad" id="tabPad">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15M9.4 7l2.6-2.6L14.6 7M9.4 17l2.6 2.6 2.6-2.6M7 9.4 4.4 12 7 14.6M17 9.4l2.6 2.6-2.6 2.6"/></svg>
+            <span>D-Pad</span>
+          </button>
+          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-mode="touch" id="tabTouch">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V5.8a1.6 1.6 0 0 1 3.2 0v4.4M12.2 10.2a1.5 1.5 0 0 1 3 0v1.2M15.2 11.6a1.5 1.5 0 0 1 3 0v3.2c0 3-2.2 5.2-5.2 5.2h-1c-2 0-3.3-.9-4.4-2.5l-2.4-3.6a1.6 1.6 0 0 1 2.6-1.8L9 13.8"/></svg>
+            <span>Touch</span>
+          </button>
+        </div>
+
+        <div class="stage">
+          <!-- D-PAD -->
+          <div class="pad" id="pad" role="group" aria-label="Directional pad">
+            <button class="dpad dpad--up" type="button" data-dir="up" aria-label="Up">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 14.5 6.5-6.5 6.5 6.5"/></svg>
+            </button>
+            <button class="dpad dpad--left" type="button" data-dir="left" aria-label="Left">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+            </button>
+            <button class="dpad dpad--ok" type="button" data-dir="ok" aria-label="OK, select">
+              <span>OK</span>
+            </button>
+            <button class="dpad dpad--right" type="button" data-dir="right" aria-label="Right">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+            </button>
+            <button class="dpad dpad--down" type="button" data-dir="down" aria-label="Down">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg>
+            </button>
+          </div>
+
+          <!-- TOUCHPAD -->
+          <div class="touch" id="touch" role="group" aria-label="Touchpad: swipe to navigate, tap to select" hidden>
+            <svg class="touch-arrow touch-arrow--up" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+            <svg class="touch-arrow touch-arrow--down" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>
+            <svg class="touch-arrow touch-arrow--left" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+            <svg class="touch-arrow touch-arrow--right" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+            <span class="touch-knob" id="touchKnob" aria-hidden="true"></span>
+            <span class="touch-copy"><b>Swipe</b><span>Tap to select</span></span>
+          </div>
+        </div>
+
+        <div class="keys" role="group" aria-label="Remote keys">
+          <button class="key" type="button" data-key="back">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+            <span>Back</span>
+          </button>
+          <button class="key" type="button" data-key="home">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 10.8 12 4l8.2 6.8v8.3a1 1 0 0 1-1 1h-4.6v-5.8H9.4v5.8H4.8a1 1 0 0 1-1-1v-8.3Z"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="key" type="button" data-key="play">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.4v13.2L19 12 8.5 5.4Z"/></svg>
+            <span>Play / Pause</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============================== HANDOFF TO CONTROLLER ============================== -->
+    <div class="handoff" id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffTitle">
+      <div class="handoff-inner">
+        <img class="handoff-mark" src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20128%20128'%20role='img'%20aria-label='GAMOX%20mark'%3e%3cdefs%3e%3clinearGradient%20id='mMain'%20x1='8'%20y1='18'%20x2='118'%20y2='116'%20gradientUnits='userSpaceOnUse'%3e%3cstop%20offset='0'%20stop-color='%23CD6BFF'/%3e%3cstop%20offset='.42'%20stop-color='%23AC31FD'/%3e%3cstop%20offset='.68'%20stop-color='%23AD1CFB'/%3e%3cstop%20offset='1'%20stop-color='%2321AFFB'/%3e%3c/linearGradient%3e%3clinearGradient%20id='mOrbit'%20x1='6'%20y1='94'%20x2='122'%20y2='26'%20gradientUnits='userSpaceOnUse'%3e%3cstop%20offset='0'%20stop-color='%2321AFFB'/%3e%3cstop%20offset='.48'%20stop-color='%23AC31FD'/%3e%3cstop%20offset='1'%20stop-color='%23E9DFFF'/%3e%3c/linearGradient%3e%3clinearGradient%20id='mPlay'%20x1='52'%20y1='48'%20x2='76'%20y2='80'%20gradientUnits='userSpaceOnUse'%3e%3cstop%20offset='0'%20stop-color='%23FFFFFF'/%3e%3cstop%20offset='1'%20stop-color='%23D9C8FF'/%3e%3c/linearGradient%3e%3c/defs%3e%3c!--%20orbit%20--%3e%3cpath%20d='M12%2063C9%2034%2033%2010%2064%209C88%208%20108%2019%20118%2036'%20fill='none'%20stroke='url(%23mOrbit)'%20stroke-width='4.4'%20stroke-linecap='round'/%3e%3cpath%20d='M112%2094C95%20110%2067%20118%2042%20110'%20fill='none'%20stroke='url(%23mOrbit)'%20stroke-width='4.4'%20stroke-linecap='round'%20opacity='.58'/%3e%3c!--%20G%20/%20controller%20body%20--%3e%3cpath%20d='M91%2040A36%2036%200%201%200%20100%2064H84'%20fill='none'%20stroke='url(%23mMain)'%20stroke-width='17'%20stroke-linecap='round'%20stroke-linejoin='round'/%3e%3c!--%20play%20--%3e%3cpath%20d='M51%2048.5L51%2079.5L75%2064Z'%20fill='url(%23mPlay)'/%3e%3c!--%20dpad%20+%20face%20buttons%20cut%20into%20the%20grip%20--%3e%3cg%20fill='none'%20stroke='%230A0A14'%20stroke-width='3.4'%20stroke-linecap='round'%3e%3cpath%20d='M33.5%2089.5H43.5M38.5%2084.5V94.5'/%3e%3c/g%3e%3cg%20fill='%230A0A14'%3e%3ccircle%20cx='87'%20cy='86.5'%20r='2.7'/%3e%3ccircle%20cx='94'%20cy='87.5'%20r='2.7'/%3e%3ccircle%20cx='89.5'%20cy='93.5'%20r='2.7'/%3e%3c/g%3e%3c/svg%3e" width="72" height="72" alt="">
+        <p class="eyebrow"><i aria-hidden="true"></i>Phone connected</p>
+        <h2 class="handoff-title" id="handoffTitle">LIGHTNING</h2>
+        <p class="handoff-stage" id="handoffStage">Starting the game on your TV</p>
+        <div class="handoff-bar" aria-hidden="true"><i></i></div>
+        <p class="handoff-note" id="handoffNote">Switching to the controller</p>
+        <button class="handoff-cancel" id="handoffCancel" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  </section><section id="controllerView">
+
+  <!-- ============================== PORTRAIT HINT ============================== -->
+  <div class="rotate-hint" id="rotate">
+    <img class="rotate-mark" src="../../assets/lightning-logo-CIju55fE.webp" width="72" height="72" alt="">
+    <span class="rotate-icon" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="48" rx="6"/><path d="M26 50h12"/><path d="M50 22a22 22 0 0 1 0 20" /></svg>
+    </span>
+    <h1>Turn your phone sideways</h1>
+    <p>LIGHTNING is driven in landscape.</p>
+  </div>
+
+  <div class="ctrl" id="ctrl" data-tilt="off" data-mode="tv">
+    <img class="bg" src="../../assets/controller-bg-0mAd6UAJ.webp" width="960" height="540" alt="" aria-hidden="true">
+    <span class="bg-tint" aria-hidden="true"></span>
+
+    <!-- ============================== TOP BAR ============================== -->
+    <header class="c-top">
+      <div class="c-brand">
+        <span class="wordmark c-word">GAMO<span>X</span></span>
+        <i class="c-div" aria-hidden="true"></i>
+        <span class="c-game">LIGHTNING</span>
+      </div>
+
+      <button class="recover-btn" id="recoverBtn" type="button" data-act="recover" aria-label="Recover car (R)">
+          <span class="recover-r" aria-hidden="true">R</span>
+          <span class="recover-label">Recover</span>
+        </button>
+      <button class="controls-pill" id="controlsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span>Controls</span>
+      </button>
+
+      <div class="c-right">
+        <button class="c-icon" id="fsBtn" type="button" aria-label="Enter fullscreen" aria-pressed="false">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5"/></svg>
+        </button>
+        <span class="c-conn" role="status" aria-live="off">
+          <i class="dot" id="dot" aria-hidden="true"></i>
+          <span id="statusText">Connecting…</span>
+          <b id="lat">— ms</b>
+        </span>
+      </div>
+    </header>
+
+    <!-- ============================== WHEEL + PEDALS ============================== -->
+    <main class="c-main">
+      <section class="steer" id="steer" aria-label="Steering wheel">
+        <div class="wheel-wrap">
+          <span class="wheel-glow" aria-hidden="true"></span>
+          <div class="wheel-rot" id="wheel">
+            <img src="../../assets/wheel-cbC_NkV0.svg" alt="" draggable="false">
+            <span class="wheel-g" aria-hidden="true">G</span>
+          </div>
+        </div>
+        <button class="tilt-chip" id="tiltChip" type="button" role="switch" aria-checked="false">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="18" rx="2.4"/><path d="M3.2 9.2a7 7 0 0 0 0 5.6M20.8 9.2a7 7 0 0 1 0 5.6"/></svg>
+          <span>Tilt steering</span>
+          <i class="switch" aria-hidden="true"><b></b></i>
+        </button>
+      </section>
+
+      <section class="pedals" aria-label="Pedals">
+        <button class="pedal pedal--brake" id="brake" type="button" data-pedal="brake" aria-label="Brake">
+          <span class="pedal-grip" aria-hidden="true"></span>
+          <span class="pedal-fill fill" aria-hidden="true"></span>
+          <span class="pedal-hatch" aria-hidden="true"></span>
+          <span class="pedal-body">
+            <svg class="pedal-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4v5.4M12 16.3v.2"/></svg>
+            <span class="pedal-name">Brake</span>
+            <span class="pedal-val pct"><b data-out>0</b>%</span>
+          </span>
+          <span class="pedal-glow" aria-hidden="true"></span>
+        </button>
+
+        <button class="pedal pedal--gas" id="throttle" type="button" data-pedal="gas" aria-label="Accelerate">
+          <span class="pedal-grip" aria-hidden="true"></span>
+          <span class="pedal-fill fill" aria-hidden="true"></span>
+          <span class="pedal-hatch" aria-hidden="true"></span>
+          <span class="pedal-body">
+            <svg class="pedal-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.4 6-6 6 6M6 18l6-6 6 6"/></svg>
+            <span class="pedal-name">Accelerate</span>
+            <span class="pedal-val pct"><b data-out>0</b>%</span>
+          </span>
+          <span class="pedal-glow" aria-hidden="true"></span>
+        </button>
+
+        <button class="handbrake" id="handbrake" data-hold="handbrake" type="button" aria-pressed="false" aria-label="Handbrake, hold">
+          <span class="hb-grip" aria-hidden="true"></span>
+          <span class="pedal-hatch" aria-hidden="true"></span>
+          <span class="hb-body">
+            <svg class="hb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M10 16.6V7.6h2.8a2.7 2.7 0 0 1 0 5.4H10"/></svg>
+            <span class="hb-name">Handbrake</span>
+            <span class="hb-sub" id="hbSub">Hold</span>
+          </span>
+          <span class="hb-glow" aria-hidden="true"></span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ============================== CONTROLS SHEET ============================== -->
+    <div class="sheet" id="panelWrap" aria-hidden="true">
+      <button class="sheet-scrim" id="backdrop" type="button" tabindex="-1" data-close aria-label="Close controls"></button>
+      <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+        <header class="sheet-head">
+          <div class="sheet-title">
+            <p class="eyebrow"><i aria-hidden="true"></i>LIGHTNING</p>
+            <h2 id="panelTitle">Controls</h2>
+          </div>
+          <button class="exit-btn" id="panelExit" type="button">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5H6.2A1.7 1.7 0 0 0 4.5 6.2v11.6a1.7 1.7 0 0 0 1.7 1.7H10M9.5 12H20m-4.2-4.2L20 12l-4.2 4.2"/></svg>
+            <span>Exit</span>
+          </button>
+        </header>
+
+        <div id="panelScroll" class="sheet-body panelScroll">
+          <section class="group" aria-labelledby="grpView">
+            <h3 id="grpView">View</h3>
+            <div class="chips">
+              <button class="chip" type="button" data-act="camera" data-close>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.6" width="12" height="10.8" rx="2.6"/><path d="m15 10.4 5.6-3v9.2l-5.6-3"/></svg>
+                <span>Camera</span>
+              </button>
+              <button class="chip" type="button" data-hold="lookBack">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12S6.2 6 12 6s9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                <span>Look</span>
+              </button>
+              <button class="chip" type="button" data-act="photo" data-close>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M8 6.5 9.4 4h5.2L16 6.5"/><circle cx="12" cy="13" r="3.2"/></svg>
+                <span>Photo</span>
+              </button>
+              <button class="chip is-on" type="button" data-act="hud" aria-pressed="true">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.6L12 13.2 3.5 8.6 12 4ZM4.5 12.4 12 16.5l7.5-4.1M4.5 16.1 12 20.2l7.5-4.1"/></svg>
+                <span>HUD</span>
+              </button>
+              <button class="chip is-on" type="button" data-act="sound" aria-pressed="true">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6h3.4L12 5.6v12.8l-4.6-4H4V9.6Z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
+                <span>Sound</span>
+              </button>
+              <button class="chip is-on" type="button" data-act="nextTrack" aria-pressed="true">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 17.6V6.2l9-1.8v11.2"/><circle cx="6.8" cy="17.8" r="2.6"/><circle cx="15.8" cy="15.8" r="2.6"/></svg>
+                <span>Music</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="group" aria-labelledby="grpDrive">
+            <h3 id="grpDrive">Drive</h3>
+            <div class="chips">
+              <button class="chip" type="button" data-act="pause" data-close>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13"/></svg>
+                <span>Pause</span>
+              </button>
+              <button class="chip" type="button" data-act="recover" data-close>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.2 4.6v4.2h4.2"/></svg>
+                <span>Recover</span>
+              </button>
+              <button class="chip" type="button" data-act="cruise" data-close aria-pressed="false">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.2" r="7.2"/><path d="m12 13.2 3.2-3.2M9.2 3.6h5.6"/></svg>
+                <span>Cruise</span>
+              </button>
+              <button class="chip" type="button" data-act="downshift"><span>Gear down</span></button><button class="chip" type="button" data-act="upshift"><span>Gear up</span></button><button class="chip" type="button" data-act="diagnostics" data-close><span>Diagnostics</span></button><button class="chip" type="button" data-hold="lookLeft"><span>Look left</span></button><button class="chip" type="button" data-hold="lookRight"><span>Look right</span></button>
+            </div>
+          </section>
+
+          <section class="group" aria-labelledby="grpMenu">
+            <h3 id="grpMenu">TV menu</h3>
+            <div class="menu-row">
+              <div class="menu-pad" role="group" aria-label="TV menu directional pad">
+                <button class="mini mini--up" type="button" data-act="menuUp" aria-label="Menu up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 14.5 5.5-5.5 5.5 5.5"/></svg></button>
+                <button class="mini mini--left" type="button" data-act="menuLeft" aria-label="Menu left"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+                <button class="mini mini--ok" type="button" data-act="confirm" aria-label="Menu OK">OK</button>
+                <button class="mini mini--right" type="button" data-act="menuRight" aria-label="Menu right"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
+                <button class="mini mini--down" type="button" data-act="menuDown" aria-label="Menu down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg></button>
+              </div>
+              <button class="chip chip--wide" type="button" data-act="back">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+                <span>Back</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <footer class="sheet-foot">
+          <button class="close-btn" id="panelClose" type="button">Back to driving</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ============================== EXIT CONFIRM ============================== -->
+    <div class="modal" id="exitModal" hidden>
+      <button class="modal-scrim" type="button" tabindex="-1" data-exit-close aria-label="Keep driving"></button>
+      <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle">
+        <span class="modal-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M10 4.5H6.2A1.7 1.7 0 0 0 4.5 6.2v11.6a1.7 1.7 0 0 0 1.7 1.7H10M9.5 12H20m-4.2-4.2L20 12l-4.2 4.2"/></svg>
+        </span>
+        <p class="eyebrow"><i aria-hidden="true"></i>Exit game</p>
+        <h2 id="exitTitle">Stop driving?</h2>
+        <p class="modal-lead">The game closes on your TV and your phone goes back to the remote.</p>
+        <div class="modal-actions">
+          <button class="btn-primary" id="keepBtn" type="button">Keep driving</button>
+          <button class="btn-danger" id="confirmExitBtn" data-act="exitGame" data-close type="button">Exit to remote</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </section><div id="joinBox"><div class="joinCard"><img src="../../assets/lightning-logo-CIju55fE.webp" alt="GAMOX" draggable="false"><b>Enter the TV pairing code</b><p>Or scan the QR code on the TV with your camera.</p><input id="codeInput" maxlength="4" autocomplete="off" placeholder="ABCD"><button id="codeJoin">Connect to TV</button><p id="joinErr"></p></div></div>
+<div id="hostLoading" hidden><div class="loadCard"><img src="../../assets/lightning-logo-CIju55fE.webp" alt="GAMOX"><div class="loadRing"></div><h2>LIGHTNING</h2><p id="hostMsg">Connecting to your TV…</p><div class="loadStages" id="hostStages"><span data-s="0"><i></i>Connecting phone</span><span data-s="1"><i></i>Loading game on phone</span><span data-s="2"><i></i>Starting video</span><span data-s="3"><i></i>Ready</span></div><div class="loadBarWrap2"><div id="hostBar"></div></div><p class="loadHint">Keep this page open · game shows on your TV</p></div></div>
+<div id="toast"></div><script src="../../assets/vendor/peerjs.min.js"></script></body></html>

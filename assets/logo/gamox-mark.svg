@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="GAMOX mark">
+  <defs>
+    <linearGradient id="mMain" x1="8" y1="18" x2="118" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#CD6BFF"/><stop offset=".42" stop-color="#AC31FD"/><stop offset=".68" stop-color="#AD1CFB"/><stop offset="1" stop-color="#21AFFB"/>
+    </linearGradient>
+    <linearGradient id="mOrbit" x1="6" y1="94" x2="122" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#21AFFB"/><stop offset=".48" stop-color="#AC31FD"/><stop offset="1" stop-color="#E9DFFF"/>
+    </linearGradient>
+    <linearGradient id="mPlay" x1="52" y1="48" x2="76" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9C8FF"/>
+    </linearGradient>
+  </defs>
+  <!-- orbit -->
+  <path d="M12 63C9 34 33 10 64 9C88 8 108 19 118 36" fill="none" stroke="url(#mOrbit)" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M112 94C95 110 67 118 42 110" fill="none" stroke="url(#mOrbit)" stroke-width="4.4" stroke-linecap="round" opacity=".58"/>
+  <!-- G / controller body -->
+  <path d="M91 40A36 36 0 1 0 100 64H84" fill="none" stroke="url(#mMain)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- play -->
+  <path d="M51 48.5L51 79.5L75 64Z" fill="url(#mPlay)"/>
+  <!-- dpad + face buttons cut into the grip -->
+  <g fill="none" stroke="#0A0A14" stroke-width="3.4" stroke-linecap="round">
+    <path d="M33.5 89.5H43.5M38.5 84.5V94.5"/>
+  </g>
+  <g fill="#0A0A14">
+    <circle cx="87" cy="86.5" r="2.7"/><circle cx="94" cy="87.5" r="2.7"/><circle cx="89.5" cy="93.5" r="2.7"/>
+  </g>
+</svg>

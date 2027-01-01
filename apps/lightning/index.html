@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIGHTNING — Own the Mountain Road</title>
+<meta name="description" content="LIGHTNING is a free browser racing game. Press Play and drive instantly — the phone steering wheel is a free option.">
+<meta name="theme-color" content="#050505">
+<meta property="og:title" content="LIGHTNING — Own the Mountain Road">
+<meta property="og:description" content="24 km of mountain coast. Four cars. Press Play and drive — free phone steering wheel included.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="../../assets/cover-lightning-BHzKYrm4.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/lightning-favicon-32-DkFpurD8.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/lightning-favicon-180-DBZTuA8Z.png">
+<link rel="preload" as="image" href="../../assets/hero-lightning-1920-BrCDRlLY.webp" imagesrcset="../../assets/cover-lightning-BHzKYrm4.webp 1280w, ../../assets/hero-lightning-1920-BrCDRlLY.webp 1920w" imagesizes="100vw">
+<script src="../../assets/vendor/qrcode.js"></script>
+<script src="../../assets/vendor/peerjs.min.js"></script>
+  <script type="module" crossorigin src="../../assets/lightning-0TpKIg-7.js"></script>
+  <link rel="modulepreload" crossorigin href="../../assets/relay-B0Lb7Zgc.js">
+  <link rel="stylesheet" crossorigin href="../../assets/relay-DKr0ucMT.css">
+  <link rel="stylesheet" crossorigin href="../../assets/lightning-Ch5VJAzP.css">
+  <link rel="stylesheet" crossorigin href="../../assets/design-tokens-pH8BKLNx.css">
+</head>
+<body class="console-page">
+<a class="skip-link" href="#playBtn">Skip to Play</a>
+<div class="hero-bg" aria-hidden="true"><img src="../../assets/hero-lightning-1920-BrCDRlLY.webp" srcset="../../assets/cover-lightning-BHzKYrm4.webp 1280w, ../../assets/hero-lightning-1920-BrCDRlLY.webp 1920w" sizes="100vw" alt="" decoding="async" fetchpriority="high"></div>
+<div class="hero-shade" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-badge"><img class="brand-emblem" src="../../assets/lightning-logo-CIju55fE.webp" width="40" height="40" alt=""></span>
+    <span class="brand-word">LIGHTNING</span>
+  </div>
+  <nav class="topnav" aria-label="Main">
+    <button class="nav-btn" id="gamoxBack" type="button">← GAMOX</button>
+    <button class="nav-btn" data-open="carsPanel" type="button">Cars</button>
+    <button class="nav-btn" data-open="howPanel" type="button">How to play</button>
+    <button class="nav-btn" data-open="settingsPanel" type="button">Settings</button>
+    <button class="nav-btn" data-open="creditsPanel" type="button">Credits</button>
+  </nav>
+  <button class="phone-pill" id="phoneState" data-connected="false" type="button" aria-label="Phone wheel — connect your phone">
+    <i class="dot" aria-hidden="true"></i>
+    <span><b id="phoneTitle">Phone wheel</b><small id="phoneSub">Free · scan to connect</small></span>
+  </button>
+</header>
+
+<main class="stage">
+  <section class="hero" aria-labelledby="heroTitle">
+    <p class="eyebrow"><i aria-hidden="true"></i>Free browser racing · no download</p>
+    <h1 class="hero-title" id="heroTitle">LIGHTNING</h1>
+    <p class="hero-tag">Own the road.</p>
+    <p class="hero-facts">
+      <span><b>24</b> km Passo Volta</span><i aria-hidden="true"></i>
+      <span><b>4</b> cars</span><i aria-hidden="true"></i>
+      <span>Instant play</span>
+    </p>
+
+    <div class="modes" role="radiogroup" aria-label="Game mode">
+      <button class="mode is-on" type="button" role="radio" aria-checked="true" data-mode="drive">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c2-5 5-7 9-7s7 2 9 7M6.5 17h11"/><path d="M12 10V6.5M9 6.5h6"/></svg>
+        <span>Free drive</span>
+      </button>
+      <button class="mode" type="button" role="radio" aria-checked="false" data-mode="race">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h14v10H5"/><path d="M5 4h3.5v3.2H5zM9.8 4h3.5v3.2H9.8zM14.6 4H18v3.2h-3.4zM7.4 8.6h3.5v3.2H7.4zM12.2 8.6h3.5v3.2h-3.5z"/></svg>
+        <span>Grand Prix</span>
+      </button>
+      <button class="mode" type="button" role="radio" aria-checked="false" data-mode="trial">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5M12 2.5V6"/></svg>
+        <span>Time trial</span>
+      </button>
+    </div>
+
+    <div class="hero-actions">
+      <button class="play-btn" id="playBtn" type="button">
+        <span class="play-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.4 5.2v13.6L19.6 12z"/></svg></span>
+        <span class="play-txt"><b>Play now</b><small id="playMode">Free drive</small></span>
+      </button>
+      <button class="ghost-btn phone-cta" id="phoneBtn" type="button">
+        <span class="ghost-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2.4v2.4H14zM17.6 14H20v2.4h-2.4zM14 17.6h2.4V20H14zM17.6 19.4h.4v.6h-.4z"/></svg></span>
+        <span class="ghost-txt"><b>Free phone wheel</b><small>Scan — steering wheel in seconds</small></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="dock" aria-label="Choose your car">
+    <div class="dock-head">
+      <p class="dock-label"><i aria-hidden="true"></i>Your car</p>
+      <span class="dock-hint" id="carHint">TEMPEST R · 790 hp</span>
+    </div>
+    <div class="car-rail" id="carRail" role="radiogroup" aria-label="Cars"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span id="versionStamp">LIGHTNING 2026-12-28.7 · GAMOX 2026-12-28.20</span>
+  <span class="footer-credit">Built on open-source software — see Credits</span>
+</footer>
+
+<!-- Pairing -->
+<div class="overlay" id="pairOverlay" role="dialog" aria-modal="true" aria-labelledby="pairTitle">
+  <div class="pair-card">
+    <div class="pair-copy">
+      <p class="eyebrow"><i aria-hidden="true"></i>Free controller</p>
+      <h2 id="pairTitle">Connect your phone</h2>
+      <p class="pair-sub" id="pairSub">Scan the QR with your camera. Your phone becomes the steering wheel — nothing to install.</p>
+      <ol class="pair-steps">
+        <li><b>1</b>Scan the QR</li>
+        <li><b>2</b>Turn your phone sideways</li>
+        <li><b>3</b>Drag the wheel and drive</li>
+      </ol>
+      <p class="pair-status" id="pairStatus" role="status">Creating room…</p>
+      <div class="pair-actions">
+        <button class="ghost-btn" id="downloadRetry" type="button" hidden>Retry download</button>
+        <button class="ghost-btn" id="pairCancel" type="button">Cancel</button>
+      </div>
+    </div>
+    <div class="pair-qr">
+      <div class="qr-wrap"><div id="qr" aria-label="QR code to connect your phone controller"></div></div>
+      <button class="pair-keyboard" id="keyboardBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg>
+        <span>Play with keyboard</span>
+      </button>
+    </div>
+    <button class="close-btn pair-close" id="pairClose" type="button" aria-label="Close">✕</button>
+  </div>
+</div>
+
+<!-- Game -->
+<div class="overlay game-overlay" id="gameOverlay">
+  <iframe id="gameFrame" title="LIGHTNING game" allow="fullscreen; autoplay; gamepad"></iframe>
+  <div class="game-loading" id="gameLoading">
+    <div class="gl-top">
+      <span class="gl-brand"><img src="../../assets/lightning-logo-CIju55fE.webp" width="30" height="30" alt=""><b>LIGHTNING</b></span>
+      <span class="gl-route">Passo Volta · 24 km</span>
+    </div>
+    <div class="gl-main">
+      <p class="gl-kicker" id="loadKicker">Loading</p>
+      <div class="gl-pct"><span id="loadPct">0</span><i>%</i></div>
+      <div class="load-bar-wrap"><div class="load-bar" id="loadBar"></div></div>
+      <p class="gl-msg" id="gameLoadMsg" role="status">Starting…</p>
+      <div class="gl-after">
+        <p class="load-meta"><span id="loadElapsed">0s</span></p>
+        <button class="ghost-btn gl-retry" id="loadRetry" type="button" hidden>Retry download</button>
+        <button class="ghost-btn gl-cancel" id="loadCancel" type="button">Back</button>
+      </div>
+    </div>
+    <div class="gl-foot">
+      <div class="gl-keys" aria-label="Controls">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span>
+        <span><kbd>Space</kbd> Handbrake</span>
+        <span><kbd>C</kbd> Camera</span>
+        <span><kbd>Esc</kbd> Menu</span>
+      </div>
+      <p class="gl-tip" id="loadTip"></p>
+    </div>
+  </div>
+  <button class="game-exit" id="gameExitBtn" type="button" hidden>← Exit to lobby</button>
+  <div class="disconnect-banner" id="disconnectBanner" role="alert">Phone disconnected — keyboard still works. Reconnect your phone to steer again.</div>
+  <div class="touch-controls" id="touchControls" aria-label="Touch driving controls">
+    <div class="touch-left">
+      <button type="button" data-touch="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg></button>
+      <button type="button" data-touch="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
+    </div>
+    <div class="touch-right">
+      <button type="button" data-touch="handbrake" aria-label="Handbrake">HB</button>
+      <button type="button" data-touch="brake" aria-label="Brake">Brake</button>
+      <button type="button" data-touch="throttle" aria-label="Accelerate">Gas</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cars -->
+<div class="overlay panel-overlay" id="carsPanel" role="dialog" aria-modal="true" aria-labelledby="carsTitle">
+  <div class="panel-card wide">
+    <header class="panel-head">
+      <div><p class="eyebrow"><i aria-hidden="true"></i>Garage</p><h2 id="carsTitle">Choose your car</h2></div>
+      <button class="close-btn" data-close type="button" aria-label="Close">✕</button>
+    </header>
+    <div class="car-grid" id="carGrid"></div>
+  </div>
+</div>
+
+<!-- How to play -->
+<div class="overlay panel-overlay" id="howPanel" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+  <div class="panel-card">
+    <header class="panel-head">
+      <div><p class="eyebrow"><i aria-hidden="true"></i>How to play</p><h2 id="howTitle">Drive in three moves</h2></div>
+      <button class="close-btn" data-close type="button" aria-label="Close">✕</button>
+    </header>
+    <div class="how-grid">
+      <article class="how-card">
+        <span class="how-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17c2-5 5-7 9-7s7 2 9 7M6.5 17h11"/><path d="M12 10V6.5M9 6.5h6"/></svg></span>
+        <h3>Press Play</h3>
+        <p class="how-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows drive. <kbd>Space</kbd> handbrake.</p>
+      </article>
+      <article class="how-card">
+        <span class="how-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span>
+        <h3>Steer by phone</h3>
+        <p>Tap <b>Free phone wheel</b>, scan the QR and drag the wheel. <b>Free</b> — no app.</p>
+      </article>
+      <article class="how-card">
+        <span class="how-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4h14v10H5"/><path d="M5 4h3.5v3.2H5zM9.8 4h3.5v3.2H9.8zM14.6 4H18v3.2h-3.4z"/></svg></span>
+        <h3>Race the coast</h3>
+        <p><kbd>Esc</kbd> opens the menu: Volta Grand Prix, Passo Nord Climb, photo mode.</p>
+      </article>
+    </div>
+    <p class="panel-note"><kbd>C</kbd> camera · <kbd>R</kbd> repair · <kbd>Esc</kbd> pause</p>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="overlay panel-overlay" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="panel-card">
+    <header class="panel-head">
+      <div><p class="eyebrow"><i aria-hidden="true"></i>Settings</p><h2 id="settingsTitle">Tune your drive</h2></div>
+      <button class="close-btn" data-close type="button" aria-label="Close">✕</button>
+    </header>
+    <div class="setting-row"><span>Graphics quality</span>
+      <div class="seg" id="setQuality" role="radiogroup" aria-label="Graphics quality">
+        <button type="button" data-value="auto">Auto</button><button type="button" data-value="high">High</button><button type="button" data-value="medium">Medium</button><button type="button" data-value="low">Low</button>
+      </div></div>
+    <div class="setting-row"><span>Traffic density</span>
+      <div class="seg" id="setTraffic" role="radiogroup" aria-label="Traffic density">
+        <button type="button" data-value="off">Off</button><button type="button" data-value="low">Low</button><button type="button" data-value="medium">Medium</button><button type="button" data-value="high">High</button>
+      </div></div>
+    <div class="setting-row"><span>Sound</span>
+      <div class="seg" id="setSound" role="radiogroup" aria-label="Sound">
+        <button type="button" data-value="on">On</button><button type="button" data-value="off">Off</button>
+      </div></div>
+    <div class="setting-row"><span>Steering sensitivity</span>
+      <div class="seg" id="setSteer" role="radiogroup" aria-label="Steering sensitivity">
+        <button type="button" data-value="0.8">Calm</button><button type="button" data-value="1">Normal</button><button type="button" data-value="1.25">Sharp</button>
+      </div></div>
+    <p class="panel-note">Applies on your next drive · Phone <b id="settingsConnText">Not connected</b> · v<b id="setVersion">—</b></p>
+  </div>
+</div>
+
+<!-- Credits -->
+<div class="overlay panel-overlay" id="creditsPanel" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+  <div class="panel-card">
+    <header class="panel-head">
+      <div><p class="eyebrow"><i aria-hidden="true"></i>Credits</p><h2 id="creditsTitle">Credits &amp; licences</h2></div>
+      <button class="close-btn" data-close type="button" aria-label="Close">✕</button>
+    </header>
+    <div class="credits-body">
+      <p><b>LIGHTNING</b> — console + phone controller in GAMOX by Kabir Ragipani.</p>
+      <p>Driving game: <b>Strada — Passo Sera</b> by Leonxlnx and Strada contributors, MIT licence. Licence and notices are preserved in the project (<code>games/lightning/LICENSE</code>, <code>NOTICE.md</code>).</p>
+      <p>Three.js (MIT) · QR Code Generator by Kazuhiko Arase (MIT) · PeerJS (MIT) · Fonts: Archivo + Anton (SIL OFL 1.1).</p>
+      <p>Homepage art, loading plates and music are original assets created for this project.</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+</body>
+</html>

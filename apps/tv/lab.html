@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAMOX Lab | TV Decode Test (Safe)</title>
+<link rel="icon" href="../../assets/favicon-DqFMvSsU.svg">
+<style>body{color:#fff;background:#0a0a14;margin:0;padding:24px;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif}h1{font-size:34px}h1 span{color:#21affb}p{color:#c9d2f2;max-width:900px;font-size:19px;line-height:1.5}.warn{color:#ffd7df;background:#3a1020;border:2px solid #ff5a7a;border-radius:14px;padding:14px 18px;font-weight:700}button{color:#fff;cursor:pointer;background:linear-gradient(90deg,#ac31fd,#21affb);border:0;border-radius:14px;margin:8px 8px 8px 0;padding:16px 22px;font-size:19px;font-weight:800}button:disabled{opacity:.4}#stop{background:#d92645}video{aspect-ratio:16/9;background:#000;border-radius:16px;width:min(854px,94vw);margin:16px 0;display:block}table{border-collapse:collapse;font-size:18px}td,th{text-align:left;border:1px solid #333a66;padding:9px 14px}#status{color:#2ee6a0;min-height:30px;font-size:21px;font-weight:700}textarea{color:#fff;background:#12122a;border-radius:12px;width:min(900px,94vw);height:110px;font-size:15px}</style></head>
+<body><h1>GAMOX <span>Lab</span> — TV Decode Test (Safe)</h1>
+<p class="warn">⚠️ SAFE MODE: No auto-run. Run ONE test at a time only. Close all other TV tabs/apps first. Each test is only 8 seconds. Press STOP anytime. If TV feels slow, stop and do not run more tests.</p>
+<p>Already recorded on Kabir's Bravia (2026-12-26): <b>360p smooth ✓ · 480p smooth ✓</b> · next test okay-ish · browser shut down around 5th/6th test in old run-all mode — that mode is removed.</p>
+<div id="btns">
+<button data-t="640,360,h264">360p H264</button><button data-t="640,360,vp8">360p VP8</button>
+<button data-t="854,480,h264">480p H264</button><button data-t="854,480,vp8">480p VP8</button>
+<button data-t="1280,720,h264">720p H264</button><button data-t="1280,720,vp8">720p VP8</button>
+<button id="stop" disabled>■ STOP</button></div>
+<div id="status">Ready. Pick ONE test.</div>
+<video id="v" autoplay playsinline muted></video>
+<table><thead><tr><th>Test</th><th>Decoded FPS</th><th>Dropped</th><th>Decode ms/frame</th><th>Verdict</th></tr></thead><tbody id="rows"></tbody></table>
+<p>Result to copy:</p><textarea id="out" readonly></textarea>
+<script>
+const $=id=>document.getElementById(id),results=[];
+let running=false,stopFlag=false,cleanup=null,cooldownUntil=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setBtns(on){document.querySelectorAll('#btns button[data-t]').forEach(b=>b.disabled=!on);$('stop').disabled=on;}
+function memGuard(){
+  const m=performance.memory;
+  if(m&&m.usedJSHeapSize>m.jsHeapSizeLimit*0.75)throw new Error('Memory guard: heap high, test stopped for TV safety');
+}
+async function one(w,h,codec){
+  if(running)return;
+  if(Date.now()<cooldownUntil){$('status').textContent='Cooldown — wait a few seconds between tests.';return;}
+  running=true;stopFlag=false;setBtns(false);
+  let cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d');let raf=0,t0=performance.now();
+  const draw=now=>{if(stopFlag)return;raf=requestAnimationFrame(draw);const t=(now-t0)/1000;
+    ctx.fillStyle='hsl('+((t*40)%360)+',70%,22%)';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#fff';for(let i=0;i<8;i++){ctx.beginPath();ctx.arc((i*97+t*140)%(w+60)-30,(i*61)%h,8,0,7);ctx.fill();}
+    ctx.font='bold '+(h/9)+'px system-ui';ctx.fillText(w+'x'+h+' '+t.toFixed(1)+'s',24,h/6);};
+  raf=requestAnimationFrame(draw);
+  const stream=cv.captureStream(30);
+  const pc1=new RTCPeerConnection(),pc2=new RTCPeerConnection();
+  cleanup=()=>{stopFlag=true;cancelAnimationFrame(raf);
+    try{stream.getTracks().forEach(t=>t.stop());}catch(e){}
+    try{pc1.close();}catch(e){}try{pc2.close();}catch(e){}
+    const v=$('v');try{v.pause();v.srcObject=null;v.removeAttribute('src');v.load();}catch(e){}
+    cv.width=0;cv.height=0;cv=null;};
+  try{
+    memGuard();
+    pc1.onicecandidate=e=>e.candidate&&pc2.addIceCandidate(e.candidate).catch(()=>{});
+    pc2.onicecandidate=e=>e.candidate&&pc1.addIceCandidate(e.candidate).catch(()=>{});
+    const tr=pc1.addTransceiver(stream.getVideoTracks()[0],{streams:[stream]});
+    try{const caps=RTCRtpSender.getCapabilities('video');
+      const want=caps.codecs.filter(c=>c.mimeType.toLowerCase().includes(codec));
+      const rest=caps.codecs.filter(c=>!c.mimeType.toLowerCase().includes(codec));
+      if(want.length&&tr.setCodecPreferences)tr.setCodecPreferences([...want,...rest]);}catch(e){}
+    pc2.ontrack=e=>{$('v').srcObject=e.streams[0];$('v').play().catch(()=>{});};
+    await pc1.setLocalDescription(await pc1.createOffer());
+    await pc2.setRemoteDescription(pc1.localDescription);
+    await pc2.setLocalDescription(await pc2.createAnswer());
+    await pc1.setRemoteDescription(pc2.localDescription);
+    try{const s=pc1.getSenders()[0],p=s.getParameters();
+      p.encodings=[{maxBitrate:h<=360?1000000:h<=480?2000000:3500000,maxFramerate:30}];
+      p.degradationPreference='maintain-framerate';await s.setParameters(p);}catch(e){}
+    $('status').textContent='Testing '+h+'p '+codec.toUpperCase()+' — 8 seconds only…';
+    await sleep(2000);if(stopFlag)throw new Error('stopped');
+    memGuard();
+    const q0=$('v').getVideoPlaybackQuality?.()||{totalVideoFrames:0,droppedVideoFrames:0};
+    let dec0=0,dt0=0;(await pc2.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='video'){dec0=r.framesDecoded||0;dt0=r.totalDecodeTime||0;}});
+    const m0=performance.now();await sleep(6000);if(stopFlag)throw new Error('stopped');
+    const q1=$('v').getVideoPlaybackQuality?.()||{totalVideoFrames:0,droppedVideoFrames:0};
+    let dec1=0,dt1=0,used='?';(await pc2.getStats()).forEach(r=>{
+      if(r.type==='inbound-rtp'&&r.kind==='video'){dec1=r.framesDecoded||0;dt1=r.totalDecodeTime||0;}
+      if(r.type==='codec'&&/video/i.test(r.mimeType||''))used=r.mimeType;});
+    const secs=(performance.now()-m0)/1000;
+    const frames=Math.max(0,(q1.totalVideoFrames||0)-(q0.totalVideoFrames||0));
+    const dropped=Math.max(0,(q1.droppedVideoFrames||0)-(q0.droppedVideoFrames||0));
+    const fps=frames/secs,dF=Math.max(0,dec1-dec0),msPer=dF?((dt1-dt0)/dF*1000):0;
+    const verdict=fps>=27&&dropped<frames*0.02?'SMOOTH ✓':fps>=20?'OK-ish':'TOO HEAVY ✗';
+    const row={test:h+'p '+codec.toUpperCase()+' ('+used+')',fps:+fps.toFixed(1),dropped,msPer:+msPer.toFixed(1),verdict};
+    results.push(row);
+    $('rows').innerHTML+='<tr><td>'+row.test+'</td><td>'+row.fps+'</td><td>'+dropped+'</td><td>'+row.msPer+'</td><td>'+verdict+'</td></tr>';
+    $('status').textContent='Done ✓ Cleaned up. Wait 5s before any next test.';
+  }catch(e){$('status').textContent='Stopped: '+e.message+' — cleaned up.';}
+  finally{
+    if(cleanup)cleanup();cleanup=null;running=false;cooldownUntil=Date.now()+5000;
+    $('out').value='GAMOX LAB TV DECODE (safe, one at a time)\n'+navigator.userAgent+'\nRecorded earlier: 360p smooth, 480p smooth\n'+results.map(r=>r.test+': '+r.fps+' fps, dropped '+r.dropped+', decode '+r.msPer+' ms/frame — '+r.verdict).join('\n');
+    setTimeout(()=>setBtns(true),5000);
+  }
+}
+document.querySelectorAll('#btns button[data-t]').forEach(b=>b.onclick=()=>{
+  const[w,h,c]=b.dataset.t.split(',');one(+w,Math.min(+h,720),c);});
+$('stop').onclick=()=>{stopFlag=true;if(cleanup)cleanup();$('status').textContent='STOP pressed — cleaning up…';};
+addEventListener('pagehide',()=>{if(cleanup)cleanup();});
+</script></body></html>

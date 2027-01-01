@@ -1,0 +1,387 @@
+{
+ "game": "lightning",
+ "version": "e94bdcc8d695",
+ "totalBytes": 66171969,
+ "files": [
+  {
+   "url": "games/lightning/assets/index-CobbB2bV.js",
+   "bytes": 1873665,
+   "sha256": "b0ab5b34e1907553cba0fb95abc1ccff5b5a776bcd1425fde5c8b3b71f7023e7"
+  },
+  {
+   "url": "games/lightning/assets/index-K8qx86WQ.css",
+   "bytes": 51079,
+   "sha256": "c2fe1467d6beae280c6ecbc47f47e4dcda7ce8752c3525db7bf379fbf8208960"
+  },
+  {
+   "url": "games/lightning/assets/lightning-ui.css",
+   "bytes": 13744,
+   "sha256": "900c3bdc6df44ea1986aa191a8a357339a4bff73bba695f9dadf31059ce60cb3"
+  },
+  {
+   "url": "games/lightning/index.html",
+   "bytes": 2034,
+   "sha256": "1d8a5f8eb223d0ddb0e64987076a6fbef9e0c0770aa49a3515db216026688b31"
+  },
+  {
+   "url": "games/lightning/LICENSE",
+   "bytes": 1089,
+   "sha256": "972f1ab4a42db6a565e2f9f396e4e128b5e8dee125024d5ab219ccaefb838d17"
+  },
+  {
+   "url": "games/lightning/models/0-lite.car",
+   "bytes": 189356,
+   "sha256": "0e22ccb83d7575e876523eb8c217b7c654d2560549bc1ae15866ff322a628502"
+  },
+  {
+   "url": "games/lightning/models/0.car",
+   "bytes": 3003696,
+   "sha256": "f0d60eac995719bc28584aff54984429df3288c0ab5f023fd3f633cbf4f0c60c"
+  },
+  {
+   "url": "games/lightning/models/1-lite.car",
+   "bytes": 203664,
+   "sha256": "a32fb8c3435d1a6565880e9028bb8fdd66a98907ed821c4995fc9e7d6f18e6fd"
+  },
+  {
+   "url": "games/lightning/models/1.car",
+   "bytes": 3294660,
+   "sha256": "243e975ffb9ee0f10749ca42085132894de331feb9fb4caee290e14e7860dbe6"
+  },
+  {
+   "url": "games/lightning/models/2-lite.car",
+   "bytes": 225916,
+   "sha256": "951cbe16b2bff8feef50f994480d72e886cde4144d58c499ace2e0b65d0df71b"
+  },
+  {
+   "url": "games/lightning/models/2.car",
+   "bytes": 2979392,
+   "sha256": "3fcabcf2ecaf0de3583cc76ecd49c25e68ade8246c626f7c15d675d4c349d31d"
+  },
+  {
+   "url": "games/lightning/models/3-lite.car",
+   "bytes": 362276,
+   "sha256": "823774bd97678da19ff549d71154b9bd1c88d6ed7703d6211111c098e83d6c6a"
+  },
+  {
+   "url": "games/lightning/models/3.car",
+   "bytes": 3003696,
+   "sha256": "f0d60eac995719bc28584aff54984429df3288c0ab5f023fd3f633cbf4f0c60c"
+  },
+  {
+   "url": "games/lightning/models/4-lite.car",
+   "bytes": 382508,
+   "sha256": "8a4b19fb6af19162d6326898f7cc5fd92ab9d2bc606adefaf384d38dd390611c"
+  },
+  {
+   "url": "games/lightning/models/5-lite.car",
+   "bytes": 351748,
+   "sha256": "f796e77d8ab93462e800eaa3cf7ef9cfefdcf4b09f315f25ccc1c438c4b0ea37"
+  },
+  {
+   "url": "games/lightning/models/ali.bin",
+   "bytes": 49532,
+   "sha256": "e5897c7a767ec7a94d08ccdd0cc01107301fc179262247a065d87865ea3a6a7a"
+  },
+  {
+   "url": "games/lightning/models/argine.bin",
+   "bytes": 31648,
+   "sha256": "7c134a7a4ed670899ffac6995b883845d238a4da7f6d6685a68080b43b54b0c0"
+  },
+  {
+   "url": "games/lightning/models/bridges.bin",
+   "bytes": 1508268,
+   "sha256": "6b7afab5a8f1b70f9817879d70cbce5a8ee59f4c2eab48c02c08c17817c36aad"
+  },
+  {
+   "url": "games/lightning/models/cascata.bin",
+   "bytes": 703680,
+   "sha256": "ab3489054f028d7bd32eb8d8ca6d8fee12f7c4937c8533465401dcc3e10f1cfc"
+  },
+  {
+   "url": "games/lightning/models/cockpit.bin",
+   "bytes": 3598816,
+   "sha256": "07c2455fe9e3dd1af1156ab3a19fc7ff1cd9e3c47e744dbff2ba0fdcfbca0b08"
+  },
+  {
+   "url": "games/lightning/models/contact.bin",
+   "bytes": 49152,
+   "sha256": "7e36b2cf47ce385285cc26a71bc06e7a3fce71639cb090a953d20ee48abc9316"
+  },
+  {
+   "url": "games/lightning/models/crinale.bin",
+   "bytes": 130512,
+   "sha256": "57fbb89fa74d8910a37d6bb15eeca5bb05079fbaf0894970ee62cf1e8b3580f6"
+  },
+  {
+   "url": "games/lightning/models/cronometro.bin",
+   "bytes": 116023,
+   "sha256": "632518e57bfb6363a427d83c5c802edf30cc11d16e3bfbf1b0947b3c106affaa"
+  },
+  {
+   "url": "games/lightning/models/falesia.bin",
+   "bytes": 420928,
+   "sha256": "08a0149948952534cdfefb19ef5cf48b310655f4ba874c85ee04a0db289d1737"
+  },
+  {
+   "url": "games/lightning/models/forte.bin",
+   "bytes": 367277,
+   "sha256": "a03c158d933b7a54c3e1fb568c838916ce602a4de13d02b79634eef9da877081"
+  },
+  {
+   "url": "games/lightning/models/funivia.bin",
+   "bytes": 196351,
+   "sha256": "8c027be8904320dfa2ce88dd30b284aac426a9bd548c70e5ea07838dccac0870"
+  },
+  {
+   "url": "games/lightning/models/ivy.bin",
+   "bytes": 185363,
+   "sha256": "a72b92f15f6cf53250804b067cb6e954ef2ea7130287dcccb7fb746258f93ec0"
+  },
+  {
+   "url": "games/lightning/models/lago.bin",
+   "bytes": 2410308,
+   "sha256": "b3aeb75fa0022e7b7920078202895ac942f3f3eb4ed4d1f5eb4a8ff406bc9637"
+  },
+  {
+   "url": "games/lightning/models/lampglass.bin",
+   "bytes": 235592,
+   "sha256": "0b5cc8e99bf57f9dcc25649d16268dd44a7358b3b757940f51b4e4026276ce8e"
+  },
+  {
+   "url": "games/lightning/models/osservatorio.bin",
+   "bytes": 423648,
+   "sha256": "ca825b2605e01d744e85c7620e6079eab4426217aed4defcec74b542c3cf72cc"
+  },
+  {
+   "url": "games/lightning/models/pace.bin",
+   "bytes": 162992,
+   "sha256": "d4095634c8263efbf1755ade9b968906eef926bfd14b0f7513251ac347783803"
+  },
+  {
+   "url": "games/lightning/models/pass.bin",
+   "bytes": 1466536,
+   "sha256": "b59ea3ebf5168fcd7bd06a53ded6a20af1bd4da9e50200f8ad9735d1874d0d56"
+  },
+  {
+   "url": "games/lightning/models/pietra.bin",
+   "bytes": 91560,
+   "sha256": "dacc2cf489d63d5000bba334e5a943e29d101ad34d0609301e0b35183aac85f4"
+  },
+  {
+   "url": "games/lightning/models/porto.bin",
+   "bytes": 536538,
+   "sha256": "0bfe598bed4086c6c5c82a55b0bd52b57feb9f791ac04b6d358a05c246c92741"
+  },
+  {
+   "url": "games/lightning/models/promontorio.bin",
+   "bytes": 711917,
+   "sha256": "75cb566428c050da4b1c9c39c9580787ffc440330a7288ab2a826a5468f70d0e"
+  },
+  {
+   "url": "games/lightning/models/rami.bin",
+   "bytes": 11676,
+   "sha256": "36bf90da06e47b7fe5f6258e8540c1c3a98b2d805e4a7698e4a084a2e49f8c7a"
+  },
+  {
+   "url": "games/lightning/models/riva.bin",
+   "bytes": 1289248,
+   "sha256": "a55d8cb4113493551e48ced1f7cfe76c5875d8cc21d4e0458073c457e53e304d"
+  },
+  {
+   "url": "games/lightning/models/sottobosco.bin",
+   "bytes": 33048,
+   "sha256": "3ff65c8b4696354686acd59be8fa9e32cce864ce53d5f80684ed0e7ad6d8bdef"
+  },
+  {
+   "url": "games/lightning/models/stella.bin",
+   "bytes": 1967308,
+   "sha256": "2c49b4a555e59279a6086722af068e496a4789617c7927a7af6d9c9c35c25f64"
+  },
+  {
+   "url": "games/lightning/models/tunnels.bin",
+   "bytes": 1940647,
+   "sha256": "d5e9663ba637e50eec0920a2083bc7a8f72b733c082cca73fe15f971300b303f"
+  },
+  {
+   "url": "games/lightning/models/villages.bin",
+   "bytes": 3539752,
+   "sha256": "d46d738caac60fa6aab72e34e0899029ce012bd4fdf4133354dffb6ef2158e3e"
+  },
+  {
+   "url": "games/lightning/NOTICE.md",
+   "bytes": 1012,
+   "sha256": "790658c67b754963c3bbca303d646293b3a0c8f85e870f2381adafb148ecdb28"
+  },
+  {
+   "url": "games/lightning/plates/1.webp",
+   "bytes": 61388,
+   "sha256": "d63a025622a93832224e5523bb59dd65b7df4b83b46dcbe5e4b767e7c17fed34"
+  },
+  {
+   "url": "games/lightning/plates/2.webp",
+   "bytes": 61460,
+   "sha256": "ddf19df68a4c6d2378cac1b22b7543cf89aa283f6c56bc5ebc4d0185aa762e3a"
+  },
+  {
+   "url": "games/lightning/plates/3.webp",
+   "bytes": 60990,
+   "sha256": "fba5cc05f883f369e60865adb9a5c20a476b8e86b1000758e65c2b1f7ef3240e"
+  },
+  {
+   "url": "games/lightning/plates/4.webp",
+   "bytes": 58242,
+   "sha256": "25baa4329ab1131229d328fbdc15687c15875e07e469c679811c86a8d129dc23"
+  },
+  {
+   "url": "games/lightning/plates/5.webp",
+   "bytes": 85440,
+   "sha256": "b865597be78717c022b4ff37a438b8c9237bf4f4560a80102ac026e54fe13eac"
+  },
+  {
+   "url": "games/lightning/plates/6.webp",
+   "bytes": 59956,
+   "sha256": "aa7fc0fd8975d1c80da37850929bdf5ed9aae0b98613861b84b5338d7d680a73"
+  },
+  {
+   "url": "games/lightning/plates/7.webp",
+   "bytes": 65322,
+   "sha256": "726a6124cb02002e8780338e18c13879e61389f864c452af5fbf54915f0694d3"
+  },
+  {
+   "url": "games/lightning/plates/8.webp",
+   "bytes": 63184,
+   "sha256": "587e2be6115cbbbd298432f0383157c67ce105bd83dae5370edb4bb130c6a4f0"
+  },
+  {
+   "url": "games/lightning/plates/9.webp",
+   "bytes": 79682,
+   "sha256": "bb413c864e5d133aa7d6b9bf14daf6c064d2735c6d614731c8db70482f2b8394"
+  },
+  {
+   "url": "games/lightning/QR-LICENSE.txt",
+   "bytes": 1075,
+   "sha256": "036c1ef9f95982b6dc678abb2c8c12a2f67e0478fa3db8f0a2278623fa8bf49e"
+  },
+  {
+   "url": "games/lightning/sound/Afterglow.mp3",
+   "bytes": 963069,
+   "sha256": "1a5d65ade01a4dc68bd1737daf2bcc1286399bbc6fecac64c6cb90371aa8a298"
+  },
+  {
+   "url": "games/lightning/sound/Highline.mp3",
+   "bytes": 852717,
+   "sha256": "4f5566e3bc2aa38a80f200d4db25917714f119424e81bb0eb25546c6b854f376"
+  },
+  {
+   "url": "games/lightning/surface/aretes.webp",
+   "bytes": 1080950,
+   "sha256": "18b3a06dc330f76b87c3752fbb02e6b09d20988d79f309d6cea37bbc1b0494bf"
+  },
+  {
+   "url": "games/lightning/surface/bark.webp",
+   "bytes": 646270,
+   "sha256": "d2b830d1bc8c3bbf87121d54d0c56fd7123d822f0225100760d2f58601799f5d"
+  },
+  {
+   "url": "games/lightning/surface/beads.webp",
+   "bytes": 1389684,
+   "sha256": "bc33b79953618cba982e96c50d460418d3436b063697f24dbb02948276ed26f8"
+  },
+  {
+   "url": "games/lightning/surface/bosco.bin",
+   "bytes": 2097164,
+   "sha256": "8bdf49823634883c7c89f94f95bcaf2ddda8a41c5507212dd4c7e744d4ddb30f"
+  },
+  {
+   "url": "games/lightning/surface/botany.webp",
+   "bytes": 1155646,
+   "sha256": "108983f35ef94c3361d6d419bcea20ff965772ece7a19b2f130c82e28499a6f3"
+  },
+  {
+   "url": "games/lightning/surface/bridges.webp",
+   "bytes": 740546,
+   "sha256": "adb663c746e2e4387858371faf568ddbdde941c7ebd0f1ddb0af9a950ddfc4fe"
+  },
+  {
+   "url": "games/lightning/surface/chip.webp",
+   "bytes": 1294818,
+   "sha256": "97debacad106f75b34940f06904dba7340916be04d5af27caf6aaf5cde4f7db9"
+  },
+  {
+   "url": "games/lightning/surface/fields.webp",
+   "bytes": 688660,
+   "sha256": "7552f21752ea401253335f667b8bb550ada173e8f0e80f193642b2d5ab06811f"
+  },
+  {
+   "url": "games/lightning/surface/forte.webp",
+   "bytes": 1127654,
+   "sha256": "c9968430182de06f6b94233acd1a62fe1fe6699131a2eb80f1d0ab677fca0355"
+  },
+  {
+   "url": "games/lightning/surface/groves.webp",
+   "bytes": 1260654,
+   "sha256": "73680507859addd0ffb8b9f629eb49d1067c6ac2d4f3aaf453d819d5aeaa60e7"
+  },
+  {
+   "url": "games/lightning/surface/luce.webp",
+   "bytes": 882834,
+   "sha256": "f4854261bc6fe9bce4dbdedf25a3a74a553de93ccd95caf07fd97ff35564b96f"
+  },
+  {
+   "url": "games/lightning/surface/onda.bin",
+   "bytes": 1048584,
+   "sha256": "5a284e884dbdf7e18fb6df986259f5af3163ef9ea9f4e2426bccc03075ed1a8c"
+  },
+  {
+   "url": "games/lightning/surface/relief.webp",
+   "bytes": 476714,
+   "sha256": "09321bf7febf72ca90d8395597e555547e473f6f800bdd591f208fa59f1fd973"
+  },
+  {
+   "url": "games/lightning/surface/schist.webp",
+   "bytes": 949422,
+   "sha256": "67655ecd1d867a4e42509d2133abc8868b8381ada01c9f5771c435107f124e9c"
+  },
+  {
+   "url": "games/lightning/surface/slate.webp",
+   "bytes": 2820934,
+   "sha256": "62a4b04a430bf87e68ff3e4754b5a0f5287def1fd3ad0a0f3d6dfe3d7ba41366"
+  },
+  {
+   "url": "games/lightning/surface/stella.webp",
+   "bytes": 757302,
+   "sha256": "f3a59566cb4ce770b3c8ef4001800cdfe837eef43bfd768e6b414cbbdf895f06"
+  },
+  {
+   "url": "games/lightning/surface/tramonto.webp",
+   "bytes": 1768270,
+   "sha256": "38a0e673995070cbc381b2e4c2e46c300655c15a7f238d2c9087364e66c46636"
+  },
+  {
+   "url": "games/lightning/surface/treeline.webp",
+   "bytes": 1295834,
+   "sha256": "3ae15609397e8cc8a88ecc4aae8c213a37e478b5d3e4c336b7bb86f007075bb6"
+  },
+  {
+   "url": "games/lightning/surface/tunnels.webp",
+   "bytes": 1084954,
+   "sha256": "d1a9fd2bb8ee2163b3cc3912dec888260a846b545200b07f153d173343cb5ede"
+  },
+  {
+   "url": "games/lightning/surface/villages.webp",
+   "bytes": 2959166,
+   "sha256": "8f685865ef50c897cb21561750057f962f782c13a71dd06b426a7de9771902ee"
+  },
+  {
+   "url": "games/lightning/surface/weather.webp",
+   "bytes": 114448,
+   "sha256": "8228881a7b6d3a49d012bf6d370fbe9c8057bdee2e36d944ac095c899c824ab0"
+  },
+  {
+   "url": "games/lightning/THREE-LICENSE.txt",
+   "bytes": 1081,
+   "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+  }
+ ]
+}

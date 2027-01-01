@@ -1,0 +1,1 @@
+var e=(e,t,n)=>Math.max(t,Math.min(n,e));function t(t){let n=e(t/62,-1,1);if(Math.abs(n)<.015)return 0;let r=(Math.abs(n)-.015)/.985;return Math.sign(n)*r**.92}export{t};
